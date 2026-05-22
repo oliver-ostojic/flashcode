@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Preview import — flashcode{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold text-zinc-100">Preview import</h1>
+    <p class="text-sm text-zinc-500 mt-0.5">
+      Into topic: <span class="text-zinc-300 font-medium">{{ topic_name }}</span>
+    </p>
+  </div>
+  <a href="{{ url_for('import_.topics_form') }}"
+     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">
+    &larr; Back
+  </a>
+</div>
+
+<!-- Parse error banner -->
+{% if result.errors %}
+  <div class="mb-5 bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300">
+    <p class="font-medium mb-1">{{ result.errors | length }} parse error{{ 's' if result.errors | length != 1 else '' }}</p>
+    <ul class="list-disc list-inside space-y-0.5 text-red-400">
+      {% for err in result.errors %}
+        <li>Card {{ err.index }}: {{ err.reason }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<!-- Within-paste duplicate banner -->
+{% if result.duplicate_within_paste %}
+  <div class="mb-5 bg-yellow-950 border border-yellow-800 rounded-lg px-4 py-3 text-sm text-yellow-300">
+    <p class="font-medium">
+      Duplicate questions within paste — cards
+      {{ result.duplicate_within_paste | join(', ') }}
+    </p>
+  </div>
+{% endif %}
+
+<!-- Against-DB duplicate banner -->
+{% if result.duplicate_against_db %}
+  <div class="mb-5 bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-300">
+    <p class="font-medium">
+      Already in topic "{{ topic_name }}" — cards
+      {{ result.duplicate_against_db | join(', ') }}
+    </p>
+  </div>
+{% endif %}
+
+{% if result.cards %}
+  <form method="POST" action="{{ url_for('import_.topics_commit') }}">
+    <input type="hidden" name="topic_name" value="{{ topic_name }}" />
+    <input type="hidden" name="card_count" id="card-count" value="{{ result.cards | length }}" />
+
+    <div class="space-y-4 mb-8">
+      {% for card in result.cards %}
+        {% set i = loop.index0 %}
+        {% set is_paste_dup = card.index in result.duplicate_within_paste %}
+        {% set is_db_dup = card.index in result.duplicate_against_db %}
+
+        <div id="card-row-{{ i }}"
+             class="bg-zinc-900 rounded-xl border p-4
+               {% if is_db_dup %}border-amber-700/60
+               {% elif is_paste_dup %}border-yellow-700/60
+               {% else %}border-zinc-800{% endif %}">
+
+          <!-- Card header -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-zinc-600 font-mono">#{{ card.index }}</span>
+              {% if is_paste_dup %}
+                <span class="text-xs bg-yellow-900/50 text-yellow-400 border border-yellow-700/40 rounded-full px-2 py-0.5">
+                  duplicate in paste
+                </span>
+              {% endif %}
+              {% if is_db_dup %}
+                <span class="text-xs bg-amber-900/50 text-amber-400 border border-amber-700/40 rounded-full px-2 py-0.5">
+                  already in topic
+                </span>
+              {% endif %}
+            </div>
+            <button type="button"
+                    onclick="removeCard({{ i }})"
+                    class="text-xs text-zinc-600 hover:text-red-400 transition-colors">
+              Remove
+            </button>
+          </div>
+
+          <!-- Q / A grid -->
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Question</label>
+              <input
+                type="text"
+                name="card_{{ i }}_question"
+                value="{{ card.question }}"
+                class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm
+                       focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label class="block text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Answer</label>
+              <textarea
+                name="card_{{ i }}_answer"
+                rows="4"
+                class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
+                       focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y"
+              >{{ card.answer }}</textarea>
+            </div>
+          </div>
+
+          <input type="hidden" id="removed-{{ i }}" name="card_{{ i }}_removed" value="0" />
+        </div>
+
+      {% endfor %}
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit"
+              id="import-btn"
+              class="bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg
+                     transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+        Import {{ result.cards | length }} card{{ 's' if result.cards | length != 1 else '' }}
+      </button>
+    </div>
+
+  </form>
+
+{% else %}
+  <div class="text-center py-16 text-zinc-500">
+    <p class="mb-2">No cards could be parsed.</p>
+    <a href="{{ url_for('import_.topics_form') }}"
+       class="text-sm text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors">
+      Go back and check your input.
+    </a>
+  </div>
+{% endif %}
+
+{% endblock %}

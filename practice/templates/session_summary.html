@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Session summary — flashcode{% endblock %}
+
+{% block content %}
+
+<div class="mb-8">
+  <h1 class="text-2xl font-semibold text-zinc-100">Session summary</h1>
+</div>
+
+<!-- Stats grid -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Questions</p>
+    <p class="text-2xl font-semibold text-zinc-100">{{ total }}</p>
+  </div>
+
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-1.5">First try</p>
+    <p class="text-2xl font-semibold
+      {% if accuracy == 100 %}text-emerald-400
+      {% elif accuracy >= 70 %}text-yellow-400
+      {% else %}text-red-400{% endif %}">
+      {{ correct }}<span class="text-base font-normal text-zinc-600">/{{ total }}</span>
+    </p>
+    {% if total > 0 %}
+      <p class="text-xs text-zinc-600 mt-0.5">{{ accuracy }}%</p>
+    {% endif %}
+  </div>
+
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Total time</p>
+    <p class="text-2xl font-semibold text-zinc-100 font-mono">{{ total_time_fmt }}</p>
+  </div>
+
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4">
+    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Avg / question</p>
+    <p class="text-2xl font-semibold text-zinc-100">{{ avg_time_fmt }}<span class="text-base font-normal text-zinc-600">s</span></p>
+  </div>
+</div>
+
+<!-- Missed questions -->
+{% if missed %}
+  <h2 class="text-base font-medium text-zinc-300 mb-4">
+    Missed questions <span class="text-zinc-600 font-normal">({{ missed | length }})</span>
+  </h2>
+  <div class="space-y-4">
+    {% for item in missed %}
+      <div class="bg-zinc-900 border border-red-900/40 rounded-xl p-5">
+        <p class="text-zinc-200 mb-3 leading-relaxed">{{ item.prompt }}</p>
+        <pre class="bg-zinc-800 rounded-lg px-4 py-3 text-emerald-300 font-mono text-sm overflow-x-auto whitespace-pre">{{ item.answer }}</pre>
+      </div>
+    {% endfor %}
+  </div>
+
+{% elif total > 0 %}
+  <div class="text-center py-10">
+    <p class="text-emerald-400 text-lg font-medium">Perfect session!</p>
+    <p class="text-sm text-zinc-600 mt-1">Everything correct on the first try.</p>
+  </div>
+{% endif %}
+
+<div class="flex justify-center mt-12">
+  <a href="{{ url_for('import_.index') }}"
+     class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+    Back to topics
+  </a>
+</div>
+
+{% endblock %}

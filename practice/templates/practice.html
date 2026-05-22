@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Practice — flashcode{% endblock %}
+
+{% block content %}
+
+<!-- Progress bar + timers -->
+<div class="flex items-center justify-between mb-6">
+  <div class="flex items-center gap-4">
+    <span class="text-sm text-zinc-400 tabular-nums">
+      {{ position }} <span class="text-zinc-700">/</span> {{ total }}
+    </span>
+    <div class="w-28 h-1 bg-zinc-800 rounded-full overflow-hidden">
+      <div class="h-full bg-indigo-500 rounded-full transition-all"
+           style="width: {{ ((position - 1) / total * 100) | int }}%"></div>
+    </div>
+  </div>
+  <div class="flex items-center gap-5 text-xs font-mono text-zinc-500">
+    <span>Q <span id="question-timer" class="text-zinc-300">00:00</span></span>
+    <span>Total <span id="session-timer" class="text-zinc-400">00:00</span></span>
+  </div>
+</div>
+
+<!-- Question prompt -->
+<div class="bg-zinc-900 border border-zinc-800 rounded-xl px-6 py-5 mb-6">
+  <p class="text-zinc-100 text-lg leading-relaxed whitespace-pre-wrap">{{ prompt_html | safe }}</p>
+</div>
+
+<!-- HTMX swap target -->
+<div id="practice-area">
+  {% if practice_mode == 'fill' %}
+  <!-- Fill-blanks form -->
+  <form hx-post="{{ url_for('practice.submit') }}"
+        hx-target="#practice-area"
+        hx-swap="innerHTML">
+    <input type="hidden" name="question_id" value="{{ question.id }}" />
+    <input type="hidden" name="time_seconds" id="time-seconds" value="0" />
+
+    <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
+                leading-loose">{{ fill_html }}</pre>
+
+    <div class="flex justify-end mt-4">
+      <button type="submit"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+        Submit
+      </button>
+    </div>
+  </form>
+  {% else %}
+  <!-- Normal answer form -->
+  <form hx-post="{{ url_for('practice.submit') }}"
+        hx-target="#practice-area"
+        hx-swap="innerHTML">
+    <input type="hidden" name="question_id" value="{{ question.id }}" />
+    <input type="hidden" name="time_seconds" id="time-seconds" value="0" />
+
+    <textarea
+      id="answer-textarea"
+      name="user_answer"
+      rows="10"
+      autofocus
+      placeholder="Type your answer here…"
+      class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-zinc-100 font-mono text-sm
+             placeholder-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
+             resize-y"
+    ></textarea>
+
+    <div class="flex items-center justify-between mt-4">
+      <p class="text-xs text-zinc-700">Enter → newline &nbsp;·&nbsp; Enter Enter → submit &nbsp;·&nbsp; ⌘↵ → submit &nbsp;·&nbsp; Tab → indent</p>
+      <button type="submit"
+              class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+        Submit
+      </button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  startPracticeTimers({{ session_id }});
+  {% if practice_mode == 'fill' %}
+  var _fb = document.querySelector('.fill-blank');
+  if (_fb) _fb.focus();
+  {% else %}
+  setupPracticeTextarea('answer-textarea');
+  {% endif %}
+
+  document.body.addEventListener('htmx:afterSwap', function (e) {
+    if (e.detail.target.id !== 'practice-area') return;
+
+    // Correct answer: data-advance attribute triggers auto-advance
+    if (e.detail.target.querySelector('[data-advance]')) {
+      setTimeout(function () {
+        window.location.href = '{{ url_for("practice.next_question") }}';
+      }, 600);
+      return;
+    }
+
+    // Wrong answer (normal): set up retype textarea
+    var retype = document.getElementById('retype-textarea');
+    if (retype) {
+      setupPracticeTextarea('retype-textarea');
+      retype.focus();
+      return;
+    }
+
+    // Wrong answer (fill): focus first blank in retype block
+    var firstBlank = e.detail.target.querySelector('.fill-blank');
+    if (firstBlank) firstBlank.focus();
+  });
+</script>
+{% endblock %}

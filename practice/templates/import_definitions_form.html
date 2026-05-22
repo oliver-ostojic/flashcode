@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Import definitions — flashcode{% endblock %}
+
+{% block content %}
+
+<div class="flex items-start justify-between mb-8">
+  <div>
+    <h1 class="text-2xl font-semibold text-zinc-100">Import definitions</h1>
+    <p class="text-sm text-zinc-500 mt-1">
+      One definition per line: <code class="font-mono text-zinc-400">term :: definition</code>
+    </p>
+  </div>
+  <a href="{{ url_for('import_.import_chooser') }}"
+     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors shrink-0 mt-1">&larr; Back</a>
+</div>
+
+<!-- Paste form -->
+<form method="POST" action="{{ url_for('import_.definitions_preview') }}" class="mb-10">
+  <div class="mb-4">
+    <label for="paste" class="block text-sm font-medium text-zinc-300 mb-1.5">Definitions</label>
+    <textarea
+      id="paste"
+      name="paste"
+      rows="14"
+      required
+      placeholder="closure :: A function that captures variables from its enclosing scope.
+decorator :: A function that wraps another function to add behavior.
+generator :: A function that yields values lazily using the yield keyword."
+      class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2.5 text-zinc-100 font-mono text-sm
+             placeholder-zinc-700 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent
+             resize-y"
+    ></textarea>
+  </div>
+  <div class="flex justify-end">
+    <button type="submit"
+            class="bg-violet-700 hover:bg-violet-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+      Preview &rarr;
+    </button>
+  </div>
+</form>
+
+<!-- Existing definitions -->
+{% if existing %}
+<div>
+  <h2 class="text-sm font-medium text-zinc-400 mb-3">
+    Existing definitions
+    <span class="text-zinc-600 font-normal">({{ existing | length }})</span>
+  </h2>
+  <ul class="space-y-2">
+    {% for d in existing %}
+    <li class="flex items-start justify-between gap-3 rounded-lg bg-zinc-900 border border-zinc-800 px-4 py-3">
+      <div class="min-w-0">
+        <span class="text-sm font-semibold text-zinc-100">{{ d.term }}</span>
+        <span class="mx-2 text-zinc-700">—</span>
+        <span class="text-sm text-zinc-400">{{ d.body }}</span>
+      </div>
+      <form method="POST"
+            action="{{ url_for('definitions.delete', definition_id=d.id) }}"
+            class="shrink-0">
+        <button type="submit"
+                class="text-xs text-zinc-600 hover:text-red-400 transition-colors leading-none mt-0.5">
+          ✕
+        </button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+<p class="text-sm text-zinc-600">No definitions yet. Paste some above to get started.</p>
+{% endif %}
+
+{% endblock %}

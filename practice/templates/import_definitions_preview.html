@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Preview definitions — flashcode{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold text-zinc-100">Preview definitions</h1>
+    <p class="text-sm text-zinc-500 mt-0.5">
+      Review before importing.
+    </p>
+  </div>
+  <a href="{{ url_for('import_.definitions_form') }}"
+     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">&larr; Back</a>
+</div>
+
+<!-- Parse error banner -->
+{% if result.errors %}
+  <div class="mb-5 bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300">
+    <p class="font-medium mb-1">{{ result.errors | length }} parse error{{ 's' if result.errors | length != 1 else '' }}</p>
+    <ul class="list-disc list-inside space-y-0.5 text-red-400">
+      {% for err in result.errors %}
+        <li>Line {{ err.line }}: {{ err.reason }} <span class="text-red-600 font-mono">{{ err.raw }}</span></li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<!-- Within-paste duplicate banner -->
+{% if result.duplicate_within_paste %}
+  <div class="mb-5 bg-yellow-950 border border-yellow-800 rounded-lg px-4 py-3 text-sm text-yellow-300">
+    <p class="font-medium">
+      Duplicate terms within paste — lines {{ result.duplicate_within_paste | join(', ') }}
+    </p>
+  </div>
+{% endif %}
+
+<!-- DB duplicate banner -->
+{% if duplicate_against_db %}
+  <div class="mb-5 bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-300">
+    <p class="font-medium">
+      {{ duplicate_against_db | length }} term{{ 's' if duplicate_against_db | length != 1 else '' }}
+      already in your definitions — will be skipped unless removed here.
+    </p>
+  </div>
+{% endif %}
+
+{% if result.entries %}
+  <form method="POST" action="{{ url_for('import_.definitions_commit') }}">
+    <input type="hidden" name="entry_count" id="entry-count" value="{{ result.entries | length }}" />
+
+    <div class="space-y-2 mb-8">
+      {% for entry in result.entries %}
+        {% set i = loop.index0 %}
+        {% set is_db_dup = i in duplicate_against_db %}
+
+        <div id="entry-row-{{ i }}"
+             class="bg-zinc-900 rounded-xl border px-4 py-3 flex items-start justify-between gap-4
+               {{ 'border-amber-700/60' if is_db_dup else 'border-zinc-800' }}">
+
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <span class="text-xs text-zinc-600 font-mono mt-0.5 shrink-0">#{{ loop.index }}</span>
+            {% if is_db_dup %}
+              <span class="text-xs bg-amber-900/50 text-amber-400 border border-amber-700/40 rounded-full px-2 py-0.5 shrink-0 mt-0.5">
+                already defined
+              </span>
+            {% endif %}
+            <div class="min-w-0 flex-1 grid grid-cols-[180px_1fr] gap-3">
+              <input type="text"
+                     name="entry_{{ i }}_term"
+                     value="{{ entry.term }}"
+                     class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-zinc-100
+                            focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent" />
+              <input type="text"
+                     name="entry_{{ i }}_body"
+                     value="{{ entry.body }}"
+                     class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-zinc-300
+                            focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent" />
+            </div>
+          </div>
+
+          <button type="button"
+                  onclick="removeEntry({{ i }})"
+                  class="text-xs text-zinc-600 hover:text-red-400 transition-colors shrink-0 mt-1">
+            Remove
+          </button>
+          <input type="hidden" id="entry-removed-{{ i }}" name="entry_{{ i }}_removed" value="0" />
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="flex justify-end">
+      <button type="submit"
+              id="import-btn"
+              class="bg-violet-700 hover:bg-violet-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg
+                     transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+        Import {{ result.entries | length }} definition{{ 's' if result.entries | length != 1 else '' }}
+      </button>
+    </div>
+
+  </form>
+
+{% else %}
+  <div class="text-center py-16 text-zinc-500">
+    <p class="mb-2">No definitions could be parsed.</p>
+    <a href="{{ url_for('import_.definitions_form') }}"
+       class="text-sm text-violet-400 hover:text-violet-300 underline underline-offset-2 transition-colors">
+      Go back and check your input.
+    </a>
+  </div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function removeEntry(i) {
+  var row = document.getElementById('entry-row-' + i);
+  var flag = document.getElementById('entry-removed-' + i);
+  var btn = document.getElementById('import-btn');
+  if (!row || !flag) return;
+  row.classList.add('hidden');
+  flag.value = '1';
+
+  // Update button label
+  var total = parseInt(document.getElementById('entry-count').value, 10);
+  var remaining = 0;
+  for (var j = 0; j < total; j++) {
+    var f = document.getElementById('entry-removed-' + j);
+    if (f && f.value !== '1') remaining++;
+  }
+  if (btn) {
+    btn.textContent = 'Import ' + remaining + ' definition' + (remaining === 1 ? '' : 's');
+    btn.disabled = remaining === 0;
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Import — flashcode{% endblock %}
+
+{% block content %}
+
+<div class="mb-8">
+  <h1 class="text-2xl font-semibold text-zinc-100">Import</h1>
+  <p class="text-sm text-zinc-500 mt-1">What would you like to import?</p>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+  <a href="{{ url_for('import_.topics_form') }}"
+     class="group bg-zinc-900 border border-zinc-800 hover:border-indigo-500/60 hover:bg-indigo-950/20
+            rounded-xl p-6 transition-colors block">
+    <div class="flex items-start gap-4">
+      <div class="shrink-0 w-10 h-10 rounded-lg bg-indigo-950 border border-indigo-800/60 flex items-center justify-center text-lg">
+        🗂
+      </div>
+      <div>
+        <h2 class="font-medium text-zinc-100 mb-1 group-hover:text-indigo-300 transition-colors">Topics &amp; Cards</h2>
+        <p class="text-sm text-zinc-500 leading-relaxed">
+          Paste tab-separated Q&amp;A pairs to bulk-import cards into a topic.
+        </p>
+      </div>
+    </div>
+  </a>
+
+  <a href="{{ url_for('import_.definitions_form') }}"
+     class="group bg-zinc-900 border border-zinc-800 hover:border-violet-500/60 hover:bg-violet-950/20
+            rounded-xl p-6 transition-colors block">
+    <div class="flex items-start gap-4">
+      <div class="shrink-0 w-10 h-10 rounded-lg bg-violet-950 border border-violet-800/60 flex items-center justify-center text-lg">
+        📖
+      </div>
+      <div>
+        <h2 class="font-medium text-zinc-100 mb-1 group-hover:text-violet-300 transition-colors">Definitions</h2>
+        <p class="text-sm text-zinc-500 leading-relaxed">
+          Bulk-add term definitions that get highlighted in question prompts.
+        </p>
+      </div>
+    </div>
+  </a>
+
+</div>
+
+{% endblock %}

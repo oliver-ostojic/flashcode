@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Import — flashcode{% endblock %}
+
+{% block content %}
+<div class="flex items-start justify-between mb-8">
+  <div>
+    <h1 class="text-2xl font-semibold text-zinc-100">Import cards</h1>
+    <p class="text-sm text-zinc-500 mt-1">Paste tab-separated Q&amp;A pairs, one per blank line.</p>
+  </div>
+  <a href="{{ url_for('import_.import_chooser') }}"
+     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors shrink-0 mt-1">&larr; Back</a>
+</div>
+
+<form method="POST" action="{{ url_for('import_.topics_preview') }}" class="space-y-6">
+
+  <!-- Topic -->
+  <div>
+    <label for="topic_name" class="block text-sm font-medium text-zinc-300 mb-1.5">Topic</label>
+    <input
+      id="topic_name"
+      name="topic_name"
+      type="text"
+      list="topic-list"
+      required
+      autocomplete="off"
+      placeholder="e.g. Python Lists"
+      class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 placeholder-zinc-600
+             focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
+    />
+    <datalist id="topic-list">
+      {% for name in topic_names %}
+        <option value="{{ name }}">
+      {% endfor %}
+    </datalist>
+    <p class="text-xs text-zinc-600 mt-1">
+      Existing topic → cards will be appended. New name → topic will be created.
+    </p>
+  </div>
+
+  <!-- Separators -->
+  <div class="grid grid-cols-2 gap-4">
+    <div>
+      <label for="card_sep" class="block text-sm font-medium text-zinc-300 mb-1.5">Card separator</label>
+      <input
+        id="card_sep"
+        name="card_sep"
+        type="text"
+        value="\n\n"
+        class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
+               focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+      />
+      <p class="text-xs text-zinc-600 mt-1">Use <code class="text-zinc-500">\n</code> for newline, e.g. <code class="text-zinc-500">---</code> or <code class="text-zinc-500">\n\n</code></p>
+    </div>
+    <div>
+      <label for="qa_sep" class="block text-sm font-medium text-zinc-300 mb-1.5">Q/A separator</label>
+      <input
+        id="qa_sep"
+        name="qa_sep"
+        type="text"
+        value="\t"
+        class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
+               focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+      />
+      <p class="text-xs text-zinc-600 mt-1">Use <code class="text-zinc-500">\t</code> for tab, e.g. <code class="text-zinc-500"> :: </code></p>
+    </div>
+  </div>
+
+  <!-- Paste area -->
+  <div>
+    <label for="paste" class="block text-sm font-medium text-zinc-300 mb-1.5">Cards</label>
+    <textarea
+      id="paste"
+      name="paste"
+      rows="20"
+      required
+      placeholder="What does list.append do?&#9;Adds an element to the end of the list.
+
+What does list.pop do?&#9;Removes and returns the last element."
+      class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
+             placeholder-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
+             resize-y"
+    ></textarea>
+  </div>
+
+  <div class="flex justify-end">
+    <button type="submit"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+      Preview cards &rarr;
+    </button>
+  </div>
+
+</form>
+{% endblock %}

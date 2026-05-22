@@ -1,0 +1,166 @@
+/* Tailwind handles the heavy lifting; this file is for anything it can't. */
+
+/* Range slider — fully custom to remove all browser chrome */
+input#fill-pct-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+  background: #3f3f46; /* zinc-700, overridden by JS to show indigo fill */
+}
+input#fill-pct-slider:focus {
+  outline: none;
+}
+input#fill-pct-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+input#fill-pct-slider:focus::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.35);
+}
+input#fill-pct-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #6366f1;
+  cursor: pointer;
+  border: none;
+  box-shadow: none;
+}
+input#fill-pct-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: #3f3f46;
+}
+
+/* Preserve whitespace and expand vertically in answer pre blocks */
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+/* Fill-blanks inline inputs — match the "x cards" badge style */
+input.fill-blank {
+  display: inline-block;
+  min-width: 4ch;
+  background-color: #27272a !important;  /* zinc-800, override browser default white */
+  border: none;
+  border-radius: 9999px;                 /* rounded-full */
+  padding: 0.1rem 0.5rem;
+  color: #e4e4e7 !important;            /* zinc-200, visible against dark bg */
+  font: inherit;
+  font-size: 0.75rem;                    /* text-xs like the badge */
+  line-height: 1.2;                      /* don't inherit the pre's loose line-height */
+  text-align: center;
+  vertical-align: middle;
+  outline: none;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+input.fill-blank:focus {
+  background-color: #3f3f46 !important;  /* zinc-700, slightly lighter on focus */
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.5);
+}
+
+/* ── Definitions feature disabled ──────────────────────────────────────────── */
+
+html.defs-off .def-term strong {
+  color: inherit;
+  font-weight: inherit;
+}
+
+html.defs-off .def-tooltip {
+  display: none !important;
+}
+
+/* ── Definition term tooltips ───────────────────────────────────────────────── */
+
+.def-term {
+  position: relative;
+  display: inline;
+  cursor: help;
+}
+
+.def-term strong {
+  color: #a5b4fc; /* indigo-300 — stands out but stays in palette */
+  font-weight: 600;
+}
+
+.def-tooltip {
+  /* hidden by default */
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+
+  /* positioning: below the term, left-aligned */
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+
+  /* card style matching zinc dark aesthetic */
+  min-width: 220px;
+  max-width: 340px;
+  background: rgba(24, 24, 27, 0.92); /* zinc-900/92 */
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid #3f3f46; /* zinc-700 */
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.8125rem; /* ~13px */
+  line-height: 1.5;
+  color: #a1a1aa; /* zinc-400 */
+  white-space: normal;
+  word-break: break-word;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* small arrow pointing up */
+.def-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 12px;
+  width: 8px;
+  height: 8px;
+  background: rgba(24, 24, 27, 0.92);
+  border-top: 1px solid #3f3f46;
+  border-left: 1px solid #3f3f46;
+  transform: rotate(45deg);
+}
+
+.def-term:hover .def-tooltip,
+.def-term.def-open .def-tooltip {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Feedback spans after wrong fill-blanks answer */
+.fill-blank-correct {
+  background: rgba(16,185,129,0.2);
+  color: #6ee7b7;             /* emerald-300 */
+  border-radius: 9999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+}
+.fill-blank-wrong {
+  background: rgba(220,38,38,0.2);
+  color: #fca5a5;             /* red-300 */
+  border-radius: 9999px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.75rem;
+  text-decoration: line-through;
+}

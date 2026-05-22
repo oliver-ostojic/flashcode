@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}flashcode{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  <!-- Apply defs-off immediately to avoid FOUC on the practice page -->
+  <script>
+    if (localStorage.getItem('fc_definitions_enabled') === '0') {
+      document.documentElement.classList.add('defs-off');
+    }
+  </script>
+</head>
+<body class="min-h-full bg-zinc-950 text-zinc-100 font-sans antialiased">
+
+  <header class="border-b border-zinc-800 px-6 py-3 flex items-center justify-between">
+    <a href="{{ url_for('import_.index') }}"
+       class="text-base font-semibold tracking-tight text-indigo-400 hover:text-indigo-300 transition-colors">
+      flashcode
+    </a>
+    <nav class="flex items-center gap-5 text-sm">
+      <a href="{{ url_for('import_.index') }}"
+         class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'import_.index' else 'text-zinc-400 hover:text-zinc-100' }}">Home</a>
+      <a href="{{ url_for('import_.import_chooser') }}"
+         class="transition-colors {{ 'text-indigo-400' if request.endpoint in ('import_.import_chooser', 'import_.topics_form', 'import_.topics_preview', 'import_.definitions_form', 'import_.definitions_preview') else 'text-zinc-400 hover:text-zinc-100' }}">Import</a>
+      <a href="{{ url_for('stats.stats') }}"
+         class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'stats.stats' else 'text-zinc-400 hover:text-zinc-100' }}">Stats</a>
+      <a href="{{ url_for('import_.settings') }}"
+         class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'import_.settings' else 'text-zinc-400 hover:text-zinc-100' }}">Settings</a>
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="px-6 pt-4 max-w-4xl mx-auto space-y-2">
+        {% for category, message in messages %}
+          <div class="rounded-lg px-4 py-3 text-sm
+            {% if category == 'error' %}bg-red-950 border border-red-800 text-red-300
+            {% else %}bg-emerald-950 border border-emerald-800 text-emerald-300{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="max-w-4xl mx-auto px-6 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

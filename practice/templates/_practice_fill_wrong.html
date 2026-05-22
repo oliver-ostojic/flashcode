@@ -1,0 +1,30 @@
+<div class="mb-6 flex items-center gap-2 text-red-400">
+  <span class="text-lg font-medium">✗ Not quite.</span>
+</div>
+
+<!-- Feedback: coloured blanks over the answer -->
+<div class="mb-6">
+  <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Your answers</p>
+  <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-300
+              leading-loose">{{ feedback_html }}</pre>
+</div>
+
+<!-- Retype: fresh set of blanks -->
+<p class="text-sm text-zinc-400 mb-2">Fill in the blanks correctly to continue:</p>
+<form hx-post="{{ url_for('practice.submit') }}"
+      hx-target="#practice-area"
+      hx-swap="innerHTML">
+  <input type="hidden" name="question_id"           value="{{ question_id }}" />
+  <input type="hidden" name="is_retype"             value="1" />
+  <input type="hidden" name="original_time_seconds" value="{{ original_time_seconds }}" />
+
+  <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
+              leading-loose mb-4">{{ retype_html }}</pre>
+
+  <div class="flex justify-end">
+    <button type="submit"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+      Submit
+    </button>
+  </div>
+</form>

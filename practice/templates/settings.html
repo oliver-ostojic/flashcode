@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Settings — flashcode{% endblock %}
+
+{% block content %}
+
+<div class="flex items-center justify-between mb-8">
+  <h1 class="text-2xl font-semibold text-zinc-100">Settings</h1>
+</div>
+
+<div class="space-y-4">
+
+  <!-- Practice mode -->
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+    <h2 class="text-med font-medium text-zinc-300 mb-1">Practice mode</h2>
+    <p class="text-sm text-zinc-600 mb-4">Choose how answers are presented during a session.</p>
+
+    <div class="flex items-center justify-between mb-4">
+      <!-- Segmented toggle -->
+      <div class="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5 text-xs font-medium select-none">
+        <button type="button" id="mode-normal-btn"
+                onclick="setMode('normal')"
+                class="px-3 py-1.5 rounded-md transition-colors">
+          Normal
+        </button>
+        <button type="button" id="mode-fill-btn"
+                onclick="setMode('fill')"
+                class="px-3 py-1.5 rounded-md transition-colors">
+          Fill blanks
+        </button>
+      </div>
+
+      <span id="fill-pct-label" class="hidden text-sm text-zinc-400">
+        Blank <span id="fill-pct-value">50</span>% of words
+      </span>
+    </div>
+
+    <div id="fill-slider-row" class="hidden">
+      <input id="fill-pct-slider" type="range"
+             min="10" max="100" step="10" value="50"
+             oninput="updateFillPct(this.value)"
+             class="w-full" />
+      <div class="relative text-xs text-zinc-600 mt-1 select-none" style="height:1rem">
+        <span class="absolute left-0">10%</span>
+        <span class="absolute" style="left:44.4%;transform:translateX(-50%)">50%</span>
+        <span class="absolute right-0">100%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Definition hints -->
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-med font-medium text-zinc-300 mb-1">Definition hints</h2>
+        <p class="text-sm text-zinc-600">
+          Bold defined terms in question prompts and show their definition on hover.
+          <a href="{{ url_for('import_.definitions_form') }}"
+             class="text-violet-400 hover:text-violet-300 transition-colors ml-1">Manage definitions &rarr;</a>
+        </p>
+      </div>
+
+      <!-- Toggle switch -->
+      <button type="button"
+              id="defs-toggle"
+              onclick="toggleDefinitionsEnabled()"
+              class="relative shrink-0 ml-6 w-11 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-zinc-900"
+              role="switch">
+        <span id="defs-toggle-thumb"
+              class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform"></span>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>initPracticeMode(); initDefinitionsEnabled();</script>
+{% endblock %}

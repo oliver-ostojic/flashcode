@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Resume session — flashcode{% endblock %}
+
+{% block content %}
+
+<div class="max-w-md mx-auto mt-16">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-8">
+
+    <h1 class="text-xl font-semibold text-zinc-100 mb-1">Resume session?</h1>
+    <p class="text-sm text-zinc-500 mb-6">
+      You have an unfinished session for
+      <span class="text-zinc-300">{{ topic_names | join(", ") }}</span>.
+    </p>
+
+    <!-- Progress bar -->
+    <div class="mb-6">
+      <div class="flex justify-between text-xs text-zinc-500 mb-1.5">
+        <span>Progress</span>
+        <span>{{ answered }} / {{ total }}</span>
+      </div>
+      <div class="h-2 bg-zinc-800 rounded-full overflow-hidden">
+        <div class="h-full bg-indigo-500 rounded-full transition-all"
+             style="width: {{ (answered / total * 100) | round | int }}%"></div>
+      </div>
+    </div>
+
+    <p class="text-xs text-zinc-600 mb-8">
+      Mode: <span class="text-zinc-400">{{ clicked_mode | capitalize }}</span>
+    </p>
+
+    <form method="POST" action="{{ url_for('practice.resume') }}" class="flex flex-col gap-3">
+      <button type="submit" name="action" value="continue"
+              class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium py-2.5 rounded-lg transition-colors">
+        Continue where I left off
+      </button>
+      <button type="submit" name="action" value="restart"
+              class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium py-2.5 rounded-lg transition-colors">
+        Start over
+      </button>
+    </form>
+
+  </div>
+</div>
+
+{% endblock %}
