@@ -7,6 +7,8 @@ from practice.db import get_session
 from practice.definitions import parse_definitions
 from practice.models import Definition, Question, Topic
 from practice.parser import parse
+from practice.tracker.domain import config as tracker_config
+from practice.tracker.models import MistakeTag, TopicTag, UmpireSection
 
 bp = Blueprint("import_", __name__)
 
@@ -201,7 +203,19 @@ def delete_topics():
 
 @bp.route("/settings")
 def settings():
-    return render_template("settings.html")
+    with get_session() as s:
+        topic_tags = s.execute(select(TopicTag).order_by(TopicTag.name)).scalars().all()
+        mistake_tags = s.execute(select(MistakeTag).order_by(MistakeTag.name)).scalars().all()
+        sections = s.execute(select(UmpireSection).order_by(UmpireSection.order)).scalars().all()
+        cfg = tracker_config.get_config(s)
+
+    return render_template(
+        "settings.html",
+        topic_tags=topic_tags,
+        mistake_tags=mistake_tags,
+        sections=sections,
+        tracker_config=cfg,
+    )
 
 
 # ── Topic editor ──────────────────────────────────────────────────────────────

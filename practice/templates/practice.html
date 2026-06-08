@@ -36,8 +36,21 @@
     <input type="hidden" name="question_id" value="{{ question.id }}" />
     <input type="hidden" name="time_seconds" id="time-seconds" value="0" />
 
-    <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
+    <pre id="fill-zone" class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
                 leading-loose">{{ fill_html }}</pre>
+
+    <!-- Word bank -->
+    <div class="mt-3">
+      <button type="button" id="word-bank-btn" onclick="toggleWordBank()"
+              class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors select-none">
+        Word bank ▸
+      </button>
+      <div id="word-bank" class="hidden mt-2 flex flex-wrap gap-2">
+        {% for idx, word in blank_map.items() %}
+        <span class="word-chip" data-idx="{{ idx }}">{{ word | trim }}</span>
+        {% endfor %}
+      </div>
+    </div>
 
     <div class="flex justify-end mt-4">
       <button type="submit"
@@ -76,14 +89,95 @@
   {% endif %}
 </div>
 
+<!-- Pause overlay -->
+<div id="pause-overlay"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center"
+     style="background: rgba(9,9,11,0.85); backdrop-filter: blur(4px);">
+  <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 w-full max-w-xs mx-4 text-center shadow-2xl">
+    <p class="text-3xl mb-3">⏸</p>
+    <h2 class="text-lg font-semibold text-zinc-100 mb-1">Paused</h2>
+    <p class="text-sm text-zinc-500 mb-6">No activity for 60 seconds</p>
+    <div class="flex flex-col gap-3">
+      <button onclick="resumePractice()"
+              class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium py-2.5 rounded-lg transition-colors">
+        Resume
+      </button>
+      <a href="{{ url_for('import_.index') }}"
+         class="block w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium py-2.5 rounded-lg transition-colors">
+        Exit
+      </a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block styles %}
+<style>
+.word-chip {
+  display: inline-block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  background: rgb(39 39 42);
+  border: 1px solid rgb(63 63 70);
+  color: rgb(212 212 216);
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  cursor: default;
+  user-select: none;
+}
+@keyframes chipPop {
+  0%   { transform: scale(1);    background-color: rgb(39 39 42);  opacity: 1; }
+  40%  { transform: scale(1.18); background-color: rgb(22 163 74); border-color: rgb(22 163 74); color: #fff; opacity: 1; }
+  100% { transform: scale(0);    background-color: rgb(22 163 74); opacity: 0; }
+}
+.chip-popping { animation: chipPop 0.35s ease forwards; pointer-events: none; }
+
+#fill-zone .fill-blank {
+  display: inline-block;
+  vertical-align: middle;
+  height: 1.5rem;
+  width: 1.5rem;
+  min-width: 1.5rem;
+  padding: 0;
+  border-radius: 9999px;
+  background-color: #27272a;
+  border: none;
+  color: #e4e4e7;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  text-align: center;
+  outline: none;
+  overflow: hidden;
+  transition: width 0.15s ease-out, padding 0.15s ease-out;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#fill-zone .fill-blank:focus {
+  background-color: #3f3f46;
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.5);
+}
+</style>
 {% endblock %}
 
 {% block scripts %}
 <script>
   startPracticeTimers({{ session_id }});
+
+  document.addEventListener('keydown', function (e) {
+    var overlay = document.getElementById('pause-overlay');
+    if (overlay && !overlay.classList.contains('hidden')) {
+      if (e.code === 'Space' || e.key === 'Enter' || e.key === 'Escape') {
+        e.preventDefault();
+        resumePractice();
+      }
+    }
+  });
   {% if practice_mode == 'fill' %}
   var _fb = document.querySelector('.fill-blank');
   if (_fb) _fb.focus();
+  initWordBank({{ blank_map | tojson }});
   {% else %}
   setupPracticeTextarea('answer-textarea');
   {% endif %}

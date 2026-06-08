@@ -1,0 +1,96 @@
+{# ── Review Calendar ─────────────────────────────────────────────────────────
+   Structure mirrors the Tailwind UI mini-calendar; colors adapted for dark zinc.
+   Month nav handled by calNav() in app.js.
+#}
+
+<div id="review-calendar" class="text-center">
+
+  {% for month in calendar_months %}
+  <div data-cal-month="{{ month.key }}"{% if not loop.first %} class="hidden"{% endif %}>
+
+    {# ── Month header ──────────────────────────────────────────────────────── #}
+    <div class="flex items-center text-zinc-100">
+      <button type="button" onclick="calNav(-1)"
+              class="-m-1.5 flex flex-none items-center justify-center p-1.5 text-zinc-400 hover:text-zinc-300 disabled:opacity-20 disabled:cursor-not-allowed"
+              aria-label="Previous month">
+        <span class="sr-only">Previous month</span>
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5">
+          <path d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" fill-rule="evenodd"/>
+        </svg>
+      </button>
+      <div class="flex-auto text-sm">
+        <span class="font-semibold">{{ month.label.split(' ')[0] }}</span>
+        <span class="ml-1 font-light text-zinc-400">{{ month.label.split(' ')[1] }}</span>
+      </div>
+      <button type="button" onclick="calNav(1)"
+              class="-m-1.5 flex flex-none items-center justify-center p-1.5 text-zinc-400 hover:text-zinc-300 disabled:opacity-20 disabled:cursor-not-allowed"
+              aria-label="Next month">
+        <span class="sr-only">Next month</span>
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" class="size-5">
+          <path d="M8.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 0 1-1.06-1.06L11.94 10 8.22 6.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" fill-rule="evenodd"/>
+        </svg>
+      </button>
+    </div>
+
+    {# ── Day-of-week labels ────────────────────────────────────────────────── #}
+    <div class="mt-5 grid grid-cols-7 text-xs/6 text-zinc-500">
+      <div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div><div>S</div>
+    </div>
+
+    {# ── Day grid ─────────────────────────────────────────────────────────── #}
+    <div class="isolate mt-2 grid grid-cols-7 gap-px rounded-lg bg-zinc-700 text-sm shadow ring-1 ring-zinc-700">
+      {% for week in month.grid %}
+        {% for day in week %}
+          {# is_clickable: in-month AND (today OR has a scheduled review) #}
+          {% set is_clickable = day.in_month and (day.is_today or day.has_review) %}
+
+          {# Compute text and background colours up front #}
+          {% if day.is_selected %}
+            {% set text_cls = "text-white" %}
+          {% elif not day.in_month %}
+            {% set text_cls = "text-zinc-600" %}
+          {% elif day.is_today %}
+            {% set text_cls = "text-indigo-400" %}
+          {% elif is_clickable %}
+            {% set text_cls = "text-zinc-100" %}
+          {% else %}
+            {% set text_cls = "text-zinc-500" %}
+          {% endif %}
+          {% set bg_cls = "bg-zinc-900" if day.in_month else "bg-zinc-800" %}
+
+          <button type="button"
+            {% if day.in_month %}data-is-current-month{% endif %}
+            {% if day.is_today %}data-is-today{% endif %}
+            {% if day.is_selected %}data-is-selected{% endif %}
+            {% if is_clickable %}
+              data-date="{{ day.date }}"
+              hx-get="{{ url_for('tracker.reviews_for_date') }}?date={{ day.date }}"
+              hx-target="#review-queue-inner"
+              hx-swap="innerHTML"
+              onclick="calSetSelected(this)"
+            {% else %}
+              disabled
+            {% endif %}
+            class="aspect-square flex flex-col items-center justify-center {{ bg_cls }}
+                   first:rounded-tl-lg [&:nth-child(7)]:rounded-tr-lg
+                   [&:nth-last-child(7)]:rounded-bl-lg last:rounded-br-lg
+                   hover:bg-zinc-800 focus:z-10
+                   data-[is-selected]:font-semibold data-[is-today]:font-semibold
+                   disabled:pointer-events-none
+                   {{ text_cls }}">
+            <time datetime="{{ day.date }}"
+                  class="mx-auto flex size-7 items-center justify-center">
+              <span class="flex size-[22px] items-center justify-center rounded-full
+                           [[data-is-selected]_&]:bg-indigo-600">
+                {{ day.day }}
+              </span>
+            </time>
+          </button>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+  </div>
+  {% endfor %}
+
+</div>

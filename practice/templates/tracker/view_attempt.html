@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header, grade_badge %}
+{% block title %}Attempt {{ attempt.date }} — {{ problem.title }}{% endblock %}
+
+{% block flash_width %}w-[85%] mx-auto{% endblock %}
+{% block main_class %}py-8{% endblock %}
+
+{% block content %}
+
+<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+  <div class="px-6 pb-6 pt-6">
+
+    {% call page_header([
+      ('Overview', url_for('tracker.index')),
+      (problem.title, url_for('tracker.view_problem', problem_id=problem.id)),
+      (attempt.date, none)
+    ]) %}
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold text-zinc-100">{{ attempt.date }}</h1>
+          <div class="flex items-center gap-2 mt-2">
+            {{ grade_badge(attempt.grade) }}
+          </div>
+        </div>
+        <a href="{{ url_for('tracker.edit_attempt', attempt_id=attempt.id) }}"
+           class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
+          Edit
+        </a>
+      </div>
+    {% endcall %}
+
+    <div class="space-y-6 mt-6">
+
+      {# ── Solve Info ─────────────────────────────────────────────────────── #}
+      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5">
+        <h2 class="text-base font-semibold text-zinc-200">Solve Info</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <p class="text-xs text-zinc-400 mb-1">Date</p>
+            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm">
+              {{ attempt.date }}
+            </div>
+          </div>
+          <div>
+            <p class="text-xs text-zinc-400 mb-1">Time (minutes)</p>
+            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm">
+              {{ attempt.time_taken_minutes }}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs text-zinc-400 mb-2">Hints needed</p>
+          <div class="flex gap-2">
+            {% for value, label in [('none', 'None'), ('syntax', 'Syntax only'), ('solution', 'Solution')] %}
+              <span class="block text-xs px-3 py-1.5 rounded-full border
+                {{ 'border-indigo-500 bg-indigo-900/40 text-indigo-300' if attempt.hint_used == value
+                   else 'border-zinc-700 text-zinc-600' }}">
+                {{ label }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div>
+          <p class="text-xs text-zinc-400 mb-2">Edge cases handled</p>
+          <div class="flex gap-2">
+            {% for value, label in [('all', 'All'), ('most', 'Most'), ('none', 'None')] %}
+              <span class="block text-xs px-3 py-1.5 rounded-full border
+                {{ 'border-indigo-500 bg-indigo-900/40 text-indigo-300' if attempt.edge_cases_met == value
+                   else 'border-zinc-700 text-zinc-600' }}">
+                {{ label }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2">
+            <div class="grade-check-display {{ 'checked' if attempt.runtime_ideal }}"></div>
+            <span class="text-sm {{ 'text-zinc-300' if attempt.runtime_ideal else 'text-zinc-600' }}">Ideal runtime achieved</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="grade-check-display {{ 'checked' if attempt.space_ideal }}"></div>
+            <span class="text-sm {{ 'text-zinc-300' if attempt.space_ideal else 'text-zinc-600' }}">Ideal space achieved</span>
+          </div>
+        </div>
+
+        {% if attempt.mistake_tags %}
+          <div>
+            <p class="text-xs text-zinc-400 mb-2">Mistake Tags</p>
+            <div class="flex flex-wrap gap-2">
+              {% for tag in attempt.mistake_tags %}
+                <span class="block text-xs px-2.5 py-1 rounded-full border border-amber-600 bg-amber-800 text-amber-200">
+                  {{ tag.name }}
+                </span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        <div>
+          <p class="text-xs text-zinc-400 mb-1">Mistake Notes</p>
+          {% if attempt.mistake_notes %}
+            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm whitespace-pre-wrap">{{ attempt.mistake_notes }}</div>
+          {% else %}
+            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-600 text-sm italic">None</div>
+          {% endif %}
+        </div>
+      </section>
+
+      {# ── UMPIRE Notes ───────────────────────────────────────────────────── #}
+      {% set visible_sections = sections | selectattr('visible') | list %}
+      {% if visible_sections %}
+        <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5">
+          <h2 class="text-base font-semibold text-zinc-200">UMPIRE Notes</h2>
+          {% for sec in visible_sections %}
+            <div>
+              <p class="text-xs text-zinc-400 mb-1">{{ sec.label }}</p>
+              {% set content = existing_notes.get(sec.id, '') %}
+              {% if content %}
+                <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm whitespace-pre-wrap{{ ' font-mono' if sec.input_type == 'code' }}">{{ content }}</div>
+              {% else %}
+                <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-600 text-sm italic">None</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </section>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+<style>
+  .grade-check-display {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 0.25rem;
+    background-color: #3f3f46;
+    flex-shrink: 0;
+    position: relative;
+  }
+  .grade-check-display.checked {
+    background-color: #71717a;
+  }
+  .grade-check-display.checked::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 5px;
+    height: 9px;
+    border: 2px solid white;
+    border-top: none;
+    border-left: none;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+</style>
+
+{% endblock %}

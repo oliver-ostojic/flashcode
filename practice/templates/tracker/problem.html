@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
+{% block title %}{{ problem.title }} — Tracker{% endblock %}
+
+{% block flash_width %}w-[85%] mx-auto{% endblock %}
+{% block main_class %}py-8{% endblock %}
+
+{% block content %}
+
+<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+
+  <div class="px-6 pb-6 pt-6">
+
+    {% call page_header([('Overview', url_for('tracker.index')), (problem.title, none)]) %}
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold text-zinc-100">
+            {% if problem.number %}#{{ problem.number }} — {% endif %}{{ problem.title }}
+          </h1>
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium ring-1 ring-inset
+              {{ 'text-emerald-400 bg-emerald-950 ring-emerald-900' if problem.official_difficulty == 'Easy' else
+                 'text-amber-400 bg-amber-950 ring-amber-900' if problem.official_difficulty == 'Medium' else
+                 'text-red-400 bg-red-950 ring-red-900' }}">
+              {{ problem.official_difficulty }}
+            </span>
+            <span class="text-xs px-2 py-0.5 rounded-full font-medium ring-1 ring-inset
+              {{ 'text-emerald-400 bg-emerald-950 ring-emerald-900' if problem.schedule_status == 'mastered' else
+                 'text-amber-400 bg-amber-950 ring-amber-900' if problem.schedule_status == 'review' else
+                 'text-blue-400 bg-blue-950 ring-blue-900' if problem.schedule_status == 'learning' else
+                 'text-zinc-400 bg-zinc-800 ring-zinc-700' }}">
+              {{ problem.schedule_status | capitalize }}
+            </span>
+            {% for tag in problem.topic_tags %}
+              <span class="text-xs px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 ring-1 ring-inset ring-zinc-700">{{ tag.name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          {% if problem.url %}
+            <a href="{{ problem.url }}" target="_blank" rel="noopener"
+               class="rounded-md bg-emerald-900 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-800 transition-colors">
+              Open
+            </a>
+          {% endif %}
+          <a href="{{ url_for('tracker.edit_problem', problem_id=problem.id) }}"
+             class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-700 transition-colors">
+            Edit
+          </a>
+          <form method="POST" action="{{ url_for('tracker.delete_problem', problem_id=problem.id) }}"
+                onsubmit="return confirm('Delete this problem and all its attempts?')" class="inline">
+            <button type="submit"
+                    class="rounded-md bg-red-950 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-900 transition-colors">
+              Delete
+            </button>
+          </form>
+        </div>
+      </div>
+    {% endcall %}
+
+{# ── Answer key ───────────────────────────────────────────────────────────── #}
+{% if problem.description or problem.true_pattern or problem.key_insight or problem.optimal_time %}
+  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 mb-6 space-y-4">
+    <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Answer Key</h2>
+
+    {% if problem.description %}
+      <div>
+        <p class="text-xs text-zinc-500 mb-1">Description</p>
+        <p class="text-sm text-zinc-200">{{ problem.description }}</p>
+      </div>
+    {% endif %}
+
+    {% if problem.key_insight %}
+      <div>
+        <p class="text-xs text-zinc-500 mb-1">Key Insight</p>
+        <p class="text-sm text-zinc-200 font-medium text-indigo-300">{{ problem.key_insight }}</p>
+      </div>
+    {% endif %}
+
+    {% if problem.true_pattern %}
+      <div>
+        <p class="text-xs text-zinc-500 mb-1">Pattern / Approach</p>
+        <p class="text-sm text-zinc-200">{{ problem.true_pattern }}</p>
+      </div>
+    {% endif %}
+
+    {% if problem.optimal_time or problem.optimal_space %}
+      <div class="flex gap-6">
+        {% if problem.optimal_time %}
+          <div>
+            <p class="text-xs text-zinc-500 mb-1">Time</p>
+            <p class="text-sm font-mono text-zinc-200">{{ problem.optimal_time }}</p>
+          </div>
+        {% endif %}
+        {% if problem.optimal_space %}
+          <div>
+            <p class="text-xs text-zinc-500 mb-1">Space</p>
+            <p class="text-sm font-mono text-zinc-200">{{ problem.optimal_space }}</p>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+{# ── Schedule ─────────────────────────────────────────────────────────────── #}
+{% set nr = problem.schedule_next_review %}
+{% if not nr %}
+  {% set schedule_dot = 'bg-zinc-600' %}
+{% elif nr < today %}
+  {% set schedule_dot = 'bg-red-500' %}
+{% elif nr == today %}
+  {% set schedule_dot = 'bg-yellow-400' %}
+{% else %}
+  {% set schedule_dot = 'bg-emerald-500' %}
+{% endif %}
+
+<div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+  <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+    <span class="size-2 rounded-full shrink-0 {{ schedule_dot }}"></span>
+    <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Schedule</h2>
+    {% if problem.schedule_overridden %}
+      <span class="ml-1 text-xs text-amber-400 bg-amber-950 px-2 py-0.5 rounded-full">Overridden</span>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-5 divide-x divide-zinc-800">
+
+    {# Next Review — with inline override toggle #}
+    <div class="px-5 py-6">
+      <div class="flex items-center gap-2 mb-2">
+        <p class="text-xs font-medium text-zinc-500">Next Review</p>
+        <button type="button" id="override-btn"
+                onclick="toggleOverride(this)"
+                class="text-xs px-1.5 py-0.5 rounded bg-red-950 text-red-400 hover:bg-red-900 transition-colors">
+          Override
+        </button>
+      </div>
+      <div id="review-display">
+        {% if nr %}
+          {% set _months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
+          {% set _p = nr.split('-') %}
+          <p class="text-2xl font-semibold tracking-tight text-zinc-100">
+            {{ _months[_p[1] | int] }} {{ _p[2] | int }}<span class="font-light text-zinc-400">, {{ _p[0] }}</span>
+          </p>
+        {% else %}
+          <p class="text-2xl font-semibold tracking-tight text-zinc-600">—</p>
+        {% endif %}
+      </div>
+      <form id="review-form" class="hidden"
+            method="POST" action="{{ url_for('tracker.set_next_review', problem_id=problem.id) }}">
+        <input type="date" name="next_review_date"
+               value="{{ nr or '' }}"
+               class="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-zinc-100 text-sm w-full focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+      </form>
+    </div>
+
+    {# Interval #}
+    <div class="px-5 py-6">
+      <p class="text-xs font-medium text-zinc-500 mb-2">Interval</p>
+      <p class="text-2xl font-semibold tracking-tight text-zinc-100">
+        {{ problem.schedule_interval }}<span class="text-sm text-zinc-500 ml-1">d</span>
+      </p>
+    </div>
+
+    {# Avg Grade #}
+    <div class="px-5 py-6">
+      <p class="text-xs font-medium text-zinc-500 mb-2">Avg Grade</p>
+      {% if stats.avg_grade_label %}
+        <p class="text-2xl font-semibold tracking-tight
+          {{ 'text-emerald-400' if stats.avg_grade_label == 'A' else
+             'text-blue-400'    if stats.avg_grade_label == 'B' else
+             'text-amber-400'   if stats.avg_grade_label == 'C' else
+             'text-red-400' }}">
+          {{ stats.avg_grade_label }}
+        </p>
+      {% else %}
+        <p class="text-2xl font-semibold tracking-tight text-zinc-600">—</p>
+      {% endif %}
+    </div>
+
+    {# Reps #}
+    <div class="px-5 py-6">
+      <p class="text-xs font-medium text-zinc-500 mb-2">Reps</p>
+      <p class="text-2xl font-semibold tracking-tight text-zinc-100">{{ problem.schedule_n }}</p>
+    </div>
+
+    {# Ease Factor #}
+    <div class="px-5 py-6">
+      <p class="text-xs font-medium text-zinc-500 mb-2">Ease Factor</p>
+      <p class="text-2xl font-semibold tracking-tight text-zinc-100">{{ "%.2f"|format(problem.schedule_ease) }}</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function toggleOverride(btn) {
+    const display = document.getElementById('review-display');
+    const form = document.getElementById('review-form');
+    const input = form.querySelector('input[type="date"]');
+    const originalValue = input.defaultValue;
+
+    if (btn.textContent.trim() === 'Save') {
+      if (input.value && input.value !== originalValue) {
+        form.submit();
+        return;
+      }
+      display.classList.remove('hidden');
+      form.classList.add('hidden');
+      btn.textContent = 'Override';
+      btn.classList.remove('bg-emerald-900', 'text-emerald-400', 'hover:bg-emerald-800');
+      btn.classList.add('bg-red-950', 'text-red-400', 'hover:bg-red-900');
+    } else {
+      display.classList.add('hidden');
+      form.classList.remove('hidden');
+      btn.textContent = 'Save';
+      btn.classList.remove('bg-red-950', 'text-red-400', 'hover:bg-red-900');
+      btn.classList.add('bg-emerald-900', 'text-emerald-400', 'hover:bg-emerald-800');
+    }
+  }
+</script>
+
+{# ── Attempts ─────────────────────────────────────────────────────────────── #}
+<div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden">
+
+  <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
+    <div class="flex items-center gap-2">
+      <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Attempts</h2>
+      <span class="text-xs text-zinc-600">{{ problem.attempts | length }}</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="attempts-normal-btns" class="flex items-center gap-2">
+        <button type="button" onclick="enterAttemptsEdit()"
+                class="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
+          Delete
+        </button>
+        <a href="{{ url_for('tracker.add_attempt', problem_id=problem.id) }}"
+           class="rounded-md bg-indigo-950 px-2.5 py-1 text-xs font-semibold text-indigo-300 ring-1 ring-inset ring-indigo-700 hover:bg-indigo-900 transition-colors">
+          Add
+        </a>
+      </div>
+      <div id="attempts-edit-btns" class="flex items-center gap-2" style="display:none">
+        <button type="button" onclick="cancelAttemptsEdit()"
+                class="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
+          Cancel
+        </button>
+        <button type="button" onclick="saveAttemptsEdit()"
+                class="rounded-md bg-red-950 px-2.5 py-1 text-xs font-semibold text-red-300 ring-1 ring-inset ring-red-800 hover:bg-red-900 transition-colors">
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <form id="attempts-delete-form" method="POST" action="{{ url_for('tracker.bulk_delete_attempts', problem_id=problem.id) }}"></form>
+
+  <div class="overflow-x-auto">
+    <table class="min-w-full">
+      <thead>
+        <tr>
+          <th scope="col" class="py-3 pl-5 pr-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Date</th>
+          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Grade</th>
+          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Time</th>
+          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Syntax Hint</th>
+          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Solution Hint</th>
+          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Runtime</th>
+          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Space</th>
+          <th scope="col" class="py-3 pr-5"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in problem.attempts %}
+          <tr id="att-row-{{ attempt.id }}"
+              class="transition-colors hover:bg-zinc-700/40 {{ 'bg-zinc-800/40' if loop.index is even else '' }} cursor-pointer"
+              onclick="attRowClick(event, {{ attempt.id }}, '{{ url_for('tracker.view_attempt', attempt_id=attempt.id) }}')">
+            <td class="whitespace-nowrap py-3.5 pl-5 pr-3 text-sm font-medium text-zinc-200">{{ attempt.date }}</td>
+            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
+              <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium
+                {{ 'text-emerald-400 bg-emerald-950' if attempt.grade == 'Easy' else
+                   'text-blue-400 bg-blue-950' if attempt.grade == 'Good' else
+                   'text-amber-400 bg-amber-950' if attempt.grade == 'Hard' else
+                   'text-red-400 bg-red-950' }}">
+                {{ attempt.grade }}
+              </span>
+            </td>
+            <td class="whitespace-nowrap px-3 py-3.5 text-sm text-zinc-500">{{ attempt.time_taken_minutes }}m</td>
+            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
+              {% if attempt.hint_used == 'syntax' %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
+              {% if attempt.hint_used == 'solution' %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
+              {% if attempt.runtime_ideal %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
+              {% if attempt.space_ideal %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
+            </td>
+            <td class="whitespace-nowrap py-3.5 pr-5 text-right">
+              <button type="button"
+                      class="att-x-btn p-0 text-sm leading-none text-zinc-600 hover:text-red-400 transition-colors"
+                      style="display:none"
+                      onclick="toggleAttMark(event, {{ attempt.id }})">✕</button>
+            </td>
+          </tr>
+        {% else %}
+          {% for i in range(3) %}
+            <tr class="{{ 'bg-zinc-800/40' if i % 2 == 1 else '' }}">
+              <td class="py-3.5 pl-5 pr-3"><div class="h-3 w-20 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5"><div class="h-3 w-14 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5"><div class="h-3 w-8 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
+              <td class="px-3 py-3.5 pr-5"></td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+  </div>{# end page content #}
+
+</div>{# end outer page card #}
+
+<script>
+  const markedAtts = new Set();
+
+  function enterAttemptsEdit() {
+    document.getElementById('attempts-normal-btns').style.display = 'none';
+    document.getElementById('attempts-edit-btns').style.display = 'flex';
+    document.querySelectorAll('.att-x-btn').forEach(btn => btn.style.display = 'inline');
+  }
+
+  function cancelAttemptsEdit() {
+    document.getElementById('attempts-edit-btns').style.display = 'none';
+    document.getElementById('attempts-normal-btns').style.display = 'flex';
+    markedAtts.forEach(id => setAttMark(id, false));
+    markedAtts.clear();
+    document.querySelectorAll('.att-x-btn').forEach(btn => btn.style.display = 'none');
+  }
+
+  function saveAttemptsEdit() {
+    const form = document.getElementById('attempts-delete-form');
+    form.querySelectorAll('input[name="attempt_id"]').forEach(el => el.remove());
+    markedAtts.forEach(id => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'attempt_id';
+      input.value = id;
+      form.appendChild(input);
+    });
+    form.submit();
+  }
+
+  function toggleAttMark(event, id) {
+    event.stopPropagation();
+    if (markedAtts.has(id)) {
+      markedAtts.delete(id);
+      setAttMark(id, false);
+    } else {
+      markedAtts.add(id);
+      setAttMark(id, true);
+    }
+  }
+
+  function setAttMark(id, marked) {
+    const row = document.getElementById('att-row-' + id);
+    if (!row) return;
+    row.style.opacity = marked ? '0.4' : '';
+    row.querySelector('.att-x-btn').style.color = marked ? 'rgb(248 113 113)' : '';
+  }
+
+  function attRowClick(event, id, url) {
+    if (document.getElementById('attempts-edit-btns').style.display !== 'none') return;
+    window.location = url;
+  }
+</script>
+
+{% endblock %}

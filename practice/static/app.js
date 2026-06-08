@@ -1,3 +1,70 @@
+// ── Review calendar — month navigation ──────────────────────────────────────
+
+var _calIdx = 0;
+
+function calInit() {
+  var months = document.querySelectorAll('[data-cal-month]');
+  if (!months.length) return;
+  _calIdx = Array.from(months).findIndex(function (m) { return !m.classList.contains('hidden'); });
+  if (_calIdx < 0) _calIdx = 0;
+  _calUpdateNavButtons(months);
+}
+
+function calNav(dir) {
+  var months = document.querySelectorAll('[data-cal-month]');
+  var next = _calIdx + dir;
+  if (next < 0 || next >= months.length) return;
+  months[_calIdx].classList.add('hidden');
+  months[next].classList.remove('hidden');
+  _calIdx = next;
+  _calUpdateNavButtons(months);
+}
+
+function calSetSelected(btn) {
+  document.querySelectorAll('[data-cal-month] button[data-date]').forEach(function (b) {
+    delete b.dataset.isSelected;
+  });
+  btn.dataset.isSelected = '';
+}
+
+function _calUpdateNavButtons(months) {
+  document.querySelectorAll('[onclick="calNav(-1)"]').forEach(function (b) {
+    b.disabled = _calIdx === 0;
+  });
+  document.querySelectorAll('[onclick="calNav(1)"]').forEach(function (b) {
+    b.disabled = _calIdx === months.length - 1;
+  });
+}
+
+document.addEventListener('DOMContentLoaded', calInit);
+
+// re-init after HTMX swaps so queue-fade works on the new content
+document.addEventListener('htmx:afterSwap', function (e) {
+  if (e.target && e.target.id === 'review-queue-inner') {
+    initQueueFades();
+  }
+});
+
+// ── Queue scroll — fade mask only when content is hidden to the right ────────
+
+function _updateQueueFade(el) {
+  var atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
+  el.classList.toggle('can-scroll-right', !atEnd);
+}
+
+function initQueueFades() {
+  var lists = document.querySelectorAll('.scroll-fade-right');
+  lists.forEach(function (el) {
+    _updateQueueFade(el);
+    el.addEventListener('scroll', function () { _updateQueueFade(el); }, { passive: true });
+  });
+  window.addEventListener('resize', function () {
+    lists.forEach(function (el) { _updateQueueFade(el); });
+  }, { passive: true });
+}
+
+document.addEventListener('DOMContentLoaded', initQueueFades);
+
 // ── Action button visibility (index page) ───────────────────────────────────
 
 function _updateActionButtons() {
@@ -236,6 +303,107 @@ function _syncFillPct(value) {
   }
 }
 
+// ── Word bank (fill-blanks mode) ─────────────────────────────────────────────
+
+var _savedInputWidths = [];   // [{input, width}] saved before circle mode
+var _zoneInputs = [];
+
+function toggleWordBank() {
+  var bank = document.getElementById('word-bank');
+  var btn  = document.getElementById('word-bank-btn');
+  if (!bank) return;
+  var opening = bank.classList.contains('hidden');
+  bank.classList.toggle('hidden', !opening);
+  if (btn) btn.textContent = opening ? 'Word bank ▾' : 'Word bank ▸';
+  localStorage.setItem('fc_word_bank_open', opening ? '1' : '0');
+
+  // Switch inputs between circle mode (open) and fixed-width mode (closed)
+  _zoneInputs.forEach(function (input, i) {
+    if (opening) {
+      input.style.width   = '';
+      input.style.padding = '0';
+    } else {
+      input.style.width   = _savedInputWidths[i];
+      input.style.padding = '';
+    }
+  });
+}
+
+function initWordBank(blankMap) {
+  if (localStorage.getItem('fc_word_bank_open') === '1') {
+    var bank = document.getElementById('word-bank');
+    var btn  = document.getElementById('word-bank-btn');
+    if (bank) bank.classList.remove('hidden');
+    if (btn)  btn.textContent = 'Word bank ▾';
+  }
+
+  var chips = Array.from(document.querySelectorAll('.word-chip'));
+  // 'visible' | 'hidden' — tracks intended state, not animation mid-flight
+  var chipState = chips.map(function () { return 'visible'; });
+
+  function squish(s) { return s.replace(/\s+/g, '').toLowerCase(); }
+
+  function updateBank() {
+    var inputCounts = {};
+    _zoneInputs.forEach(function (input) {
+      var v = squish(input.value);
+      if (v) inputCounts[v] = (inputCounts[v] || 0) + 1;
+    });
+
+    var chipUsed = {};
+    chips.forEach(function (chip, i) {
+      var word = squish(chip.textContent.trim());
+      chipUsed[word] = (chipUsed[word] || 0) + 1;
+      var shouldHide = chipUsed[word] <= (inputCounts[word] || 0);
+
+      if (shouldHide && chipState[i] === 'visible') {
+        chipState[i] = 'hidden';
+        chip.classList.add('chip-popping');
+        chip.addEventListener('animationend', function () {
+          if (chipState[i] === 'hidden') chip.style.display = 'none';
+        }, { once: true });
+      } else if (!shouldHide && chipState[i] === 'hidden') {
+        chipState[i] = 'visible';
+        chip.classList.remove('chip-popping');
+        chip.style.display = '';
+        chip.style.transform = '';
+        chip.style.opacity = '';
+      }
+    });
+  }
+
+  var fillZone = document.getElementById('fill-zone');
+  _zoneInputs = Array.from(fillZone ? fillZone.querySelectorAll('.fill-blank') : []);
+
+  // Save server-set widths, then apply correct initial state
+  var wordBankOpen = localStorage.getItem('fc_word_bank_open') === '1';
+  _savedInputWidths = _zoneInputs.map(function (input) { return input.style.width; });
+  _zoneInputs.forEach(function (input) {
+    if (wordBankOpen) {
+      input.style.width   = '';
+      input.style.padding = '0';
+    }
+  });
+
+  _zoneInputs.forEach(function (input) {
+    function applyWidth(focused) {
+      if (localStorage.getItem('fc_word_bank_open') !== '1') return;
+      var val = input.value.replace(/^\s+|\s+$/g, '');
+      if (val.length === 0) {
+        input.style.width = focused ? 'calc(1.5rem + 1ch)' : '';
+        input.style.padding = '0';
+      } else {
+        var extra = focused ? ' + 1ch' : '';
+        input.style.width = 'calc(' + val.length + 'ch + 1.5rem' + extra + ')';
+        input.style.padding = '0 0.75rem';
+      }
+    }
+    input.addEventListener('input',  function () { applyWidth(true);  updateBank(); });
+    input.addEventListener('focus',  function () { applyWidth(true);  });
+    input.addEventListener('blur',   function () { applyWidth(false); });
+  });
+}
+
 // ── Import preview ──────────────────────────────────────────────────────────
 
 function removeCard(i) {
@@ -261,26 +429,45 @@ function updateImportCount() {
   btn.disabled = remaining === 0;
 }
 
-// ── Practice timers (step 7) ─────────────────────────────────────────────────
+// ── Practice timers + idle pause ─────────────────────────────────────────────
 
 var _sessionInterval = null;
 var _questionInterval = null;
 var _questionStart = null;
+var _sessionStart = null;
+var _sessionId = null;
+var _idleTimer = null;
+var _isPaused = false;
+var _pausedAt = null;
+
+var IDLE_MS = 60000;
 
 function startPracticeTimers(sessionId) {
+  _sessionId = sessionId;
   var storageKey = 'fc_session_' + sessionId;
   if (!sessionStorage.getItem(storageKey)) {
     sessionStorage.setItem(storageKey, Date.now().toString());
   }
-  var sessionStart = parseInt(sessionStorage.getItem(storageKey), 10);
+  _sessionStart = parseInt(sessionStorage.getItem(storageKey), 10);
   _questionStart = Date.now();
+  _isPaused = false;
 
   clearInterval(_sessionInterval);
   clearInterval(_questionInterval);
+  clearTimeout(_idleTimer);
 
+  _startTimerIntervals();
+  _resetIdleTimer();
+
+  ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(function (evt) {
+    document.addEventListener(evt, _onActivity, { passive: true });
+  });
+}
+
+function _startTimerIntervals() {
   _sessionInterval = setInterval(function () {
     var el = document.getElementById('session-timer');
-    if (el) el.textContent = _fmt(Math.floor((Date.now() - sessionStart) / 1000));
+    if (el) el.textContent = _fmt(Math.floor((Date.now() - _sessionStart) / 1000));
   }, 1000);
 
   _questionInterval = setInterval(function () {
@@ -290,6 +477,43 @@ function startPracticeTimers(sessionId) {
     var hidden = document.getElementById('time-seconds');
     if (hidden) hidden.value = elapsed.toFixed(2);
   }, 200);
+}
+
+function _onActivity() {
+  if (_isPaused) return;
+  _resetIdleTimer();
+}
+
+function _resetIdleTimer() {
+  clearTimeout(_idleTimer);
+  _idleTimer = setTimeout(pausePractice, IDLE_MS);
+}
+
+function pausePractice() {
+  if (_isPaused) return;
+  _isPaused = true;
+  _pausedAt = Date.now();
+  clearTimeout(_idleTimer);
+  clearInterval(_sessionInterval);
+  clearInterval(_questionInterval);
+  var overlay = document.getElementById('pause-overlay');
+  if (overlay) overlay.classList.remove('hidden');
+}
+
+function resumePractice() {
+  if (!_isPaused) return;
+  var pauseDuration = Date.now() - _pausedAt;
+  _sessionStart += pauseDuration;
+  _questionStart += pauseDuration;
+  if (_sessionId) {
+    sessionStorage.setItem('fc_session_' + _sessionId, _sessionStart.toString());
+  }
+  _isPaused = false;
+  _pausedAt = null;
+  var overlay = document.getElementById('pause-overlay');
+  if (overlay) overlay.classList.add('hidden');
+  _startTimerIntervals();
+  _resetIdleTimer();
 }
 
 function _fmt(secs) {

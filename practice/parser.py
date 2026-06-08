@@ -36,6 +36,7 @@ def parse(
     existing_questions = existing_questions or []
     seen_questions: dict[str, int] = {}
 
+    raw = raw.replace("\r\n", "\n").replace("\r", "\n")
     raw_cards = raw.split(card_sep)
     card_index = 0
 
@@ -46,7 +47,7 @@ def parse(
 
         card_index += 1
 
-        splittable = raw_card.strip("\n")
+        splittable = raw_card.strip("\n").replace(r'\n', '\n').replace(r'\t', '\t')
         if qa_sep not in splittable:
             result.errors.append(
                 ParseError(card_index, f"No Q/A separator ({qa_sep!r}) found")

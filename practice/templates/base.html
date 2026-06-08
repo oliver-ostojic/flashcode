@@ -4,9 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{% block title %}flashcode{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,opsz,wght@0,14..32,300..800;1,14..32,300..800&family=Oswald:wght@300..700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Open Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            oswald: ['Oswald', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
   <script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  {% block styles %}{% endblock %}
   <!-- Apply defs-off immediately to avoid FOUC on the practice page -->
   <script>
     if (localStorage.getItem('fc_definitions_enabled') === '0') {
@@ -28,6 +44,8 @@
          class="transition-colors {{ 'text-indigo-400' if request.endpoint in ('import_.import_chooser', 'import_.topics_form', 'import_.topics_preview', 'import_.definitions_form', 'import_.definitions_preview') else 'text-zinc-400 hover:text-zinc-100' }}">Import</a>
       <a href="{{ url_for('stats.stats') }}"
          class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'stats.stats' else 'text-zinc-400 hover:text-zinc-100' }}">Stats</a>
+      <a href="{{ url_for('tracker.index') }}"
+         class="transition-colors {{ 'text-indigo-400' if request.endpoint and request.endpoint.startswith('tracker.') else 'text-zinc-400 hover:text-zinc-100' }}">Tracker</a>
       <a href="{{ url_for('import_.settings') }}"
          class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'import_.settings' else 'text-zinc-400 hover:text-zinc-100' }}">Settings</a>
     </nav>
@@ -35,19 +53,23 @@
 
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
-      <div class="px-6 pt-4 max-w-4xl mx-auto space-y-2">
+      <div class="{% block flash_width %}max-w-4xl mx-auto{% endblock %} px-6 pt-4 space-y-2">
         {% for category, message in messages %}
-          <div class="rounded-lg px-4 py-3 text-sm
+          <div class="flex items-center justify-between rounded-lg px-4 py-3 text-sm
             {% if category == 'error' %}bg-red-950 border border-red-800 text-red-300
             {% else %}bg-emerald-950 border border-emerald-800 text-emerald-300{% endif %}">
-            {{ message }}
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()"
+                    class="ml-4 shrink-0 opacity-50 hover:opacity-100 transition-opacity text-base leading-none">
+              ✕
+            </button>
           </div>
         {% endfor %}
       </div>
     {% endif %}
   {% endwith %}
 
-  <main class="max-w-4xl mx-auto px-6 py-8">
+  <main class="{% block main_class %}max-w-4xl mx-auto px-6 py-8{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 

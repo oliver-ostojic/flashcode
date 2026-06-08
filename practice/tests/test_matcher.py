@@ -81,8 +81,8 @@ class TestIsCorrect:
     def test_different_content_incorrect(self):
         assert not is_correct("return x", "return y")
 
-    def test_indentation_difference_not_ignored(self):
-        assert not is_correct("return x", "    return x")
+    def test_indentation_spaces_ignored(self):
+        assert is_correct("return x", "    return x")
 
     def test_extra_line_not_ignored(self):
         assert not is_correct("a\nb\nc", "a\nb")
@@ -102,6 +102,15 @@ class TestIsCorrect:
         user = "def foo():\n    return 2"
         stored = "def foo():\n    return 1"
         assert not is_correct(user, stored)
+
+    def test_spaces_around_operators_ignored(self):
+        assert is_correct("8+1", "8 + 1")
+
+    def test_spaces_ignored_everywhere(self):
+        assert is_correct("x=1", "x = 1")
+
+    def test_newline_difference_still_matters(self):
+        assert not is_correct("a\nb", "ab")
 
     def test_case_difference_ignored(self):
         assert is_correct("Hello World", "hello world")

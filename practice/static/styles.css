@@ -1,5 +1,31 @@
 /* Tailwind handles the heavy lifting; this file is for anything it can't. */
 
+/* Open Sans variable font settings — applies to all non-mono text */
+body {
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
+}
+
+/* Preserve the system mono font for code/answer areas */
+.font-mono, pre, code, textarea.font-mono {
+  font-optical-sizing: auto;
+  font-variation-settings: normal;
+}
+
+/* Horizontal queue scroll — fades cards out toward the right edge, no scrollbar */
+.scroll-fade-right {
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* IE / Edge */
+}
+.scroll-fade-right::-webkit-scrollbar {
+  display: none;                /* Chrome / Safari */
+}
+/* Only apply the fade mask when JS confirms there is hidden content to the right */
+.scroll-fade-right.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 78%, transparent 100%);
+  mask-image: linear-gradient(to right, black 0%, black 78%, transparent 100%);
+}
+
 /* Range slider — fully custom to remove all browser chrome */
 input#fill-pct-slider {
   -webkit-appearance: none;

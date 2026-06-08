@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
+{% block title %}New Attempt — {{ problem.title }}{% endblock %}
+
+{% block flash_width %}w-[85%] mx-auto{% endblock %}
+{% block main_class %}py-8{% endblock %}
+
+{% block content %}
+
+<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+  <div class="px-6 pb-6 pt-6">
+
+    {% call page_header([
+      ('Overview', url_for('tracker.index')),
+      (problem.title, url_for('tracker.view_problem', problem_id=problem.id)),
+      ('New Attempt', none)
+    ]) %}
+      <h1 class="text-2xl font-semibold text-zinc-100">New Attempt</h1>
+    {% endcall %}
+
+    <form method="POST">
+
+      {# ── Solve Information ─────────────────────────────────────────────────── #}
+      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Solve Information</h2>
+        </div>
+
+        {# Row 1 — Date / Time #}
+        {% set existing_mins = form_data.get('time_taken_minutes', 0) | int %}
+        {% set prefill_hrs = existing_mins // 60 %}
+        {% set prefill_min = existing_mins % 60 %}
+        <div class="px-5 py-4 grid grid-cols-2 gap-4 items-end">
+
+          {# Date #}
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Date</p>
+            <input type="date" name="date" value="{{ form_data.get('date', today) }}" required
+                   class="bg-zinc-800 rounded-lg px-3 py-1 text-zinc-100 text-xs focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+
+          {# Time #}
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Time</p>
+            <div class="inline-flex items-center gap-1.5 bg-zinc-800 rounded-lg px-3 py-1.5">
+              <input type="number" id="time_hrs" min="0" max="23"
+                     value="{{ prefill_hrs if existing_mins else '' }}"
+                     placeholder="0"
+                     class="w-8 bg-transparent text-zinc-100 text-xs text-center focus:outline-none p-0
+                            [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+              <span class="text-xs text-zinc-600">hr</span>
+              <input type="number" id="time_min" min="0" max="59"
+                     value="{{ prefill_min if existing_mins else '' }}"
+                     placeholder="0"
+                     class="w-8 bg-transparent text-zinc-100 text-xs text-center focus:outline-none p-0
+                            [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+              <span class="text-xs text-zinc-600">min</span>
+              <input type="hidden" name="time_taken_minutes" id="time_taken_minutes" required />
+            </div>
+          </div>
+
+        </div>
+
+        {# Row 2 — Hint Used #}
+        {% set hint_val = form_data.get('hint_used', '') %}
+        <div class="bg-zinc-800/40 px-5 py-4 border-t border-zinc-800">
+          <p class="text-xs text-zinc-500 mb-2.5">Hints needed</p>
+          <div class="flex gap-2">
+            {% for value, label in [('none', 'None'), ('syntax', 'Syntax only'), ('solution', 'Solution')] %}
+              <label class="cursor-pointer">
+                <input type="radio" name="hint_used" value="{{ value }}" class="sr-only peer"
+                       {{ 'checked' if hint_val == value or (not hint_val and value == 'none') }} required />
+                <span class="block text-xs px-3 py-1.5 rounded-full border border-zinc-700
+                             peer-checked:border-indigo-500 peer-checked:bg-indigo-900/40 peer-checked:text-indigo-300
+                             text-zinc-400 hover:border-zinc-500 transition-colors">
+                  {{ label }}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        {# Row 3 — Edge Cases Met #}
+        {% set edge_val = form_data.get('edge_cases_met', '') %}
+        <div class="px-5 py-4 border-t border-zinc-800">
+          <p class="text-xs text-zinc-500 mb-2.5">Edge cases handled</p>
+          <div class="flex gap-2">
+            {% for value, label in [('all', 'All'), ('most', 'Most'), ('none', 'None')] %}
+              <label class="cursor-pointer">
+                <input type="radio" name="edge_cases_met" value="{{ value }}" class="sr-only peer"
+                       {{ 'checked' if edge_val == value }} required />
+                <span class="block text-xs px-3 py-1.5 rounded-full border border-zinc-700
+                             peer-checked:border-indigo-500 peer-checked:bg-indigo-900/40 peer-checked:text-indigo-300
+                             text-zinc-400 hover:border-zinc-500 transition-colors">
+                  {{ label }}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        {# Row 4 — Complexity #}
+        <div class="bg-zinc-800/40 px-5 py-4 flex items-center gap-6 border-t border-zinc-800">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="runtime_ideal" id="runtime_ideal"
+                   {{ 'checked' if form_data.get('runtime_ideal') }}
+                   class="grade-check shrink-0" />
+            <span class="text-sm text-zinc-300">Ideal runtime achieved</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" name="space_ideal" id="space_ideal"
+                   {{ 'checked' if form_data.get('space_ideal') }}
+                   class="grade-check shrink-0" />
+            <span class="text-sm text-zinc-300">Ideal space achieved</span>
+          </label>
+        </div>
+
+        {% if mistake_tags %}
+          {# Row 5 — Mistake Tags #}
+          <div class="px-5 py-4 border-t border-zinc-800">
+            <p class="text-xs text-zinc-500 mb-2">Mistake Tags</p>
+            <div class="flex flex-wrap gap-2">
+              {% set sel_m = form_data.getlist('mistake_tag_ids') | map('int') | list if form_data else [] %}
+              {% for tag in mistake_tags %}
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="mistake_tag_ids" value="{{ tag.id }}" class="sr-only peer"
+                         {{ 'checked' if tag.id in sel_m }} />
+                  <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
+                               peer-checked:bg-amber-800 peer-checked:border-amber-600 peer-checked:text-amber-200
+                               text-zinc-400 hover:border-zinc-500 transition-colors">
+                    {{ tag.name }}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+        {# Row 6 — Mistake Notes #}
+        <div class="{{ 'bg-zinc-800/40 ' if mistake_tags else '' }}px-5 py-4 border-t border-zinc-800">
+          <p class="text-xs text-zinc-500 mb-1.5">Mistake Notes</p>
+          <textarea name="mistake_notes" rows="2"
+                    class="w-full bg-transparent text-zinc-100 text-sm focus:outline-none resize-y placeholder:text-zinc-700"
+                    placeholder="What went wrong?">{{ form_data.get('mistake_notes', '') }}</textarea>
+        </div>
+
+      </div>
+
+      {# ── Solution Explanation (UMPIRE) ─────────────────────────────────────── #}
+      {% if sections %}
+        {% set umpire_guidance = {
+          'Understand': 'Describe the problem in your own words. What are the inputs and outputs? What constraints matter? What edge cases should you watch out for?',
+          'Match':      'What pattern or data structure fits this problem? (e.g. sliding window, BFS, two pointers, DP, hash map) Why does it fit?',
+          'Plan':       'Write your step-by-step approach before touching code. What are the major steps? How do you handle the edge cases you identified?',
+          'Implement':  'Write your solution.',
+          'Review':     'Walk through your solution with the given examples. Does it handle all edge cases? What is the time complexity? Space complexity?',
+          'Evaluate':   'How did the solve go? What tripped you up? What would you do differently next time? What is worth remembering? What was your runtime?'
+        } %}
+        <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Solution Explanation</h2>
+          </div>
+
+          {% for sec in sections %}
+            {% if sec.visible %}
+              <div class="{{ 'bg-zinc-800/40 ' if loop.index is even else '' }}px-5 py-4">
+                <p class="text-sm text-zinc-400 mb-1">{{ sec.label }}</p>
+                <p class="text-xs text-zinc-500 mb-2">{{ umpire_guidance.get(sec.label, '') }}</p>
+                <textarea name="umpire_{{ sec.id }}" rows="{{ 5 if sec.input_type == 'code' else 3 }}"
+                          class="w-full bg-transparent text-zinc-100 text-sm focus:outline-none resize-y{{ ' font-mono' if sec.input_type == 'code' }}">{{ form_data.get('umpire_' ~ sec.id, '') }}</textarea>
+              </div>
+            {% endif %}
+          {% endfor %}
+
+        </div>
+      {% endif %}
+
+      {# ── Actions ───────────────────────────────────────────────────────────── #}
+      <div class="flex gap-3">
+        <button type="submit"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Log Attempt
+        </button>
+        <a href="{{ url_for('tracker.view_problem', problem_id=problem.id) }}"
+           class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Cancel
+        </a>
+      </div>
+
+    </form>
+
+    <style>
+      .grade-check {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 1rem;
+        height: 1rem;
+        border-radius: 0.25rem;
+        background-color: #52525b;
+        border: none;
+        cursor: pointer;
+        position: relative;
+        flex-shrink: 0;
+      }
+      .grade-check:checked {
+        background-color: #71717a;
+      }
+      .grade-check:checked::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 45%;
+        width: 5px;
+        height: 9px;
+        border: 2px solid white;
+        border-top: none;
+        border-left: none;
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+    </style>
+
+    <script>
+      document.querySelector('form').addEventListener('submit', function () {
+        const hrs = parseInt(document.getElementById('time_hrs').value || '0', 10);
+        const min = parseInt(document.getElementById('time_min').value || '0', 10);
+        document.getElementById('time_taken_minutes').value = hrs * 60 + min;
+      });
+    </script>
+
+  </div>
+</div>
+
+{% endblock %}

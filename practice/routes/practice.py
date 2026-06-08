@@ -21,7 +21,7 @@ from practice.db import get_session as db_session
 from practice.definitions import DefinitionEntry, highlight_prompt
 from practice.matcher import is_correct
 from practice.missed import missed_last_n, missed_recent, missed_threshold
-from practice.models import Definition, PracticeSession, Question, QuestionAttempt, SessionTopic
+from practice.models import Definition, LearnSessionProgress, PracticeSession, Question, QuestionAttempt, SessionTopic
 
 bp = Blueprint("practice", __name__, url_prefix="/practice")
 
@@ -192,8 +192,9 @@ def question():
         )
 
     fill_html = None
+    blank_map = {}
     if practice_mode == "fill":
-        blank_map, tokens = blank_answer(q.answer, fill_pct)
+        blank_map, tokens = blank_answer(q.answer, fill_pct, seed=q.id)
         flask_session["blank_map"] = blank_map
         fill_html = tokens_to_html(tokens, blank_map)
 
@@ -206,6 +207,7 @@ def question():
         total=len(queue),
         practice_mode=practice_mode,
         fill_html=fill_html,
+        blank_map=blank_map,
     )
 
 
@@ -238,6 +240,22 @@ def submit():
                 qid_str = str(question_id)
                 learn_attempts[qid_str] = learn_attempts.get(qid_str, 0) + 1
                 flask_session["learn_attempts"] = learn_attempts
+
+                if session_id:
+                    progress = s.execute(
+                        select(LearnSessionProgress)
+                        .where(LearnSessionProgress.session_id == session_id)
+                        .where(LearnSessionProgress.question_id == question_id)
+                    ).scalar_one_or_none()
+                    if progress:
+                        progress.wrong_count += 1
+                    else:
+                        s.add(LearnSessionProgress(
+                            session_id=session_id,
+                            question_id=question_id,
+                            wrong_count=1,
+                        ))
+                    s.commit()
 
             if practice_mode == "fill":
                 tokens = apply_blank_map(q.answer, blank_map)
@@ -298,6 +316,15 @@ def _handle_learn_correct(s, question_id, session_id, is_retype, time_seconds, o
     wrong_count = learn_attempts.pop(qid_str, 0)
     flask_session["learn_attempts"] = learn_attempts
     flask_session.pop("blank_map", None)
+
+    progress = s.execute(
+        select(LearnSessionProgress)
+        .where(LearnSessionProgress.session_id == session_id)
+        .where(LearnSessionProgress.question_id == question_id)
+    ).scalar_one_or_none()
+    if progress:
+        s.delete(progress)
+
     s.add(QuestionAttempt(
         session_id=session_id,
         question_id=question_id,
@@ -306,6 +333,34 @@ def _handle_learn_correct(s, question_id, session_id, is_retype, time_seconds, o
         time_seconds=time_seconds,
     ))
     s.commit()
+    return render_template("_practice_correct.html")
+
+
+@bp.route("/mark-correct", methods=["POST"])
+def mark_correct():
+    """User override: treat the previous wrong answer as correct."""
+    question_id = request.form.get("question_id", type=int)
+    time_seconds = request.form.get("time_seconds", 0.0, type=float)
+    session_id = flask_session.get("practice_session_id")
+    session_mode = flask_session.get("session_mode", "review")
+
+    with db_session() as s:
+        if session_mode == "learn":
+            learn_attempts = flask_session.get("learn_attempts", {})
+            learn_attempts.pop(str(question_id), None)
+            flask_session["learn_attempts"] = learn_attempts
+
+        flask_session.pop("blank_map", None)
+
+        s.add(QuestionAttempt(
+            session_id=session_id,
+            question_id=question_id,
+            was_correct_first_try=True,
+            num_attempts=1,
+            time_seconds=time_seconds,
+        ))
+        s.commit()
+
     return render_template("_practice_correct.html")
 
 
@@ -367,6 +422,12 @@ def resume():
             position = ps.queue_pos or 0
             fill_pct = ps.fill_pct or 50
 
+            progress_rows = s.execute(
+                select(LearnSessionProgress)
+                .where(LearnSessionProgress.session_id == resumable_id)
+            ).scalars().all()
+            learn_attempts = {str(p.question_id): p.wrong_count for p in progress_rows}
+
         # Use the modes the user clicked, not what was stored — allows switching
         practice_mode = pending["practice_mode"]
         session_mode = pending.get("session_mode", "review")
@@ -377,7 +438,7 @@ def resume():
         flask_session["practice_mode"] = practice_mode
         flask_session["session_mode"] = session_mode
         flask_session["fill_pct"] = fill_pct
-        flask_session["learn_attempts"] = {}
+        flask_session["learn_attempts"] = learn_attempts
         return redirect(url_for("practice.question"))
 
     # Start over: end old session, create fresh one

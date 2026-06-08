@@ -20,4 +20,6 @@ def normalize(text: str) -> str:
 
 
 def is_correct(user_answer: str, stored_answer: str) -> bool:
-    return normalize(user_answer).lower() == normalize(stored_answer).lower()
+    def _squish(text: str) -> str:
+        return normalize(text).replace(" ", "").lower()
+    return _squish(user_answer) == _squish(stored_answer)

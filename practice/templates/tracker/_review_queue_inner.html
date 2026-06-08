@@ -1,0 +1,23 @@
+{% from "tracker/_macros.html" import problem_card, empty_card %}
+<div class="flex items-center gap-2 mb-[14px]">
+  <span class="size-2 rounded-full shrink-0 {{ 'bg-red-500' if review_rows | length > 0 else 'bg-emerald-500' }}"></span>
+  <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Problems to Review</h2>
+  <span class="ml-1 text-xs text-zinc-600">{{ review_rows | length }}</span>
+</div>
+<ul class="-mx-5 flex gap-4 overflow-x-auto px-5 pt-1 pb-2 snap-x snap-mandatory scroll-fade-right">
+  {% for row in review_rows %}
+    {{ problem_card(
+      problem_id      = row.id,
+      title           = row.title,
+      number          = row.number,
+      difficulty      = row.official_difficulty,
+      attempt_count   = row.attempt_count,
+      days_since_last = row.days_since_last,
+      action_url      = url_for('tracker.add_attempt', problem_id=row.id),
+      action_label    = 'Review'
+    ) }}
+  {% endfor %}
+  {% for _ in range(3) %}
+    {{ empty_card() }}
+  {% endfor %}
+</ul>

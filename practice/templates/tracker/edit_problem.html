@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
+{% block title %}Edit {{ problem.title }} — Tracker{% endblock %}
+
+{% block flash_width %}w-[85%] mx-auto{% endblock %}
+{% block main_class %}py-8{% endblock %}
+
+{% block content %}
+
+<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+  <div class="px-6 pb-6 pt-6">
+
+    {% call page_header([
+      ('Overview', url_for('tracker.index')),
+      (problem.title, url_for('tracker.view_problem', problem_id=problem.id)),
+      ('Edit', none)
+    ]) %}
+      <h1 class="text-2xl font-semibold text-zinc-100">Edit Problem</h1>
+    {% endcall %}
+
+    <form method="POST">
+
+      {# ── Problem Metadata ──────────────────────────────────────────────────── #}
+      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Problem</h2>
+        </div>
+
+        {# Row 1 — Title / URL #}
+        <div class="px-5 py-4 grid grid-cols-3 gap-4 items-end">
+          <div class="col-span-2">
+            <p class="text-xs text-zinc-500 mb-1.5">Title <span class="text-red-400">*</span></p>
+            <input type="text" name="title" id="input-title" value="{{ problem.title }}" required
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">URL</p>
+            <input type="url" name="url" value="{{ problem.url or '' }}"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+        </div>
+
+        {# Row 2 — Difficulty radio buttons #}
+        <div class="bg-zinc-800/40 px-5 py-4">
+          <p class="text-xs text-zinc-500 mb-2">Difficulty <span class="text-red-400">*</span></p>
+          <div class="grid grid-cols-3 gap-3">
+            {% for d, color in [('Easy', 'emerald'), ('Medium', 'amber'), ('Hard', 'red')] %}
+              <label class="cursor-pointer">
+                <input type="radio" name="official_difficulty" value="{{ d }}" class="sr-only peer difficulty-radio" required
+                       {{ 'checked' if problem.official_difficulty == d }} />
+                <span class="flex items-center justify-center rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium
+                             text-zinc-400 transition-colors hover:border-zinc-500
+                             peer-checked:border-{{ color }}-700 peer-checked:bg-{{ color }}-950 peer-checked:text-{{ color }}-300">
+                  {{ d }}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        {# Row 3 — LeetCode # / Source #}
+        <div class="px-5 py-4 grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">LeetCode #</p>
+            <input type="number" name="number" value="{{ problem.number or '' }}" min="1"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Source</p>
+            <input type="text" name="source" value="{{ problem.source or '' }}"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+        </div>
+
+        {% if topic_tags %}
+          {# Row 4 — Topic Tags #}
+          <div class="px-5 py-4">
+            <p class="text-xs text-zinc-500 mb-2">Topic Tags</p>
+            <div class="flex flex-wrap gap-2">
+              {% for tag in topic_tags %}
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="topic_tag_ids" value="{{ tag.id }}" class="sr-only peer"
+                         {{ 'checked' if tag.id in selected_tag_ids }} />
+                  <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
+                               peer-checked:bg-indigo-600 peer-checked:border-indigo-500 peer-checked:text-white
+                               text-zinc-400 hover:border-zinc-500 transition-colors">
+                    {{ tag.name }}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+
+      {# ── Answer Key ────────────────────────────────────────────────────────── #}
+      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Answer Key</h2>
+        </div>
+
+        <div class="px-5 py-4 space-y-4">
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Description</p>
+            <textarea name="description" rows="2"
+                      class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600 resize-y">{{ problem.description or '' }}</textarea>
+          </div>
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">True Pattern / Approach</p>
+            <textarea name="true_pattern" rows="2"
+                      class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600 resize-y">{{ problem.true_pattern or '' }}</textarea>
+          </div>
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Key Insight</p>
+            <input type="text" name="key_insight" value="{{ problem.key_insight or '' }}"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <p class="text-xs text-zinc-500 mb-1.5">Optimal Time</p>
+              <input type="text" name="optimal_time" value="{{ problem.optimal_time or '' }}" placeholder="e.g. O(n)"
+                     class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+            </div>
+            <div>
+              <p class="text-xs text-zinc-500 mb-1.5">Optimal Space</p>
+              <input type="text" name="optimal_space" value="{{ problem.optimal_space or '' }}" placeholder="e.g. O(1)"
+                     class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {# ── Actions ───────────────────────────────────────────────────────────── #}
+      <div class="flex justify-between">
+        <a href="{{ url_for('tracker.view_problem', problem_id=problem.id) }}"
+           class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Cancel
+        </a>
+        <button type="submit"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Save Changes
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+{% endblock %}

@@ -107,6 +107,27 @@ class Definition(Base):
     )
 
 
+class LearnSessionProgress(Base):
+    """Tracks wrong-answer counts per question within an in-progress learn session.
+
+    Written on every wrong answer and deleted on mastery so the table stays lean.
+    Used to restore learn_attempts into the Flask session after a browser close/resume.
+    """
+
+    __tablename__ = "learn_session_progress"
+
+    session_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("practice_session.id"), primary_key=True
+    )
+    question_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("question.id"), primary_key=True
+    )
+    wrong_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+    session: Mapped["PracticeSession"] = relationship("PracticeSession")
+    question: Mapped["Question"] = relationship("Question")
+
+
 class QuestionAttempt(Base):
     __tablename__ = "question_attempt"
 

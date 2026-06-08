@@ -18,13 +18,14 @@ def tokenize(text: str) -> list[Token]:
     ]
 
 
-def blank_answer(text: str, pct: int) -> tuple[dict[str, str], list[Token]]:
+def blank_answer(text: str, pct: int, seed: int | None = None) -> tuple[dict[str, str], list[Token]]:
     """Return (blank_map, tokens). blank_map maps str(token_index) → original word."""
     tokens = tokenize(text)
     word_indices = [i for i, (_, is_word) in enumerate(tokens) if is_word]
 
     k = max(1, round(len(word_indices) * pct / 100)) if word_indices and pct > 0 else 0
-    chosen = random.sample(word_indices, min(k, len(word_indices)))
+    rng = random.Random(seed)
+    chosen = rng.sample(word_indices, min(k, len(word_indices)))
 
     blank_map = {str(i): tokens[i][0] for i in chosen}
     return blank_map, tokens

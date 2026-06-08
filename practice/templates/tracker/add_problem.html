@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
+{% block title %}Add Problem — Tracker{% endblock %}
+
+{% block flash_width %}w-[85%] mx-auto{% endblock %}
+{% block main_class %}py-8{% endblock %}
+
+{% block content %}
+
+<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+  <div class="px-6 pb-6 pt-6">
+
+    {% call page_header([
+      ('Overview', url_for('tracker.index')),
+      ('Add Problem', none)
+    ]) %}
+      <h1 class="text-2xl font-semibold text-zinc-100">Add Problem</h1>
+    {% endcall %}
+
+    <form method="POST">
+
+      {# ── Problem Metadata ──────────────────────────────────────────────────── #}
+      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Problem</h2>
+        </div>
+
+        {# Row 1 — Title / URL #}
+        <div class="px-5 py-4 grid grid-cols-3 gap-4 items-end">
+          <div class="col-span-2">
+            <p class="flex items-center gap-1.5 text-xs text-zinc-500 mb-1.5">
+              <span id="dot-title" class="size-1.5 rounded-full shrink-0 bg-red-500 animate-pulse"></span>Title
+            </p>
+            <input type="text" name="title" id="input-title" value="{{ form_data.get('title', '') }}" required
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">URL</p>
+            <input type="url" name="url" value="{{ form_data.get('url', '') }}"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+        </div>
+
+        {# Row 2 — Difficulty radio buttons #}
+        <div class="bg-zinc-800/40 px-5 py-4">
+          <p class="flex items-center gap-1.5 text-xs text-zinc-500 mb-2">
+            <span id="dot-difficulty" class="size-1.5 rounded-full shrink-0 bg-red-500 animate-pulse"></span>Difficulty
+          </p>
+          <div class="grid grid-cols-3 gap-3">
+            {% for d, color in [('Easy', 'emerald'), ('Medium', 'amber'), ('Hard', 'red')] %}
+              <label class="cursor-pointer">
+                <input type="radio" name="official_difficulty" value="{{ d }}" class="sr-only peer difficulty-radio" required
+                       {{ 'checked' if form_data.get('official_difficulty') == d }} />
+                <span class="flex items-center justify-center rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium
+                             text-zinc-400 transition-colors hover:border-zinc-500
+                             peer-checked:border-{{ color }}-700 peer-checked:bg-{{ color }}-950 peer-checked:text-{{ color }}-300">
+                  {{ d }}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if topic_tags %}
+          {# Row 3 — Topic Tags #}
+          <div class="px-5 py-4">
+            <p class="text-xs text-zinc-500 mb-2">Topic Tags</p>
+            <div class="flex flex-wrap gap-2">
+              {% set selected_ids = form_data.getlist('topic_tag_ids') | map('int') | list if form_data else [] %}
+              {% for tag in topic_tags %}
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="topic_tag_ids" value="{{ tag.id }}" class="sr-only peer"
+                         {{ 'checked' if tag.id in selected_ids }} />
+                  <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
+                               peer-checked:bg-indigo-600 peer-checked:border-indigo-500 peer-checked:text-white
+                               text-zinc-400 hover:border-zinc-500 transition-colors">
+                    {{ tag.name }}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+
+      {# ── Actions ───────────────────────────────────────────────────────────── #}
+      <div class="flex justify-between">
+        <a href="{{ url_for('tracker.index') }}"
+           class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Cancel
+        </a>
+        <button type="submit"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Add
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+</div>
+
+<script>
+  const dotTitle = document.getElementById('dot-title');
+  const dotDiff  = document.getElementById('dot-difficulty');
+
+  function setDot(dot, filled) {
+    dot.classList.toggle('bg-emerald-500', filled);
+    dot.classList.toggle('bg-red-500', !filled);
+    dot.classList.toggle('animate-pulse', !filled);
+  }
+
+  const titleInput = document.getElementById('input-title');
+  titleInput.addEventListener('input', () => setDot(dotTitle, titleInput.value.trim() !== ''));
+
+  document.querySelectorAll('.difficulty-radio').forEach(r =>
+    r.addEventListener('change', () => setDot(dotDiff, true))
+  );
+
+  // Initialize from pre-filled values (POST re-render)
+  setDot(dotTitle, titleInput.value.trim() !== '');
+  setDot(dotDiff, document.querySelector('.difficulty-radio:checked') !== null);
+</script>
+
+{% endblock %}

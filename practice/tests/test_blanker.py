@@ -142,11 +142,12 @@ def test_tokens_to_html_escapes_special_chars():
     assert "&lt;" in html
 
 
-def test_tokens_to_html_width_matches_word_length():
+def test_tokens_to_html_renders_fill_blank_input():
     tokens = tokenize("foobar")
     blank_map = {"0": "foobar"}
     html = tokens_to_html(tokens, blank_map)
-    assert "6ch" in html
+    assert 'class="fill-blank"' in html
+    assert 'name="blank_0"' in html
 
 
 # ── tokens_to_html_feedback ──────────────────────────────────────────────────
