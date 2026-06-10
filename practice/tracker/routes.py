@@ -12,8 +12,8 @@ from practice.tracker.domain import config as config_domain
 from practice.tracker.domain import problems as problems_domain
 from practice.tracker.domain import scheduler as scheduler_domain
 from practice.tracker.domain.calendar import build_calendar_month, month_window, visible_months
-from practice.tracker.domain.dates import diff_days
-from practice.tracker.domain.selectors import attempt_count, due_queue, last_attempted, new_problems, review_dates_in_window, success_rate
+from practice.scheduling.dates import diff_days
+from practice.tracker.domain.selectors import attempt_count, attempts_per_day, due_queue, last_attempted, new_problems, problems_due_on, review_dates_in_window, success_rate
 from practice.tracker.models import (
     Attempt,
     MistakeTag,
@@ -60,9 +60,23 @@ def index():
             .order_by(Problem.title)
         ).scalars().all()
 
+        _grade_values = {"Easy": 4, "Good": 3, "Hard": 2, "Again": 1}
+
         all_rows = []
         for p in all_problems:
             last_attempt = p.attempts[0] if p.attempts else None
+            grades = [_grade_values[a.grade] for a in p.attempts if a.grade in _grade_values]
+            avg = sum(grades) / len(grades) if grades else None
+            if avg is None:
+                avg_grade_label = None
+            elif avg >= 3.5:
+                avg_grade_label = "A"
+            elif avg >= 2.5:
+                avg_grade_label = "B"
+            elif avg >= 1.5:
+                avg_grade_label = "C"
+            else:
+                avg_grade_label = "F"
             all_rows.append({
                 "id": p.id,
                 "title": p.title,
@@ -71,13 +85,22 @@ def index():
                 "attempt_count": len(p.attempts),
                 "last_solved": last_attempt.date if last_attempt else None,
                 "tags": [t.name for t in p.topic_tags],
+                "avg_grade": avg,
+                "avg_grade_label": avg_grade_label,
             })
 
         # ── Calendar ──
         calendar_data = _build_calendar_data(s, today, today)
 
+        # ── Weekly chart ──
+        weekly_bars = _build_weekly_bars(s, today)
+        weekly_history = _build_weekly_history(s, today, num_weeks=16)
+
     today_dt = date_type.today()
     today_label = today_dt.strftime(f"%A, %B %-d, %Y")
+
+    weekly_total = sum(b["count"] for b in weekly_bars)
+    weekly_max = max((b["count"] for b in weekly_bars), default=1) or 1
 
     return render_template(
         "tracker/index.html",
@@ -89,6 +112,10 @@ def index():
         selected_date=today,
         selected_label=_date_label(today),
         calendar_months=calendar_data,
+        weekly_bars=weekly_bars,
+        weekly_total=weekly_total,
+        weekly_max=weekly_max,
+        weekly_history=weekly_history,
     )
 
 
@@ -100,7 +127,10 @@ def reviews_for_date():
 
     today = str(date_type.today())
     with db_session() as s:
-        due_problems = due_queue(s, date_str)
+        if date_str > today:
+            due_problems = problems_due_on(s, date_str)
+        else:
+            due_problems = due_queue(s, date_str)
 
     review_rows = _build_review_rows(due_problems, today)
     return render_template(
@@ -574,6 +604,69 @@ def _build_calendar_data(s, today: str, selected: str) -> list[dict]:
             "grid": grid,
         })
     return result
+
+
+def _build_weekly_history(s, today: str, num_weeks: int = 8) -> list[dict]:
+    """Return num_weeks bar dicts, oldest first, each representing one Mon–Sun week."""
+    from datetime import date as _date, timedelta
+
+    today_dt = _date.fromisoformat(today)
+    current_monday = today_dt - timedelta(days=today_dt.weekday())
+    start_monday = current_monday - timedelta(weeks=num_weeks - 1)
+    end_sunday = current_monday + timedelta(days=6)
+
+    daily_counts = attempts_per_day(s, start_monday.isoformat(), end_sunday.isoformat())
+
+    weeks = []
+    for i in range(num_weeks):
+        week_monday = start_monday + timedelta(weeks=i)
+        total = sum(
+            daily_counts.get((week_monday + timedelta(days=d)).isoformat(), 0)
+            for d in range(7)
+        )
+        weeks.append({
+            "week_start": week_monday.isoformat(),
+            "label": week_monday.strftime("%b %-d"),
+            "count": total,
+            "is_current": week_monday == current_monday,
+        })
+
+    history_max = max((w["count"] for w in weeks), default=1) or 1
+    for w in weeks:
+        raw_pct = int(w["count"] / history_max * 100)
+        w["bar_pct"] = raw_pct if w["count"] == 0 else max(raw_pct, 8)
+
+    return weeks
+
+
+def _build_weekly_bars(s, today: str) -> list[dict]:
+    """Return 7 bar dicts for Mon–Sun of the week containing today."""
+    from datetime import date as _date, timedelta
+
+    today_dt = _date.fromisoformat(today)
+    monday = today_dt - timedelta(days=today_dt.weekday())
+    sunday = monday + timedelta(days=6)
+
+    counts = attempts_per_day(s, monday.isoformat(), sunday.isoformat())
+    weekly_max = max(counts.values(), default=1) or 1
+
+    bars = []
+    for i in range(7):
+        day_dt = monday + timedelta(days=i)
+        day_str = day_dt.isoformat()
+        count = counts.get(day_str, 0)
+        raw_pct = int(count / weekly_max * 100)
+        bar_pct = raw_pct if count == 0 else max(raw_pct, 8)
+        bars.append({
+            "date": day_str,
+            "day_label": day_dt.strftime("%a"),
+            "date_label": str(day_dt.day),
+            "count": count,
+            "bar_pct": bar_pct,
+            "is_today": day_str == today,
+            "is_future": day_str > today,
+        })
+    return bars
 
 
 def _date_label(iso: str) -> str:

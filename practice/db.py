@@ -43,6 +43,17 @@ def run_migrations(db_url: str = "sqlite:///practice.db") -> None:
         "ALTER TABLE practice_session ADD COLUMN practice_style VARCHAR(16)",
         "ALTER TABLE practice_session ADD COLUMN fill_pct INTEGER",
         "ALTER TABLE tracker_problem ADD COLUMN schedule_overridden BOOLEAN NOT NULL DEFAULT 0",
+        # Epic 2: authored cloze card type
+        "ALTER TABLE question ADD COLUMN card_type VARCHAR(16) NOT NULL DEFAULT 'standard'",
+        "ALTER TABLE question ADD COLUMN cloze_blanks TEXT",
+        # Epic 1: card-level SM-2 schedule fields
+        "ALTER TABLE question ADD COLUMN schedule_n INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE question ADD COLUMN schedule_ease REAL NOT NULL DEFAULT 2.5",
+        "ALTER TABLE question ADD COLUMN schedule_interval INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE question ADD COLUMN schedule_next_review VARCHAR(10)",
+        "ALTER TABLE question ADD COLUMN schedule_status VARCHAR(16) NOT NULL DEFAULT 'new'",
+        "ALTER TABLE question ADD COLUMN schedule_overridden BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE question_attempt ADD COLUMN grade VARCHAR(16) NOT NULL DEFAULT ''",
     ]
     with engine.connect() as conn:
         for sql in new_columns:

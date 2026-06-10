@@ -6,8 +6,8 @@ To swap in FSRS or another algorithm in Phase 3, replace the internals of
 
 from __future__ import annotations
 
+from practice.scheduling.sm2 import sm2
 from practice.tracker.domain.grading import GRADE_TO_QUALITY, compute_grade
-from practice.tracker.domain.sm2 import sm2
 from practice.tracker.models import Attempt, Problem, TrackerConfig
 
 
