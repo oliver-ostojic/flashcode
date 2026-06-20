@@ -25,6 +25,9 @@ def create_app(db_url: str = "sqlite:///practice.db") -> Flask:
 
     app.jinja_env.filters["render_inline"] = _render_inline
 
+    from practice.tracker.domain.markdown import render_markdown
+    app.jinja_env.filters["markdown"] = render_markdown
+
     init_db(db_url)
     run_migrations(db_url)
 
