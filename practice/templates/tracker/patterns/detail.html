@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ pattern.name }} — flashcode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='patterns.css') }}" />
+  <script src="{{ url_for('static', filename='patterns.js') }}"></script>
+</head>
+<body data-pattern-slug="{{ pattern.slug }}">
+<div class="patterns-page">
+
+  <!-- nav -->
+  <header class="p-nav">
+    <div class="p-nav-inner">
+      <a href="{{ url_for('import_.index') }}" class="p-wordmark">
+        <span class="p-wordmark-dot"></span>
+        <span class="p-wordmark-text">flashcode</span>
+      </a>
+      <nav>
+        <ul class="p-nav-links">
+          <li><a href="{{ url_for('tracker.index') }}" class="p-nav-link">Problems</a></li>
+          <li><a href="{{ url_for('patterns.index') }}" class="p-nav-link active">Patterns</a></li>
+          <li><a href="{{ url_for('tracker.progress') }}" class="p-nav-link">Progress</a></li>
+        </ul>
+      </nav>
+      <div class="p-nav-right">
+        <button id="p-theme-btn" class="p-theme-btn" title="Toggle theme">◐</button>
+        <div class="p-avatar">FC</div>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:920px;margin:0 auto;padding:0 32px;">
+
+    <!-- breadcrumb -->
+    <div style="display:flex;align-items:center;gap:9px;padding:28px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+      <a href="{{ url_for('patterns.index') }}" style="cursor:pointer;color:var(--slate);text-decoration:none;">Patterns</a>
+      <span>&rsaquo;</span>
+      <span style="color:var(--ink);">{{ pattern.name }}</span>
+    </div>
+
+    <!-- header -->
+    <section style="padding:32px 0 8px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div style="max-width:600px;">
+        <div class="p-mono-label" style="color:var(--coral);margin-bottom:16px;">Technique</div>
+        <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:60px;font-weight:400;line-height:1;letter-spacing:-1.2px;color:var(--ink);margin:0;">
+          {{ pattern.name }}
+        </h1>
+        <p style="font-family:Inter,sans-serif;font-size:18px;line-height:1.45;color:var(--body);margin:22px 0 0;">
+          {{ pattern.one_liner }}
+        </p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span class="p-mono-label-sm" style="color:var(--muted);">Reading order</span>
+        <div class="p-seg-wrap">
+          <button class="p-seg-btn active" data-order="cues">Cues first</button>
+          <button class="p-seg-btn" data-order="concept">Concept first</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- sections -->
+    <div style="display:flex;flex-direction:column;gap:0;padding:40px 0 110px;">
+
+      <!-- ① Recognition cues -->
+      <section id="section-recognition" style="display:flex;flex-direction:column;gap:22px;padding:44px 0;border-top:1px solid var(--hairline);">
+        <div>
+          <div class="p-mono-label" style="color:var(--slate);margin-bottom:14px;">Recognition cues</div>
+          <h2 style="font-family:Inter,sans-serif;font-size:32px;font-weight:400;letter-spacing:-0.32px;line-height:1.2;color:var(--ink);margin:0;">
+            Phrases that should trip the alarm
+          </h2>
+        </div>
+        {% if pattern.recognition_cues %}
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
+          {# Each line in recognition_cues that starts with "- " is a cue chip #}
+          {% for line in pattern.recognition_cues.splitlines() %}
+            {% set stripped = line.lstrip('- ').strip() %}
+            {% if stripped and not stripped.startswith('#') %}
+            <div style="background:var(--cue-bg);border-radius:8px;padding:16px 18px;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--green-text);letter-spacing:0.1px;">
+              &ldquo;{{ stripped }}&rdquo;
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- ② Don't confuse with -->
+      {% if confusable %}
+      <section id="section-confusable" style="padding:44px 0;border-top:1px solid var(--hairline);">
+        <div style="background:var(--band-bg);border-radius:22px;padding:48px;color:#fff;">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:#ffad9b;border:1px solid rgba(255,173,155,.5);border-radius:9999px;padding:4px 11px;white-space:nowrap;">
+              Don&rsquo;t confuse with
+            </span>
+          </div>
+          <h2 style="font-family:Inter,sans-serif;font-size:32px;font-weight:400;letter-spacing:-0.32px;line-height:1.2;color:#fff;margin:14px 0 6px;">
+            The neighbours that look identical
+          </h2>
+          <p style="font-family:Inter,sans-serif;font-size:15px;line-height:1.5;color:rgba(255,255,255,.62);margin:0 0 28px;max-width:560px;">
+            If your first instinct is &ldquo;{{ pattern.name.split('—')[0].strip() }}&rdquo;, confirm it isn&rsquo;t actually one of these.
+            The tell is in how a choice is made and unmade.
+          </p>
+          <div style="display:flex;flex-direction:column;">
+            {% for d in confusable %}
+            <a href="{{ url_for('patterns.detail', slug=d.slug) }}"
+               style="display:flex;gap:22px;align-items:flex-start;padding:20px 0;border-top:1px solid rgba(255,255,255,.14);cursor:pointer;text-decoration:none;">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#ff7759;flex:none;width:30px;padding-top:3px;">vs</span>
+              <div style="flex:1;">
+                <div style="font-family:Inter,sans-serif;font-size:18px;color:#fff;margin-bottom:5px;">{{ d.name }}</div>
+                <div style="font-family:Inter,sans-serif;font-size:15px;line-height:1.5;color:rgba(255,255,255,.74);">{{ d.discriminator }}</div>
+              </div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:rgba(255,255,255,.5);flex:none;padding-top:3px;">&rarr;</span>
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+      {% else %}
+      {# Reserve the slot so CSS order still works when no confusables exist #}
+      <section id="section-confusable" style="display:none;"></section>
+      {% endif %}
+
+      <!-- ③ Mental model -->
+      <section id="section-mental" style="display:flex;flex-direction:column;gap:24px;padding:44px 0;border-top:1px solid var(--hairline);">
+        <div>
+          <div class="p-mono-label" style="color:var(--slate);margin-bottom:14px;">Mental model</div>
+          <h2 style="font-family:Inter,sans-serif;font-size:32px;font-weight:400;letter-spacing:-0.32px;line-height:1.2;color:var(--ink);margin:0;">
+            Stand at a node, holding a partial answer
+          </h2>
+        </div>
+        {% if pattern.mental_model %}
+        <div style="font-family:Inter,sans-serif;font-size:18px;line-height:1.55;color:var(--ink-2);max-width:680px;">
+          {{ pattern.mental_model | render_inline | safe }}
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- ④ The pattern -->
+      <section id="section-pattern" style="display:flex;flex-direction:column;gap:26px;padding:44px 0;border-top:1px solid var(--hairline);">
+        <div>
+          <div class="p-mono-label" style="color:var(--slate);margin-bottom:14px;">The pattern</div>
+          <h2 style="font-family:Inter,sans-serif;font-size:32px;font-weight:400;letter-spacing:-0.32px;line-height:1.2;color:var(--ink);margin:0;">
+            One canonical template
+          </h2>
+        </div>
+        {% if pattern.core_idea %}
+        <p style="font-family:Inter,sans-serif;font-size:16px;line-height:1.55;color:var(--body);margin:0;max-width:680px;">
+          {{ pattern.core_idea.splitlines()[0] if pattern.core_idea else '' }}
+        </p>
+        {% endif %}
+        {% if pattern.base_template %}
+        <pre class="p-code">{{ pattern.base_template }}</pre>
+        {% endif %}
+        {% if pattern.core_idea %}
+        {# Render moving-parts table from core_idea markdown #}
+        <div>
+          <div class="p-mono-label-sm" style="color:var(--muted);margin-bottom:8px;">Moving parts</div>
+          <div style="border-top:1px solid var(--hairline);">
+            {{ pattern.core_idea | markdown | safe }}
+          </div>
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- ⑤ Techniques -->
+      {% if pattern.techniques %}
+      <section id="section-techniques" style="display:flex;flex-direction:column;gap:22px;padding:44px 0;border-top:1px solid var(--hairline);">
+        <div>
+          <div class="p-mono-label" style="color:var(--slate);margin-bottom:14px;">Techniques</div>
+          <h2 style="font-family:Inter,sans-serif;font-size:32px;font-weight:400;letter-spacing:-0.32px;line-height:1.2;color:var(--ink);margin:0;">
+            Do these in order, every time
+          </h2>
+        </div>
+        <div style="display:flex;flex-direction:column;">
+          {% for line in pattern.techniques.splitlines() %}
+            {% set stripped = line.lstrip('0123456789. ').strip() %}
+            {% if stripped and not stripped.startswith('#') %}
+            <div class="p-check-row" data-technique-index="{{ loop.index0 }}">
+              <span class="p-check-box"></span>
+              <span class="p-check-label" style="font-family:Inter,sans-serif;font-size:16px;line-height:1.5;color:var(--ink-2);">
+                {{ stripped | render_inline | safe }}
+              </span>
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      <!-- ⑥ Subpatterns -->
+      {% if subpatterns %}
+      <section id="section-subpatterns" style="display:flex;flex-direction:column;gap:22px;padding:44px 0;border-top:1px solid var(--hairline);">
+        <div>
+          <div class="p-mono-label" style="color:var(--slate);margin-bottom:14px;">Subpatterns</div>
+          <h2 style="font-family:Inter,sans-serif;font-size:32px;font-weight:400;letter-spacing:-0.32px;line-height:1.2;color:var(--ink);margin:0;">
+            Variations hanging off the technique
+          </h2>
+        </div>
+        {% for sp in subpatterns %}
+        <div class="p-accordion">
+          <button class="p-accordion-header">
+            <span class="p-accordion-sign" style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);flex:none;width:16px;">+</span>
+            <div style="flex:1;text-align:left;">
+              <div style="font-family:Inter,sans-serif;font-size:20px;color:var(--ink);">{{ sp.name }}</div>
+              {% if sp.tell %}
+              <div style="font-family:Inter,sans-serif;font-size:14px;color:var(--body);margin-top:3px;">
+                {{ sp.tell | render_inline | safe }}
+              </div>
+              {% endif %}
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);flex:none;">
+              {{ sp.problems|length }} problem{{ 's' if sp.problems|length != 1 else '' }}
+            </span>
+          </button>
+          <div class="p-accordion-body">
+            {% if sp.template %}
+            <pre class="p-code-inset">{{ sp.template }}</pre>
+            {% endif %}
+            {% if sp.problems %}
+            <div style="margin-top:16px;display:flex;flex-direction:column;border-top:1px solid var(--hairline);">
+              {% for prob in sp.problems %}
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--hairline);">
+                <span style="font-family:Inter,sans-serif;font-size:15px;color:var(--accent-blue);">{{ prob.title }}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:{{ prob.difficulty_color }};letter-spacing:0.3px;text-transform:uppercase;">
+                  {{ prob.official_difficulty }}
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

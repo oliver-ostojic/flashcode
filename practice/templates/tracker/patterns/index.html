@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pattern Library — flashcode</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='patterns.css') }}" />
+  <script src="{{ url_for('static', filename='patterns.js') }}"></script>
+</head>
+<body>
+<div class="patterns-page">
+
+  <!-- nav -->
+  <header class="p-nav">
+    <div class="p-nav-inner">
+      <a href="{{ url_for('import_.index') }}" class="p-wordmark">
+        <span class="p-wordmark-dot"></span>
+        <span class="p-wordmark-text">flashcode</span>
+      </a>
+      <nav>
+        <ul class="p-nav-links">
+          <li><a href="{{ url_for('tracker.index') }}" class="p-nav-link">Problems</a></li>
+          <li><a href="{{ url_for('patterns.index') }}" class="p-nav-link active">Patterns</a></li>
+          <li><a href="{{ url_for('tracker.progress') }}" class="p-nav-link">Progress</a></li>
+        </ul>
+      </nav>
+      <div class="p-nav-right">
+        <button id="p-theme-btn" class="p-theme-btn" title="Toggle theme">◐</button>
+        <div class="p-avatar">FC</div>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width:1240px;margin:0 auto;padding:0 32px;">
+
+    <!-- hero -->
+    <section style="padding:72px 0 56px;max-width:780px;">
+      <div class="p-mono-label" style="color:var(--slate);margin-bottom:24px;">Pattern library</div>
+      <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:64px;font-weight:400;line-height:1.02;letter-spacing:-1.4px;color:var(--ink);margin:0;">
+        Learn the shape of the problem, not the answer.
+      </h1>
+      <p style="font-family:Inter,sans-serif;font-size:18px;line-height:1.5;color:var(--body);margin:28px 0 0;max-width:620px;">
+        Each pattern is a cheatsheet built to be re-derived from scratch &mdash; recognition cues,
+        the techniques that matter, and every linked problem hanging off it.
+      </p>
+      {% if cards %}
+      <div style="display:flex;gap:36px;margin-top:36px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--slate);letter-spacing:0.2px;">
+          <span style="color:var(--ink);font-size:15px;">{{ cards|length }}</span>&nbsp;&nbsp;patterns
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--slate);letter-spacing:0.2px;">
+          <span style="color:var(--ink);font-size:15px;">{{ cards|sum(attribute='total_problems') }}</span>&nbsp;&nbsp;problems
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--slate);letter-spacing:0.2px;">
+          <span style="color:var(--ink);font-size:15px;">{{ cards|sum(attribute='mastered_problems') }}</span>&nbsp;&nbsp;mastered
+        </span>
+      </div>
+      {% endif %}
+    </section>
+
+    <!-- grid -->
+    <section style="padding-bottom:96px;">
+      {% if cards %}
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;">
+        {% for card in cards %}
+        <a href="{{ url_for('patterns.detail', slug=card.slug) }}" class="p-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+            <span class="p-cat-chip">Pattern</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);">{{ card.mastered_fraction }}</span>
+          </div>
+          <h3 style="font-family:Inter,sans-serif;font-size:24px;font-weight:400;letter-spacing:-0.2px;line-height:1.2;color:var(--ink);margin:0 0 10px;">
+            {{ card.name }}
+          </h3>
+          <p style="font-family:Inter,sans-serif;font-size:14px;line-height:1.5;color:var(--body);margin:0;flex:1;">
+            {{ card.one_liner }}
+          </p>
+          <div style="margin-top:20px;">
+            <div style="height:3px;border-radius:9999px;background:var(--progress-track);overflow:hidden;">
+              <div style="height:100%;border-radius:9999px;background:var(--progress-fill);width:{{ card.progress_pct_str }};"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:0.2px;">
+              <span>{{ card.total_problems }} problems</span>
+              <span>{{ card.mastered_problems }} mastered</span>
+            </div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="padding:80px 0;text-align:center;color:var(--muted);font-family:Inter,sans-serif;font-size:16px;">
+        No patterns yet. Add your first pattern to get started.
+      </div>
+      {% endif %}
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

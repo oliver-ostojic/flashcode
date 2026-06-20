@@ -36,12 +36,14 @@ def create_app(db_url: str = "sqlite:///practice.db") -> Flask:
     from practice.routes.practice import bp as practice_bp
     from practice.routes.stats import bp as stats_bp
     from practice.tracker.routes import bp as tracker_bp
+    from practice.tracker.patterns_routes import bp as patterns_bp
 
     app.register_blueprint(import_bp)
     app.register_blueprint(practice_bp)
     app.register_blueprint(definitions_bp)
     app.register_blueprint(stats_bp)
     app.register_blueprint(tracker_bp)
+    app.register_blueprint(patterns_bp)
 
     _register_nav_counts(app, db_url)
 
