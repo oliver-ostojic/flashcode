@@ -1,0 +1,509 @@
+{% extends "base.html" %}
+{% block title %}{{ topic.name }} — flashcode{% endblock %}
+
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1180px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
+
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --inset-bg:#eeece7; --btn-bg:#17171c; --btn-fg:#ffffff;
+    --accent-blue:#1863dc;
+    --badge-bg:#eeece7; --badge-ring:rgba(0,0,0,.07);
+    --code-bg:#fbfaf8; --code-border:#e4e1da; --code-text:#212121;
+    --err:#b30000; --err-bg:#fbecec;
+    --b-green-bg:#e7f7ec; --b-green-fg:#15795b;
+    --b-blue-bg:#eef3ff;  --b-blue-fg:#1863dc;
+    --b-coral-bg:#ffefe9; --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb;--b-violet-fg:#8a4fa0;
+    --b-amber-bg:#fbf2dd; --b-amber-fg:#9a7415;
+    --b-neutral-bg:#eeece7;--b-neutral-fg:#57544c;
+    --slab:#17171c; --slab-fg:#f4f3f0; --slab-fg-dim:rgba(244,243,240,.52); --slab-fg-quiet:rgba(244,243,240,.34); --slab-line:rgba(255,255,255,.13);
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --inset-bg:#1c1d22; --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --accent-blue:#79a8ff;
+    --badge-bg:#1c1d22; --badge-ring:rgba(255,255,255,.09);
+    --code-bg:#16171b; --code-border:#2b2c32; --code-text:#e4e4ea;
+    --err:#ff7b7b; --err-bg:#2c1a1a;
+    --b-green-bg:#13332a; --b-green-fg:#6fd6ad;
+    --b-blue-bg:#16243f;  --b-blue-fg:#86b0ff;
+    --b-coral-bg:#3a241e; --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138;--b-violet-fg:#cba0dc;
+    --b-amber-bg:#332a13; --b-amber-fg:#e3b341;
+    --b-neutral-bg:#23242a;--b-neutral-fg:#b6b6c0;
+    --slab:#efece5; --slab-fg:#17171c; --slab-fg-dim:rgba(23,23,28,.55); --slab-fg-quiet:rgba(23,23,28,.36); --slab-line:rgba(0,0,0,.13);
+  }
+  body { background:var(--canvas) !important; color:var(--ink-2) !important; font-family:Inter,Arial,system-ui,sans-serif !important; -webkit-font-smoothing:antialiased; }
+  body * { transition:background-color .22s ease, border-color .22s ease, color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+  #mini-scroll::-webkit-scrollbar { width:8px; }
+  #mini-scroll::-webkit-scrollbar-thumb { background:var(--hairline); border-radius:9999px; }
+  #mini-scroll::-webkit-scrollbar-track { background:transparent; }
+  #card-search::placeholder { color:var(--muted); }
+  textarea:focus { outline:none; border-color:var(--coral) !important; background:var(--surface) !important; }
+  textarea { resize:vertical; }
+  select:focus { outline:none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1180px;margin:0 auto;padding:0 32px 110px;">
+
+  {# ── Breadcrumb ─────────────────────────────────────────────────────────── #}
+  <div style="display:flex;align-items:center;gap:9px;padding-top:28px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);flex-wrap:wrap;">
+    <a href="{{ url_for('import_.index') }}" style="color:var(--slate);text-decoration:none;">Decks</a>
+    <span>›</span>
+    <span style="color:var(--ink);">{{ topic.name }}</span>
+  </div>
+
+  {# ── Hero ───────────────────────────────────────────────────────────────── #}
+  <section style="padding:30px 0 4px;display:flex;align-items:flex-start;justify-content:space-between;gap:32px;flex-wrap:wrap;">
+    <div style="max-width:660px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Deck · {{ topic.id | string | upper }}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--accent-blue);background:var(--b-blue-bg);border-radius:9999px;padding:3px 10px;">Active</span>
+      </div>
+      <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:54px;font-weight:400;line-height:1;letter-spacing:-1.1px;color:var(--ink);margin:0;">{{ topic.name }}</h1>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:0.2px;">last studied {{ last_practiced or '—' }}</span>
+    </div>
+  </section>
+
+  {# ── Deck stat bar ──────────────────────────────────────────────────────── #}
+  <section style="margin-top:26px;border-radius:20px;background:var(--slab);padding:28px 30px 26px;">
+
+    {# top row: total + due pill #}
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:24px;">
+      <div style="display:flex;align-items:flex-end;gap:18px;">
+        <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:72px;font-weight:400;line-height:.82;letter-spacing:-2.4px;color:var(--slab-fg);">{{ total }}</span>
+        <div style="padding-bottom:8px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);">total cards</div>
+          <div style="font-family:Inter;font-size:14px;color:var(--slab-fg-dim);margin-top:4px;">{{ mastered_pct }}% mastered</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:9px;font-family:Inter;font-size:13px;color:var(--slab-fg-dim);background:var(--b-amber-bg);border-radius:9999px;padding:7px 14px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--b-amber-fg);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--b-amber-fg);font-weight:500;">{{ due }}</span> due today
+      </div>
+    </div>
+
+    {# segmented distribution bar #}
+    <div style="display:flex;height:10px;border-radius:9999px;overflow:hidden;gap:2px;margin-bottom:22px;">
+      {% for seg in segments %}
+        {% if seg.count > 0 %}
+        <span style="flex:{{ seg.count }};background:var(--b-{{ seg.cat }}-fg);"></span>
+        {% endif %}
+      {% endfor %}
+      {% if total == 0 %}
+      <span style="flex:1;background:var(--slab-line);"></span>
+      {% endif %}
+    </div>
+
+    {# stat tiles #}
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;">
+      {% for t in stat_tiles %}
+      <div style="background:var(--b-{{ t.cat }}-bg);border-radius:14px;padding:18px 18px 16px;">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:14px;">
+          <span style="width:8px;height:8px;border-radius:9999px;background:var(--b-{{ t.cat }}-fg);flex:none;"></span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--b-{{ t.cat }}-fg);">{{ t.label }}</span>
+        </div>
+        <div style="font-family:'Space Grotesk',Inter,sans-serif;font-size:38px;font-weight:400;line-height:.9;letter-spacing:-1px;color:var(--b-{{ t.cat }}-fg);">{{ t.value }}</div>
+        <div style="font-family:Inter;font-size:12px;color:var(--b-{{ t.cat }}-fg);opacity:.72;margin-top:9px;">{{ t.sub }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  {# ── Card explorer ──────────────────────────────────────────────────────── #}
+  <section id="card-explorer" style="margin-top:28px;display:grid;grid-template-columns:1.62fr 0.78fr;gap:22px;align-items:stretch;">
+    {# JS fills both columns #}
+    <div id="open-card" style="border:1px solid var(--hairline);border-radius:18px;background:var(--card);overflow:hidden;display:flex;flex-direction:column;min-height:400px;"></div>
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div id="mini-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;"></div>
+      <div style="position:relative;margin-bottom:12px;">
+        <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted);pointer-events:none;">⌕</span>
+        <input id="card-search" type="text" placeholder="Search questions" oninput="dcSetQuery(this.value)"
+               style="width:100%;box-sizing:border-box;font-family:Inter;font-size:13px;color:var(--ink);background:var(--card);border:1px solid var(--hairline);border-radius:11px;padding:11px 34px 11px 36px;outline:none;transition:border-color .15s;"
+               onfocus="this.style.borderColor='var(--coral)'" onblur="this.style.borderColor='var(--hairline)'">
+        <span id="search-clear" onclick="dcClearQuery()" style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);font-family:Inter;font-size:15px;color:var(--muted);cursor:pointer;line-height:1;">×</span>
+      </div>
+      <div id="mini-scroll" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px;max-height:578px;"></div>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+
+var CARD_DATA = {{ card_rows | tojson }};
+var TAG_OPTIONS = {{ tag_options | tojson }};
+var TOPIC_ID = {{ topic.id }};
+var DECK_BASE = '/decks/' + TOPIC_ID + '/cards/';
+
+// ── State ──────────────────────────────────────────────────────────────────────
+var S = {
+  cards:    CARD_DATA.map(function(c) { return Object.assign({}, c); }),
+  openId:   CARD_DATA.length > 0 ? CARD_DATA[0].id : null,
+  flipped:  false,
+  editMode: false,
+  query:    '',
+  nextNum:  CARD_DATA.length + 1,
+  dirty:    false,
+};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openCard() {
+  return S.cards.find(function(c) { return c.id === S.openId; }) || null;
+}
+
+function filteredCards() {
+  var q = S.query.toLowerCase().trim();
+  return q ? S.cards.filter(function(c) { return (c.front || '').toLowerCase().indexOf(q) >= 0; }) : S.cards;
+}
+
+var CAT_ORDER = ['blue','coral','violet','green','amber','neutral'];
+function tagToCat(name) {
+  if (!name) return 'neutral';
+  var s = 0;
+  for (var i = 0; i < name.length; i++) s += name.toLowerCase().charCodeAt(i);
+  return CAT_ORDER[s % CAT_ORDER.length];
+}
+
+function catVars(cat) {
+  return { bg: 'var(--b-' + cat + '-bg)', fg: 'var(--b-' + cat + '-fg)' };
+}
+
+var STATUS_DOT = { new:'var(--b-blue-fg)', learning:'var(--b-coral-fg)', review:'var(--b-violet-fg)', mastered:'var(--b-green-fg)' };
+function statusDot(status) { return STATUS_DOT[status] || 'var(--muted)'; }
+
+// ── Rich text renderer ────────────────────────────────────────────────────────
+var FACE_BASE = 'font-family:"Space Grotesk",Inter,sans-serif;font-size:36px;font-weight:400;line-height:1.25;letter-spacing:-0.8px;color:var(--ink);white-space:pre-wrap;text-wrap:pretty;';
+var CODE_INLINE_S = 'font-family:"JetBrains Mono",monospace;font-size:0.8em;background:var(--badge-bg);color:var(--ink-2);padding:2px 6px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--badge-ring);white-space:pre-wrap;';
+var CODE_BLOCK_S  = 'background:var(--code-bg);border:1px solid var(--code-border);border-radius:8px;padding:14px 16px;font-family:"JetBrains Mono",monospace;font-size:13.5px;line-height:1.65;color:var(--code-text);overflow:auto;white-space:pre;width:100%;box-sizing:border-box;margin:0;';
+
+function renderRichText(text) {
+  if (!text) return '<div style="' + FACE_BASE + '"></div>';
+  var fenceParts = text.split(/\n?```\n?/);
+  var out = [];
+  fenceParts.forEach(function(part, i) {
+    if (i % 2 === 1) {
+      out.push('<pre style="' + CODE_BLOCK_S + '">' + esc(part) + '</pre>');
+    } else if (part) {
+      var ip = part.split('`');
+      var html = ip.map(function(chunk, j) {
+        return j % 2 === 1
+          ? '<code style="' + CODE_INLINE_S + '">' + esc(chunk) + '</code>'
+          : '<span>' + esc(chunk) + '</span>';
+      }).join('');
+      out.push('<div style="' + FACE_BASE + '">' + html + '</div>');
+    }
+  });
+  return '<div style="display:flex;flex-direction:column;gap:16px;text-align:left;">' + out.join('') + '</div>';
+}
+
+function stripBt(s) {
+  return (s || '').replace(/```[\s\S]*?```/g, '[code]').replace(/`([^`]*)`/g, '$1');
+}
+
+// ── Build open-card HTML ──────────────────────────────────────────────────────
+function buildOpenCard() {
+  var card = openCard();
+  if (!card) {
+    return '<div style="display:flex;align-items:center;justify-content:center;flex:1;font-family:Inter;font-size:14px;color:var(--muted);padding:40px;">No cards in this deck.</div>';
+  }
+
+  var scat = card.status === 'learning' ? 'coral' : card.status === 'review' ? 'violet' : card.status === 'mastered' ? 'green' : 'blue';
+  var tcv = catVars(card.cat || 'neutral');
+  var scv = catVars(scat);
+
+  // topic badge (study: span | edit: select)
+  var topicBadgeStyle = 'display:inline-flex;align-items:center;gap:6px;font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 11px;background:' + tcv.bg + ';color:' + tcv.fg + ';box-shadow:inset 0 0 0 1px var(--badge-ring);';
+  var topicBadge;
+  if (S.editMode) {
+    var opts = TAG_OPTIONS.map(function(t) {
+      return '<option value="' + esc(t) + '"' + (t === card.tag ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('');
+    if (!card.tag) opts = '<option value="">— no tag —</option>' + opts;
+    topicBadge = '<span style="position:relative;display:inline-flex;align-items:center;">'
+      + '<select onchange="dcSetTag(this.value)" style="' + topicBadgeStyle + 'appearance:none;-webkit-appearance:none;border:none;cursor:pointer;padding-right:30px;">' + opts + '</select>'
+      + '<span style="position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:9px;color:' + tcv.fg + ';">▾</span>'
+      + '</span>';
+  } else {
+    topicBadge = card.tag
+      ? '<span style="' + topicBadgeStyle + '">' + esc(card.tag) + '</span>'
+      : '';
+  }
+
+  // status badge
+  var statusBadge = '<span style="display:inline-flex;align-items:center;gap:7px;font-family:Inter;font-size:12px;font-weight:500;text-transform:capitalize;border-radius:9999px;padding:5px 13px;background:' + scv.bg + ';color:' + scv.fg + ';box-shadow:inset 0 0 0 1px var(--badge-ring);">'
+    + '<span style="width:7px;height:7px;border-radius:9999px;background:currentColor;flex:none;"></span>' + esc(card.status) + '</span>';
+
+  // body (study or edit)
+  var body;
+  if (S.editMode) {
+    var frontStyle = 'width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--hairline);border-radius:12px;padding:14px 16px;font-family:"Space Grotesk",Inter,sans-serif;font-size:24px;font-weight:400;line-height:1.3;letter-spacing:-0.4px;color:var(--ink);min-height:120px;';
+    var backStyle  = 'width:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--hairline);border-radius:12px;padding:14px 16px;font-family:Inter;font-size:16px;line-height:1.55;color:var(--ink);min-height:124px;';
+    var chipStyle  = 'font-family:"JetBrains Mono",monospace;color:var(--ink-2);background:var(--badge-bg);padding:1px 6px;border-radius:4px;';
+    body = '<div style="flex:1;display:flex;flex-direction:column;gap:18px;padding:2px 0 22px;">'
+      + '<div>'
+        + '<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:10px;">Question · front</div>'
+        + '<textarea oninput="dcSetFront(this.value)" style="' + frontStyle + '">' + esc(card.front) + '</textarea>'
+      + '</div>'
+      + '<div>'
+        + '<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:10px;">Answer · back</div>'
+        + '<textarea oninput="dcSetBack(this.value)" style="' + backStyle + '">' + esc(card.back) + '</textarea>'
+      + '</div>'
+      + '<div style="font-family:Inter;font-size:12px;color:var(--muted);line-height:1.6;">Format code with <span style="' + chipStyle + '">`backticks`</span> for inline, or <span style="' + chipStyle + '">```</span> on their own lines for a block.</div>'
+      + '</div>';
+  } else {
+    var faceLabel = S.flipped ? 'Answer' : 'Question';
+    var faceText  = S.flipped ? card.back : card.front;
+    body = '<div style="font-family:\'JetBrains Mono\',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:14px;">' + faceLabel + '</div>'
+      + '<div onclick="dcFlip()" style="cursor:pointer;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:188px;padding:6px 0 22px;font-family:\'Space Grotesk\',Inter,sans-serif;">' + renderRichText(faceText) + '</div>';
+  }
+
+  // footer
+  var footer;
+  if (S.editMode) {
+    footer = '<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-top:1px solid var(--hairline);">'
+      + '<span style="font-family:Inter;font-size:12px;color:var(--muted);">Changes apply to this deck.</span>'
+      + '<button onclick="dcDeleteOpen()" style="display:inline-flex;align-items:center;gap:8px;font-family:Inter;font-size:13px;font-weight:500;color:var(--err);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:9px 16px;cursor:pointer;transition:border-color .15s,background .15s;" onmouseover="this.style.borderColor=\'var(--err)\';this.style.background=\'var(--err-bg)\'" onmouseout="this.style.borderColor=\'var(--hairline)\';this.style.background=\'transparent\'">Delete card</button>'
+      + '</div>';
+  } else {
+    var flipLabel = S.flipped ? 'Show question' : 'Reveal answer';
+    footer = '<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-top:1px solid var(--hairline);">'
+      + '<button onclick="dcFlip()" style="display:inline-flex;align-items:center;gap:9px;font-family:Inter;font-size:13px;font-weight:500;color:var(--ink);background:var(--surface);border:1px solid var(--hairline);border-radius:9999px;padding:9px 18px;cursor:pointer;" onmouseover="this.style.borderColor=\'var(--coral)\'" onmouseout="this.style.borderColor=\'var(--hairline)\'">' + esc(flipLabel) + ' <span style="font-family:\'JetBrains Mono\',monospace;">↻</span></button>'
+      + '<span style="font-family:Inter;font-size:12px;color:var(--muted);">Graded in practice mode</span>'
+      + '</div>';
+  }
+
+  // SR stats row
+  var srStats = [
+    { label: 'Next review', value: card.next_review_short || '—', unit: '' },
+    { label: 'Interval',    value: card.interval || 0,            unit: card.interval_unit || 'days' },
+    { label: 'Ease',        value: (card.ease || 0).toFixed(2),   unit: '' },
+    { label: 'Reps',        value: card.reps || 0,                unit: '' },
+  ];
+  var srHtml = srStats.map(function(st, i) {
+    return '<div style="padding:18px 18px 16px;' + (i > 0 ? 'border-left:1px solid var(--hairline);' : '') + '">'
+      + '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">' + esc(st.label) + '</div>'
+      + '<div style="display:flex;align-items:baseline;gap:5px;">'
+        + '<span style="font-family:Inter;font-size:19px;font-weight:600;color:var(--ink-2);">' + esc(st.value) + '</span>'
+        + (st.unit ? '<span style="font-family:Inter;font-size:12px;color:var(--muted);">' + esc(st.unit) + '</span>' : '')
+      + '</div>'
+      + '</div>';
+  }).join('');
+
+  return '<div style="height:4px;background:var(--b-' + scat + '-fg);"></div>'
+    + '<div style="padding:26px 30px 8px;display:flex;flex-direction:column;flex:1;">'
+      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap;">'
+        + '<div style="display:flex;align-items:center;gap:9px;">'
+          + '<span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">' + esc(card.display_id) + '</span>'
+          + topicBadge
+        + '</div>'
+        + statusBadge
+      + '</div>'
+      + body
+      + footer
+      + '<div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--hairline);margin-top:2px;">' + srHtml + '</div>'
+    + '</div>';
+}
+
+// ── Build mini-card list HTML ──────────────────────────────────────────────────
+function buildMiniCard(card) {
+  var isSelected = card.id === S.openId;
+  var dot   = statusDot(card.status);
+  var extra = isSelected ? 'background:var(--surface);border-color:var(--coral);box-shadow:inset 3px 0 0 var(--coral);' : '';
+  var right = S.editMode
+    ? '<span onclick="dcDeleteMini(event,' + card.id + ')" title="Delete" style="width:22px;height:22px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:15px;color:var(--muted);cursor:pointer;line-height:1;flex:none;" onmouseover="this.style.background=\'var(--err-bg)\';this.style.color=\'var(--err)\'" onmouseout="this.style.background=\'transparent\';this.style.color=\'var(--muted)\'">×</span>'
+    : (card.due ? '<span style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:0.3px;text-transform:uppercase;color:var(--b-amber-fg);background:var(--b-amber-bg);border-radius:9999px;padding:2px 8px;">due</span>' : '');
+
+  return '<div onclick="dcSelect(' + card.id + ')" style="border:1px solid var(--hairline);border-radius:13px;padding:15px 16px;cursor:pointer;' + extra + '" '
+    + 'onmouseover="if(' + card.id + '!==window._dcOpenId){this.style.borderColor=\'var(--coral-soft)\';}" '
+    + 'onmouseout="if(' + card.id + '!==window._dcOpenId){this.style.borderColor=\'var(--hairline)\';}">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;">'
+      + '<span style="display:flex;align-items:center;gap:7px;font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:0.3px;text-transform:uppercase;color:' + dot + ';">'
+        + '<span style="width:7px;height:7px;border-radius:9999px;background:' + dot + ';flex:none;"></span>' + esc(card.status)
+      + '</span>'
+      + right
+    + '</div>'
+    + '<div style="font-family:Inter;font-size:14px;line-height:1.4;color:var(--ink);text-wrap:pretty;">' + esc(stripBt(card.front)) + '</div>'
+    + (card.tag ? '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-top:10px;">' + esc(card.tag) + '</div>' : '')
+    + '</div>';
+}
+
+// ── Render functions ──────────────────────────────────────────────────────────
+function renderOpenCard() {
+  var el = document.getElementById('open-card');
+  if (el) el.innerHTML = buildOpenCard();
+  window._dcOpenId = S.openId;
+}
+
+function renderMiniCards() {
+  var visible = filteredCards();
+  var el = document.getElementById('mini-scroll');
+  if (!el) return;
+
+  if (visible.length === 0 && S.query) {
+    el.innerHTML = '<div style="padding:36px 8px;text-align:center;font-family:Inter;font-size:13px;color:var(--muted);line-height:1.5;">No cards match &ldquo;' + esc(S.query) + '&rdquo;.</div>';
+  } else {
+    el.innerHTML = visible.map(buildMiniCard).join('');
+  }
+
+  // search clear button
+  var clr = document.getElementById('search-clear');
+  if (clr) clr.style.display = S.query ? 'block' : 'none';
+
+  // mini header
+  var hdr = document.getElementById('mini-header');
+  if (!hdr) return;
+  var editBtnStyle = S.editMode
+    ? 'display:inline-flex;align-items:center;gap:6px;font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:8px 15px;color:#fff;background:var(--coral);border:none;cursor:pointer;'
+    : 'display:inline-flex;align-items:center;gap:6px;font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:8px 15px;color:var(--ink);background:transparent;border:1px solid var(--hairline);cursor:pointer;';
+  var editLabel = S.editMode ? '✓ Done' : '✎ Edit deck';
+  var addBtn = S.editMode
+    ? '<button onclick="dcAddCard()" style="display:inline-flex;align-items:center;gap:6px;font-family:Inter;font-size:12px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 14px;cursor:pointer;">+ Add card</button>'
+    : '';
+  hdr.innerHTML = '<div style="display:flex;align-items:center;gap:9px;">'
+      + '<span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>'
+      + '<span style="font-family:\'JetBrains Mono\',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">All cards</span>'
+      + '<span style="font-family:Inter;font-size:12px;color:var(--muted);">' + S.cards.length + '</span>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:8px;">'
+      + addBtn
+      + '<button onclick="dcToggleEdit()" style="' + editBtnStyle + '">' + editLabel + '</button>'
+    + '</div>';
+}
+
+function render() { renderOpenCard(); renderMiniCards(); }
+
+// ── API helpers ───────────────────────────────────────────────────────────────
+async function apiSaveCard() {
+  var card = openCard();
+  if (!card || !S.dirty) return;
+  await fetch(DECK_BASE + card.id + '/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ front: card.front, back: card.back, tag: card.tag || '' }),
+  });
+  S.dirty = false;
+}
+
+// ── Event handlers ────────────────────────────────────────────────────────────
+window.dcFlip = function () {
+  S.flipped = !S.flipped;
+  renderOpenCard();
+};
+
+window.dcSelect = async function (id) {
+  if (S.editMode && S.dirty) await apiSaveCard();
+  S.openId  = id;
+  S.flipped = false;
+  render();
+};
+
+window.dcToggleEdit = async function () {
+  if (S.editMode) {
+    await apiSaveCard();
+    S.editMode = false;
+  } else {
+    S.editMode = true;
+  }
+  S.flipped = false;
+  render();
+};
+
+window.dcSetFront = function (v) {
+  var c = openCard();
+  if (c) { c.front = v; S.dirty = true; }
+};
+
+window.dcSetBack = function (v) {
+  var c = openCard();
+  if (c) { c.back = v; S.dirty = true; }
+};
+
+window.dcSetTag = function (v) {
+  var c = openCard();
+  if (c) { c.tag = v; c.cat = tagToCat(v); S.dirty = true; render(); }
+};
+
+window.dcSetQuery = function (v) {
+  S.query = v;
+  renderMiniCards();
+};
+
+window.dcClearQuery = function () {
+  S.query = '';
+  var inp = document.getElementById('card-search');
+  if (inp) inp.value = '';
+  renderMiniCards();
+};
+
+window.dcAddCard = async function () {
+  var resp = await fetch(DECK_BASE + 'add', { method: 'POST' });
+  var data = await resp.json();
+  var newCard = {
+    id: data.id,
+    display_id: 'CARD-' + String(S.nextNum++).padStart(2, '0'),
+    front: '', back: '', status: 'new', tag: '', cat: 'neutral',
+    due: false, interval: 0, interval_unit: 'days',
+    ease: 2.5, reps: 0, next_review: null, next_review_short: '—',
+  };
+  S.cards.unshift(newCard);
+  S.openId = newCard.id;
+  S.query  = '';
+  S.dirty  = false;
+  var inp = document.getElementById('card-search');
+  if (inp) inp.value = '';
+  render();
+};
+
+window.dcDeleteOpen = async function () {
+  var card = openCard();
+  if (!card) return;
+  await fetch(DECK_BASE + card.id + '/delete', { method: 'POST' });
+  S.cards = S.cards.filter(function(c) { return c.id !== card.id; });
+  S.openId = S.cards.length > 0 ? S.cards[0].id : null;
+  S.dirty  = false;
+  render();
+};
+
+window.dcDeleteMini = async function (event, id) {
+  event.stopPropagation();
+  await fetch(DECK_BASE + id + '/delete', { method: 'POST' });
+  var wasOpen = S.openId === id;
+  S.cards = S.cards.filter(function(c) { return c.id !== id; });
+  if (wasOpen) { S.openId = S.cards.length > 0 ? S.cards[0].id : null; S.dirty = false; }
+  render();
+};
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+window._dcOpenId = S.openId;
+render();
+
+})();
+</script>
+{% endblock %}
