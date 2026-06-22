@@ -274,13 +274,16 @@ def test_tag_weakness_sorted_by_miss_rate_desc(db):
 
 # ── weak_topic_queue() ────────────────────────────────────────────────────────
 
-def test_weak_topic_queue_returns_all_tagged_cards(db):
+def test_weak_topic_queue_returns_reviewed_tagged_cards(db):
     t = _make_topic(db, "WTQ Topic A")
     q1 = _make_question(db, t.id, "WTQ Card 1")
     q2 = _make_question(db, t.id, "WTQ Card 2")
+    q1.schedule_status = "review"
+    q2.schedule_status = "learning"
     tag = _make_tag(db, "WTQ Tag A")
     _tag_question(db, q1, tag)
     _tag_question(db, q2, tag)
+    db.flush()
 
     queue = weak_topic_queue(db, tag.id)
     ids = {c.id for c in queue}
@@ -291,26 +294,80 @@ def test_weak_topic_queue_returns_all_tagged_cards(db):
 def test_weak_topic_queue_includes_regardless_of_due_status(db):
     t = _make_topic(db, "WTQ Topic B")
     q_mastered = _make_question(db, t.id, "WTQ Mastered")
-    q_new      = _make_question(db, t.id, "WTQ New")
+    q_review   = _make_question(db, t.id, "WTQ Review")
     tag = _make_tag(db, "WTQ Tag B")
     _tag_question(db, q_mastered, tag)
-    _tag_question(db, q_new, tag)
+    _tag_question(db, q_review, tag)
 
     q_mastered.schedule_status = "mastered"
+    q_review.schedule_status = "review"
     db.flush()
 
     queue = weak_topic_queue(db, tag.id)
     ids = {c.id for c in queue}
     assert q_mastered.id in ids
-    assert q_new.id in ids
+    assert q_review.id in ids
+
+
+def test_weak_topic_queue_excludes_new_cards(db):
+    t = _make_topic(db, "WTQ Topic New")
+    q_reviewed = _make_question(db, t.id, "WTQ Reviewed")
+    q_new      = _make_question(db, t.id, "WTQ Still New")
+    q_reviewed.schedule_status = "review"
+    # q_new keeps the default "new" status
+    tag = _make_tag(db, "WTQ Tag New")
+    _tag_question(db, q_reviewed, tag)
+    _tag_question(db, q_new, tag)
+    db.flush()
+
+    queue = weak_topic_queue(db, tag.id)
+    ids = {c.id for c in queue}
+    assert q_reviewed.id in ids
+    assert q_new.id not in ids
+
+
+def test_weak_topic_queue_orders_most_missed_first(db):
+    t = _make_topic(db, "WTQ Topic Order")
+    q_low  = _make_question(db, t.id, "WTQ Low Miss")
+    q_high = _make_question(db, t.id, "WTQ High Miss")
+    q_low.schedule_status = "review"
+    q_high.schedule_status = "review"
+    tag = _make_tag(db, "WTQ Tag Order")
+    _tag_question(db, q_low, tag)
+    _tag_question(db, q_high, tag)
+    db.flush()
+
+    _make_attempt(db, q_low, "Again", datetime(2026, 6, 1))
+    for d in [2, 3, 4]:
+        _make_attempt(db, q_high, "Again", datetime(2026, 6, d))
+
+    queue = weak_topic_queue(db, tag.id)
+    ids = [c.id for c in queue]
+    assert ids.index(q_high.id) < ids.index(q_low.id)
+
+
+def test_weak_topic_queue_respects_limit(db):
+    t = _make_topic(db, "WTQ Topic Limit")
+    tag = _make_tag(db, "WTQ Tag Limit")
+    for i in range(5):
+        q = _make_question(db, t.id, f"WTQ Limit {i}")
+        q.schedule_status = "review"
+        _tag_question(db, q, tag)
+    db.flush()
+
+    queue = weak_topic_queue(db, tag.id, limit=2)
+    assert len(queue) == 2
 
 
 def test_weak_topic_queue_excludes_untagged_cards(db):
     t = _make_topic(db, "WTQ Topic C")
     q_tagged   = _make_question(db, t.id, "WTQ Tagged")
     q_untagged = _make_question(db, t.id, "WTQ Untagged")
+    q_tagged.schedule_status = "review"
+    q_untagged.schedule_status = "review"
     tag = _make_tag(db, "WTQ Tag C")
     _tag_question(db, q_tagged, tag)
+    db.flush()
 
     queue = weak_topic_queue(db, tag.id)
     ids = {c.id for c in queue}

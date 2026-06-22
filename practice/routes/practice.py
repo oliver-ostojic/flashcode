@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import random
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import Blueprint, jsonify
 from flask import session as flask_session
@@ -13,7 +13,9 @@ from sqlalchemy.orm import selectinload
 from practice.blanker import (
     apply_blank_map,
     blank_answer,
+    blank_map_from_indices,
     check_fill,
+    parse_cloze_blanks,
     tokens_to_html,
     tokens_to_html_feedback,
 )
@@ -22,6 +24,17 @@ from practice.definitions import DefinitionEntry, highlight_prompt
 from practice.matcher import is_correct
 from practice.missed import missed_last_n, missed_recent, missed_threshold
 from practice.models import Definition, LearnSessionProgress, PracticeSession, Question, QuestionAttempt, SessionTopic
+from practice.scheduling import card_scheduler
+from practice.scheduling.card_grading import (
+    MAX_MISSES_BEFORE_REVEAL,
+    NEW_CARDS_PER_DAY_DEFAULT,
+    grade_from_attempts,
+)
+from practice.scheduling.card_selectors import (
+    new_card_queue,
+    review_queue,
+    weak_topic_queue,
+)
 
 bp = Blueprint("practice", __name__, url_prefix="/practice")
 
@@ -155,6 +168,169 @@ def start():
     return redirect(url_for("practice.question"))
 
 
+# ── SRS sessions (Review / New / Weak) ────────────────────────────────────────
+
+
+def _launch_srs_session(s, queue_ids: list[int], mode: str, srs_role: str):
+    """Create an SRS PracticeSession, prime the flask session, and start it.
+
+    All SRS sessions are learn-style (retype until correct) so the retry count
+    drives the auto-grade. The srs_role decides how grading affects the schedule.
+    """
+    ps = PracticeSession(
+        mode=mode,
+        queue_json=json.dumps(queue_ids),
+        queue_pos=0,
+        practice_style="normal",
+    )
+    s.add(ps)
+    s.commit()
+
+    flask_session["practice_session_id"] = ps.id
+    flask_session["question_queue"] = queue_ids
+    flask_session["queue_position"] = 0
+    flask_session["practice_mode"] = "normal"
+    flask_session["session_mode"] = "learn"
+    flask_session["srs_role"] = srs_role
+    flask_session["fill_pct"] = 50
+    flask_session["learn_attempts"] = {}
+    return redirect(url_for("practice.question"))
+
+
+@bp.route("/start-review", methods=["POST"])
+def start_review():
+    """Queue A: study all SM-2 due cards (most overdue first)."""
+    today = str(date.today())
+    with db_session() as s:
+        ids = [c.id for c in review_queue(s, today)]
+        if not ids:
+            return redirect(url_for("import_.index"))
+        return _launch_srs_session(s, ids, "srs_review", "review")
+
+
+@bp.route("/start-new", methods=["POST"])
+def start_new():
+    """Queue C: study a deck's never-reviewed cards (honoring the daily cap)."""
+    topic_id = request.form.get("topic_id", type=int)
+    if not topic_id:
+        return redirect(url_for("import_.index"))
+    today = str(date.today())
+    with db_session() as s:
+        ids = [c.id for c in new_card_queue(s, topic_id, today, NEW_CARDS_PER_DAY_DEFAULT)]
+        if not ids:
+            return redirect(url_for("import_.index"))
+        return _launch_srs_session(s, ids, "srs_new", "new")
+
+
+@bp.route("/start-freeplay", methods=["POST"])
+def start_freeplay():
+    """Freeplay: practice all cards in a deck without affecting the SM-2 schedule."""
+    topic_id = request.form.get("topic_id", type=int)
+    if not topic_id:
+        return redirect(url_for("import_.index"))
+
+    with db_session() as s:
+        ids = [
+            row[0]
+            for row in s.execute(
+                select(Question.id).where(Question.topic_id == topic_id)
+            )
+        ]
+        if not ids:
+            return redirect(url_for("import_.index"))
+        random.shuffle(ids)
+        return _launch_srs_session(s, ids, "srs_weak", "weak")
+
+
+@bp.route("/start-weak", methods=["POST"])
+def start_weak():
+    """Queue B: drill a weak topic (rehearsal only — no schedule change)."""
+    tag_id = request.form.get("tag_id", type=int)
+    limit = request.form.get("limit", type=int)  # None = all
+    if not tag_id:
+        return redirect(url_for("import_.index"))
+
+    with db_session() as s:
+        existing = _find_resumable_weak(s)
+        if existing:
+            queue = json.loads(existing.queue_json)
+            flask_session["pending_weak"] = {
+                "tag_id": tag_id,
+                "limit": limit,
+                "resumable_id": existing.id,
+            }
+            return render_template(
+                "practice_resume_weak.html",
+                answered=existing.queue_pos or 0,
+                total=len(queue),
+            )
+
+        ids = [c.id for c in weak_topic_queue(s, tag_id, limit=limit)]
+        if not ids:
+            return redirect(url_for("import_.index"))
+        return _launch_srs_session(s, ids, "srs_weak", "weak")
+
+
+@bp.route("/resume-weak", methods=["POST"])
+def resume_weak():
+    """Handle the 'finish previous or start new' choice for weak sessions."""
+    action = request.form.get("action")
+    pending = flask_session.pop("pending_weak", None)
+    if not pending:
+        return redirect(url_for("import_.index"))
+
+    if action == "continue":
+        resumable_id = pending["resumable_id"]
+        with db_session() as s:
+            ps = s.get(PracticeSession, resumable_id)
+            if not ps or not ps.queue_json:
+                return redirect(url_for("import_.index"))
+            queue = json.loads(ps.queue_json)
+            position = ps.queue_pos or 0
+            progress_rows = s.execute(
+                select(LearnSessionProgress)
+                .where(LearnSessionProgress.session_id == resumable_id)
+            ).scalars().all()
+            learn_attempts = {str(p.question_id): p.wrong_count for p in progress_rows}
+
+        flask_session["practice_session_id"] = resumable_id
+        flask_session["question_queue"] = queue
+        flask_session["queue_position"] = position
+        flask_session["practice_mode"] = "normal"
+        flask_session["session_mode"] = "learn"
+        flask_session["srs_role"] = "weak"
+        flask_session["fill_pct"] = 50
+        flask_session["learn_attempts"] = learn_attempts
+        return redirect(url_for("practice.question"))
+
+    # Start new: end the old weak session, build a fresh snapshot
+    with db_session() as s:
+        old = s.get(PracticeSession, pending["resumable_id"])
+        if old and not old.ended_at:
+            old.ended_at = datetime.utcnow()
+            s.commit()
+        ids = [c.id for c in weak_topic_queue(s, pending["tag_id"], limit=pending["limit"])]
+        if not ids:
+            return redirect(url_for("import_.index"))
+        return _launch_srs_session(s, ids, "srs_weak", "weak")
+
+
+def _find_resumable_weak(s) -> PracticeSession | None:
+    """Return an unfinished srs_weak session, or None."""
+    candidates = s.execute(
+        select(PracticeSession)
+        .where(PracticeSession.ended_at.is_(None))
+        .where(PracticeSession.mode == "srs_weak")
+        .where(PracticeSession.queue_json.is_not(None))
+        .order_by(PracticeSession.started_at.desc())
+    ).scalars().all()
+    for ps in candidates:
+        queue = json.loads(ps.queue_json)
+        if (ps.queue_pos or 0) < len(queue):
+            return ps
+    return None
+
+
 @bp.route("/")
 def question():
     queue = flask_session.get("question_queue", [])
@@ -191,10 +367,18 @@ def question():
             total=len(queue),
         )
 
+    is_cloze_card = getattr(q, "card_type", "standard") == "cloze"
+    is_fill = is_cloze_card or practice_mode == "fill"
+    show_word_bank = is_fill and not is_cloze_card  # word bank only for random-fill mode
+
     fill_html = None
     blank_map = {}
-    if practice_mode == "fill":
-        blank_map, tokens = blank_answer(q.answer, fill_pct, seed=q.id)
+    if is_fill:
+        if is_cloze_card and q.cloze_blanks:
+            indices = parse_cloze_blanks(q.cloze_blanks)
+            blank_map, tokens = blank_map_from_indices(q.answer, indices)
+        else:
+            blank_map, tokens = blank_answer(q.answer, fill_pct, seed=q.id)
         flask_session["blank_map"] = blank_map
         fill_html = tokens_to_html(tokens, blank_map)
 
@@ -206,6 +390,8 @@ def question():
         position=position + 1,
         total=len(queue),
         practice_mode=practice_mode,
+        is_fill=is_fill,
+        show_word_bank=show_word_bank,
         fill_html=fill_html,
         blank_map=blank_map,
     )
@@ -223,9 +409,11 @@ def submit():
 
     with db_session() as s:
         q = s.get(Question, question_id)
+        is_cloze = getattr(q, "card_type", "standard") == "cloze"
+        is_fill_mode = practice_mode == "fill" or is_cloze
 
         # ── Determine correctness ────────────────────────────────────────────
-        if practice_mode == "fill":
+        if is_fill_mode:
             blank_map = flask_session.get("blank_map", {})
             check = check_fill(dict(request.form), blank_map)
             correct = all(check.values()) if check else True
@@ -257,7 +445,17 @@ def submit():
                         ))
                     s.commit()
 
-            if practice_mode == "fill":
+                # 4th-miss escape hatch (SRS sessions only): stop looping, reveal
+                # the answer, record a lapse, and advance the schedule.
+                srs_role = flask_session.get("srs_role")
+                wrong_count = learn_attempts[qid_str]
+                if srs_role and wrong_count >= MAX_MISSES_BEFORE_REVEAL:
+                    return _handle_srs_reveal(
+                        s, question_id, session_id, wrong_count,
+                        original_time if is_retype else time_seconds, srs_role,
+                    )
+
+            if is_fill_mode:
                 tokens = apply_blank_map(q.answer, blank_map)
                 return render_template(
                     "_practice_fill_wrong.html",
@@ -325,15 +523,65 @@ def _handle_learn_correct(s, question_id, session_id, is_retype, time_seconds, o
     if progress:
         s.delete(progress)
 
-    s.add(QuestionAttempt(
+    attempt = QuestionAttempt(
         session_id=session_id,
         question_id=question_id,
         was_correct_first_try=(wrong_count == 0),
         num_attempts=wrong_count + 1,
         time_seconds=time_seconds,
-    ))
+        answered_at=datetime.utcnow(),
+    )
+    s.add(attempt)
+    _apply_srs_grade(s, question_id, attempt, flask_session.get("srs_role"))
     s.commit()
     return render_template("_practice_correct.html")
+
+
+def _apply_srs_grade(s, question_id, attempt, srs_role, grade=None):
+    """Set the SM-2 grade on an attempt and advance the schedule per SRS role.
+
+    review/new advance (and initialize) the card's schedule; weak rehearses
+    without touching it; None leaves the attempt ungraded (legacy practice).
+    """
+    if not srs_role:
+        return
+    if attempt.answered_at is None:
+        attempt.answered_at = datetime.utcnow()
+    attempt.grade = grade or grade_from_attempts(attempt.num_attempts)
+    if srs_role in ("review", "new"):
+        question = s.get(Question, question_id)
+        card_scheduler.run(question, attempt)
+
+
+def _handle_srs_reveal(s, question_id, session_id, wrong_count, time_seconds, srs_role):
+    """4th-miss escape hatch: reveal the answer, record a lapse, advance schedule."""
+    learn_attempts = flask_session.get("learn_attempts", {})
+    learn_attempts.pop(str(question_id), None)
+    flask_session["learn_attempts"] = learn_attempts
+    flask_session.pop("blank_map", None)
+
+    if session_id:
+        progress = s.execute(
+            select(LearnSessionProgress)
+            .where(LearnSessionProgress.session_id == session_id)
+            .where(LearnSessionProgress.question_id == question_id)
+        ).scalar_one_or_none()
+        if progress:
+            s.delete(progress)
+
+    q = s.get(Question, question_id)
+    attempt = QuestionAttempt(
+        session_id=session_id,
+        question_id=question_id,
+        was_correct_first_try=False,
+        num_attempts=wrong_count,
+        time_seconds=time_seconds,
+        answered_at=datetime.utcnow(),
+    )
+    s.add(attempt)
+    _apply_srs_grade(s, question_id, attempt, srs_role, grade="Again")
+    s.commit()
+    return render_template("_practice_revealed.html", correct_answer=q.answer)
 
 
 @bp.route("/mark-correct", methods=["POST"])
@@ -344,21 +592,35 @@ def mark_correct():
     session_id = flask_session.get("practice_session_id")
     session_mode = flask_session.get("session_mode", "review")
 
+    srs_role = flask_session.get("srs_role")
+
     with db_session() as s:
+        prior_wrong = 0
         if session_mode == "learn":
             learn_attempts = flask_session.get("learn_attempts", {})
-            learn_attempts.pop(str(question_id), None)
+            prior_wrong = learn_attempts.pop(str(question_id), 0)
             flask_session["learn_attempts"] = learn_attempts
+
+            progress = s.execute(
+                select(LearnSessionProgress)
+                .where(LearnSessionProgress.session_id == session_id)
+                .where(LearnSessionProgress.question_id == question_id)
+            ).scalar_one_or_none()
+            if progress:
+                s.delete(progress)
 
         flask_session.pop("blank_map", None)
 
-        s.add(QuestionAttempt(
+        attempt = QuestionAttempt(
             session_id=session_id,
             question_id=question_id,
-            was_correct_first_try=True,
-            num_attempts=1,
+            was_correct_first_try=(prior_wrong == 0),
+            num_attempts=prior_wrong + 1,
             time_seconds=time_seconds,
-        ))
+            answered_at=datetime.utcnow(),
+        )
+        s.add(attempt)
+        _apply_srs_grade(s, question_id, attempt, srs_role)
         s.commit()
 
     return render_template("_practice_correct.html")
@@ -522,7 +784,7 @@ def _find_resumable(
 
 def _clear_flash_session() -> None:
     for key in ("question_queue", "queue_position", "practice_mode",
-                "session_mode", "fill_pct", "practice_session_id"):
+                "session_mode", "fill_pct", "practice_session_id", "srs_role"):
         flask_session.pop(key, None)
 
 

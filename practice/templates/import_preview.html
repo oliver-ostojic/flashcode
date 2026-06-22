@@ -1,142 +1,330 @@
 {% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
+{% block title %}Review cards — flashcode{% endblock %}
 
-{% block title %}Preview import — flashcode{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-6{% endblock %}
 
 {% block content %}
+<div class="flex gap-5 items-start">
 
-<!-- Header -->
-<div class="flex items-center justify-between mb-6">
-  <div>
-    <h1 class="text-2xl font-semibold text-zinc-100">Preview import</h1>
-    <p class="text-sm text-zinc-500 mt-0.5">
-      Into topic: <span class="text-zinc-300 font-medium">{{ topic_name }}</span>
-    </p>
-  </div>
-  <a href="{{ url_for('import_.topics_form') }}"
-     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">
-    &larr; Back
-  </a>
-</div>
+  {% include "tracker/_sidebar.html" %}
 
-<!-- Parse error banner -->
-{% if result.errors %}
-  <div class="mb-5 bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300">
-    <p class="font-medium mb-1">{{ result.errors | length }} parse error{{ 's' if result.errors | length != 1 else '' }}</p>
-    <ul class="list-disc list-inside space-y-0.5 text-red-400">
-      {% for err in result.errors %}
-        <li>Card {{ err.index }}: {{ err.reason }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-{% endif %}
+  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
+    <div class="px-6 pb-6 pt-6">
 
-<!-- Within-paste duplicate banner -->
-{% if result.duplicate_within_paste %}
-  <div class="mb-5 bg-yellow-950 border border-yellow-800 rounded-lg px-4 py-3 text-sm text-yellow-300">
-    <p class="font-medium">
-      Duplicate questions within paste — cards
-      {{ result.duplicate_within_paste | join(', ') }}
-    </p>
-  </div>
-{% endif %}
-
-<!-- Against-DB duplicate banner -->
-{% if result.duplicate_against_db %}
-  <div class="mb-5 bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-300">
-    <p class="font-medium">
-      Already in topic "{{ topic_name }}" — cards
-      {{ result.duplicate_against_db | join(', ') }}
-    </p>
-  </div>
-{% endif %}
-
-{% if result.cards %}
-  <form method="POST" action="{{ url_for('import_.topics_commit') }}">
-    <input type="hidden" name="topic_name" value="{{ topic_name }}" />
-    <input type="hidden" name="card_count" id="card-count" value="{{ result.cards | length }}" />
-
-    <div class="space-y-4 mb-8">
-      {% for card in result.cards %}
-        {% set i = loop.index0 %}
-        {% set is_paste_dup = card.index in result.duplicate_within_paste %}
-        {% set is_db_dup = card.index in result.duplicate_against_db %}
-
-        <div id="card-row-{{ i }}"
-             class="bg-zinc-900 rounded-xl border p-4
-               {% if is_db_dup %}border-amber-700/60
-               {% elif is_paste_dup %}border-yellow-700/60
-               {% else %}border-zinc-800{% endif %}">
-
-          <!-- Card header -->
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-zinc-600 font-mono">#{{ card.index }}</span>
-              {% if is_paste_dup %}
-                <span class="text-xs bg-yellow-900/50 text-yellow-400 border border-yellow-700/40 rounded-full px-2 py-0.5">
-                  duplicate in paste
-                </span>
-              {% endif %}
-              {% if is_db_dup %}
-                <span class="text-xs bg-amber-900/50 text-amber-400 border border-amber-700/40 rounded-full px-2 py-0.5">
-                  already in topic
-                </span>
-              {% endif %}
-            </div>
-            <button type="button"
-                    onclick="removeCard({{ i }})"
-                    class="text-xs text-zinc-600 hover:text-red-400 transition-colors">
-              Remove
+    {% call page_header([
+      ('Decks', url_for('import_.index')),
+      ('New Cards', url_for('import_.topics_form')),
+      ('Review', none)
+    ]) %}
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-semibold text-zinc-100">Review cards</h1>
+          <p class="text-sm text-zinc-500 mt-0.5">
+            Into deck <span class="text-zinc-300 font-medium">{{ topic_name }}</span>
+          </p>
+        </div>
+        {% if result.cards %}
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="{{ url_for('import_.topics_form') }}"
+               class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
+              Back
+            </a>
+            <button type="submit" form="cards-commit-form" id="import-btn"
+                    class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+              Import {{ result.cards | length }} card{{ 's' if result.cards | length != 1 else '' }}
             </button>
           </div>
+        {% endif %}
+      </div>
+    {% endcall %}
 
-          <!-- Q / A grid -->
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Question</label>
-              <input
-                type="text"
-                name="card_{{ i }}_question"
-                value="{{ card.question }}"
-                class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm
-                       focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-              />
+    {# ── Warning banners ───────────────────────────────────────────────────── #}
+    {% if result.errors %}
+      <div class="mb-5 bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300">
+        <p class="font-medium mb-1">{{ result.errors | length }} parse error{{ 's' if result.errors | length != 1 else '' }}</p>
+        <ul class="list-disc list-inside space-y-0.5 text-red-400">
+          {% for err in result.errors %}
+            <li>Card {{ err.index }}: {{ err.reason }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    {% if result.duplicate_within_paste %}
+      <div class="mb-5 bg-yellow-950 border border-yellow-800 rounded-lg px-4 py-3 text-sm text-yellow-300">
+        <p class="font-medium">Duplicate questions within paste — cards {{ result.duplicate_within_paste | join(', ') }}</p>
+      </div>
+    {% endif %}
+
+    {% if result.duplicate_against_db %}
+      <div class="mb-5 bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-300">
+        <p class="font-medium">Already in "{{ topic_name }}" — cards {{ result.duplicate_against_db | join(', ') }}</p>
+      </div>
+    {% endif %}
+
+    {% if result.cards %}
+      <form id="cards-commit-form" method="POST" action="{{ url_for('import_.topics_commit') }}">
+        <input type="hidden" name="topic_name" value="{{ topic_name }}" />
+        <input type="hidden" name="card_count" id="card-count" value="{{ result.cards | length }}" />
+        <input type="hidden" name="cloze" value="{{ '1' if cloze else '0' }}" />
+
+        {% for card in result.cards %}
+          {% set i = loop.index0 %}
+          {% set is_paste_dup = card.index in result.duplicate_within_paste %}
+          {% set is_db_dup = card.index in result.duplicate_against_db %}
+
+          <div id="card-row-{{ i }}"
+               class="rounded-2xl bg-zinc-900 border overflow-hidden mb-4
+                 {% if is_db_dup %}border-amber-700/60
+                 {% elif is_paste_dup %}border-yellow-700/60
+                 {% else %}border-zinc-800{% endif %}">
+
+            {# Card header — index + dup badges + remove #}
+            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
+              <div class="flex items-center gap-2">
+                <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Card {{ card.index }}</h2>
+                {% if is_paste_dup %}
+                  <span class="text-xs bg-yellow-900/50 text-yellow-400 border border-yellow-700/40 rounded-full px-2 py-0.5">duplicate in paste</span>
+                {% endif %}
+                {% if is_db_dup %}
+                  <span class="text-xs bg-amber-900/50 text-amber-400 border border-amber-700/40 rounded-full px-2 py-0.5">already in deck</span>
+                {% endif %}
+              </div>
+              <button type="button" onclick="removeCard({{ i }})"
+                      class="text-xs text-zinc-600 hover:text-red-400 transition-colors">Remove</button>
             </div>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-zinc-600 mb-1.5">Answer</label>
-              <textarea
-                name="card_{{ i }}_answer"
-                rows="4"
-                class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
-                       focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y"
-              >{{ card.answer }}</textarea>
+
+            <div class="flex">
+
+              {# Left: QUESTION #}
+              <div class="flex-[3] border-r border-zinc-800">
+                <div class="px-5 py-4">
+                  <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2">Question</p>
+                  <textarea name="card_{{ i }}_question" rows="4"
+                    class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y">{{ card.question }}</textarea>
+                </div>
+              </div>
+
+              {# Right: ANSWER #}
+              <div class="flex-[7] p-4">
+                <div class="bg-zinc-800 border border-zinc-700 rounded-xl p-4 h-full">
+                  <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-3">Answer</p>
+                  {% if cloze and card.index in bubble_data %}
+                    {% set bd = bubble_data[card.index] %}
+                    <pre id="bubble-pre-{{ i }}"
+                         class="bg-zinc-700 border border-zinc-600 rounded-lg px-3 py-2 font-mono text-sm text-zinc-100 leading-loose whitespace-pre-wrap break-words">{{ bd.html }}</pre>
+                    <input type="hidden" name="card_{{ i }}_blanks" id="blanks-{{ i }}" value="{{ bd.selected | tojson }}" />
+                    <input type="hidden" name="card_{{ i }}_answer" value="{{ card.answer }}" />
+                  {% else %}
+                    <textarea name="card_{{ i }}_answer" rows="6"
+                      class="w-full bg-zinc-700 border border-zinc-600 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y">{{ card.answer }}</textarea>
+                  {% endif %}
+                </div>
+              </div>
+
             </div>
+
+            {# Tags row — per-card selection from Settings' topic tags #}
+            <div class="px-5 py-4 border-t border-zinc-800">
+              <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2.5">Tags</p>
+              <div class="flex flex-wrap gap-2">
+                {% for name in tag_options %}
+                  <label class="cursor-pointer">
+                    <input type="checkbox" name="card_{{ i }}_tag" value="{{ name }}" class="sr-only peer"
+                           {{ 'checked' if name | lower in preselected }} />
+                    <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
+                                 peer-checked:bg-indigo-600 peer-checked:border-indigo-500 peer-checked:text-white
+                                 text-zinc-400 hover:border-zinc-500 transition-colors">
+                      {{ name }}
+                    </span>
+                  </label>
+                {% else %}
+                  <span class="text-xs text-zinc-600">No tags configured in Settings yet.</span>
+                {% endfor %}
+              </div>
+            </div>
+
+            <input type="hidden" id="removed-{{ i }}" name="card_{{ i }}_removed" value="0" />
           </div>
+        {% endfor %}
 
-          <input type="hidden" id="removed-{{ i }}" name="card_{{ i }}_removed" value="0" />
-        </div>
+      </form>
 
-      {% endfor %}
+    {% else %}
+      <div class="text-center py-16 text-zinc-500">
+        <p class="mb-2">No cards could be parsed.</p>
+        <a href="{{ url_for('import_.topics_form') }}"
+           class="text-sm text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors">
+          Go back and check your input.
+        </a>
+      </div>
+    {% endif %}
+
     </div>
+  </div>{# end main card #}
 
-    <div class="flex justify-end">
-      <button type="submit"
-              id="import-btn"
-              class="bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-medium px-5 py-2.5 rounded-lg
-                     transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-        Import {{ result.cards | length }} card{{ 's' if result.cards | length != 1 else '' }}
-      </button>
-    </div>
+  <div class="w-44 shrink-0"></div>
 
-  </form>
+</div>{# end flex layout #}
 
-{% else %}
-  <div class="text-center py-16 text-zinc-500">
-    <p class="mb-2">No cards could be parsed.</p>
-    <a href="{{ url_for('import_.topics_form') }}"
-       class="text-sm text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors">
-      Go back and check your input.
-    </a>
-  </div>
+{% endblock %}
+
+{% block styles %}
+<style>
+.bubble, .bubble-selected {
+  display: inline;
+  padding: 0 0.25em;
+  border-radius: 0.25rem;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  /* Highlight is painted as a vertically-centered band shorter than the
+     text box, so stacked wrapped lines don't touch. */
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% 1.15em;
+  transition: background 0.1s;
+}
+.bubble {
+  background-image: none;
+  color: inherit;
+}
+.bubble:hover {
+  background-image: linear-gradient(rgba(99,102,241,0.15), rgba(99,102,241,0.15));
+}
+.bubble-selected {
+  background-image: linear-gradient(rgba(99,102,241,0.25), rgba(99,102,241,0.25));
+  color: #a5b4fc;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+{% if cloze %}
+<script>
+(function () {
+  var PREFIX = 'cloze:' + {{ topic_name | tojson }} + ':';
+
+  // Stable per-card key from the answer text, so stored selections survive a
+  // reload but never get mis-applied to a different card's content.
+  function hash(str) {
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+
+  function selectionOf(pre) {
+    return Array.from(pre.querySelectorAll('.bubble-selected'))
+      .map(function (b) { return parseInt(b.dataset.idx, 10); })
+      .sort(function (a, b) { return a - b; });
+  }
+
+  function applySelection(pre, indices) {
+    var set = new Set(indices);
+    pre.querySelectorAll('button[data-idx]').forEach(function (btn) {
+      var on = set.has(parseInt(btn.dataset.idx, 10));
+      btn.classList.toggle('bubble-selected', on);
+      btn.classList.toggle('bubble', !on);
+    });
+  }
+
+  var keys = [];
+
+  document.querySelectorAll('[id^="bubble-pre-"]').forEach(function (pre) {
+    var idx = pre.id.replace('bubble-pre-', '');
+    var hiddenInput = document.getElementById('blanks-' + idx);
+    var answer = document.querySelector('input[name="card_' + idx + '_answer"]');
+    var key = PREFIX + idx + ':' + hash(answer ? answer.value : '');
+    keys.push(key);
+
+    function save() {
+      var selected = selectionOf(pre);
+      hiddenInput.value = JSON.stringify(selected);
+      try { localStorage.setItem(key, hiddenInput.value); } catch (e) {}
+    }
+
+    // Restore a saved selection if present; otherwise seed storage with the
+    // server-rendered default so both stay in sync.
+    var stored = null;
+    try { stored = localStorage.getItem(key); } catch (e) {}
+    if (stored !== null) {
+      var indices = JSON.parse(stored);
+      applySelection(pre, indices);
+      hiddenInput.value = JSON.stringify(indices);
+    } else {
+      save();
+    }
+
+    pre.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-idx]');
+      if (!btn) return;
+      var isSelected = btn.classList.contains('bubble-selected');
+      btn.classList.toggle('bubble-selected', !isSelected);
+      btn.classList.toggle('bubble', isSelected);
+      save();
+    });
+  });
+
+  // Clear this topic's saved selections once the import is committed.
+  var form = document.getElementById('cards-commit-form');
+  if (form) {
+    form.addEventListener('submit', function () {
+      keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    });
+  }
+})();
+</script>
 {% endif %}
 
+<script>
+(function () {
+  var PREFIX = 'tags:' + {{ topic_name | tojson }} + ':';
+
+  function hash(str) {
+    var h = 5381;
+    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+
+  var keys = [];
+
+  document.querySelectorAll('[id^="card-row-"]').forEach(function (row) {
+    var idx = row.id.replace('card-row-', '');
+    var boxes = Array.from(row.querySelectorAll('input[name="card_' + idx + '_tag"]'));
+    if (!boxes.length) return;
+    var question = document.querySelector('textarea[name="card_' + idx + '_question"]');
+    var key = PREFIX + idx + ':' + hash(question ? question.value : '');
+    keys.push(key);
+
+    function save() {
+      var checked = boxes.filter(function (b) { return b.checked; })
+        .map(function (b) { return b.value; });
+      try { localStorage.setItem(key, JSON.stringify(checked)); } catch (e) {}
+    }
+
+    // Restore saved tags if present; otherwise seed storage with the
+    // server-rendered defaults so both stay in sync.
+    var stored = null;
+    try { stored = localStorage.getItem(key); } catch (e) {}
+    if (stored !== null) {
+      var set = new Set(JSON.parse(stored));
+      boxes.forEach(function (b) { b.checked = set.has(b.value); });
+    } else {
+      save();
+    }
+
+    boxes.forEach(function (b) { b.addEventListener('change', save); });
+  });
+
+  var form = document.getElementById('cards-commit-form');
+  if (form) {
+    form.addEventListener('submit', function () {
+      keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    });
+  }
+})();
+</script>
 {% endblock %}

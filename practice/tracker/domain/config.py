@@ -69,16 +69,30 @@ def seed_defaults(s: Session) -> None:
 
 # ── Topic tags ────────────────────────────────────────────────────────────────
 
-def add_topic_tag(s: Session, name: str) -> Result:
+def add_topic_tag(s: Session, name: str, color_category: str = "coral") -> Result:
     """Add a new topic tag. Fails if the name is blank or already exists."""
     name = name.strip()
     if not name:
         return err("Tag name is required.")
+    if color_category not in ("coral", "green"):
+        color_category = "coral"
     existing = s.execute(select(TopicTag).where(TopicTag.name == name)).scalar_one_or_none()
     if existing:
         return err(f"Topic tag '{name}' already exists.")
-    tag = TopicTag(name=name)
+    tag = TopicTag(name=name, color_category=color_category)
     s.add(tag)
+    s.commit()
+    return ok(tag)
+
+
+def update_topic_tag_color(s: Session, tag_id: int, color_category: str) -> Result:
+    """Update the color category of a topic tag."""
+    if color_category not in ("coral", "green"):
+        return err("Color must be coral or green.")
+    tag = s.get(TopicTag, tag_id)
+    if tag is None:
+        return err("Topic tag not found.")
+    tag.color_category = color_category
     s.commit()
     return ok(tag)
 
@@ -194,5 +208,17 @@ def update_baselines(
     config.baseline_medium = medium
     config.baseline_hard = hard
     config.mastery_threshold_days = mastery_threshold_days
+    s.commit()
+    return ok(config)
+
+
+def update_goal_targets(s: Session, easy: int, medium: int, hard: int) -> Result:
+    """Update the personal goal problem counts per difficulty."""
+    if any(v < 0 for v in (easy, medium, hard)):
+        return err("Goal targets must be non-negative.")
+    config = get_config(s)
+    config.goal_easy = easy
+    config.goal_medium = medium
+    config.goal_hard = hard
     s.commit()
     return ok(config)

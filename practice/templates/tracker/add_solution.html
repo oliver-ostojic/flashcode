@@ -1,0 +1,567 @@
+{% extends "base.html" %}
+{% block title %}Add Solution — {{ problem.title }}{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-0{% endblock %}
+
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3; --inset-bg:#eeece7;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --green-text:#003c33; --accent-blue:#1863dc;
+    --btn-bg:#17171c; --btn-fg:#ffffff;
+    --easy-bg:#edfce9; --badge-bg:#eeece7; --badge-text:#212121;
+    --warn:#b8860b; --err:#b30000;
+    --code-bg:#17171c; --code-fg:#f4f3f0; --code-fg-dim:rgba(244,243,240,.52);
+    --code-line:rgba(255,255,255,.13); --code-accent:#ff7759;
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20; --inset-bg:#1c1d22;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --green-text:#7fd9b8; --accent-blue:#79a8ff;
+    --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --easy-bg:#10241d; --badge-bg:#1c1d22; --badge-text:#e4e4ea;
+    --warn:#e3b341; --err:#ff7b7b;
+    --code-bg:#efe7d6; --code-fg:#17171c; --code-fg-dim:rgba(23,23,28,.5);
+    --code-line:rgba(0,0,0,.1); --code-accent:#c34a30;
+  }
+
+  @keyframes meshDrift {
+    0%   { background-position: 0% 0%; }
+    50%  { background-position: 100% 100%; }
+    100% { background-position: 0% 0%; }
+  }
+  @keyframes pagePop {
+    from { opacity:0; transform:translateY(16px) scale(.985); }
+    to   { opacity:1; transform:translateY(0) scale(1); }
+  }
+
+  body {
+    background:var(--canvas) !important;
+    color:var(--ink-2) !important;
+    font-family:Inter,Arial,system-ui,sans-serif !important;
+    -webkit-font-smoothing:antialiased;
+  }
+  body * { transition:background-color .22s ease, border-color .22s ease, color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+
+  .page-wrap { animation: pagePop .62s cubic-bezier(.3,1.42,.4,1) both; }
+
+  /* ── Hero ─────────────────────────────────────────────────────────────────── */
+  .hero {
+    border-radius:24px; margin-top:22px; overflow:hidden; padding:38px 40px 40px;
+    background-color:#193a33;
+    background-image:
+      radial-gradient(ellipse 70% 60% at 15% 25%, #3f7d6e 0%, transparent 55%),
+      radial-gradient(ellipse 55% 65% at 80% 15%, #6d6fa0 0%, transparent 55%),
+      radial-gradient(ellipse 60% 50% at 90% 80%, #c2705e 0%, transparent 55%),
+      radial-gradient(ellipse 50% 70% at 30% 75%, #4e8d7a 0%, transparent 55%),
+      radial-gradient(ellipse 65% 55% at 60% 50%, #5fae93 0%, transparent 55%);
+    background-size:175% 175%;
+    animation: meshDrift 22s ease-in-out infinite;
+    position:relative;
+  }
+  .hero-overlay {
+    position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(118deg, rgba(12,20,17,.44), rgba(12,20,17,.06) 48%, rgba(12,20,17,.36));
+  }
+  .hero-content { position:relative; z-index:1; }
+  .hero-pill {
+    display:inline-flex; align-items:center;
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.3px; text-transform:uppercase;
+    color:#fff; border:1px solid rgba(255,255,255,.4);
+    border-radius:9999px; padding:4px 12px; margin-right:8px;
+  }
+
+  /* ── Cards ────────────────────────────────────────────────────────────────── */
+  .card {
+    border:1px solid var(--hairline); border-radius:18px;
+    background:var(--card); padding:28px 30px 30px; margin-top:24px;
+  }
+  .sec-header {
+    display:flex; align-items:center; gap:10px; margin-bottom:22px;
+  }
+  .sec-num { font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--coral); }
+  .sec-num-green { color:var(--green-text); }
+  .sec-dot {
+    width:7px; height:7px; border-radius:9999px; background:var(--coral); flex:none;
+  }
+  .sec-dot-green { background:var(--green-text); }
+  .sec-title {
+    font-family:'JetBrains Mono',monospace; font-size:13px;
+    letter-spacing:0.4px; text-transform:uppercase; color:var(--ink);
+  }
+
+  /* ── Fields ───────────────────────────────────────────────────────────────── */
+  .field-label {
+    font-family:Inter; font-size:14px; font-weight:600; color:var(--ink);
+    display:block; margin-bottom:8px;
+  }
+  .field-label-mono {
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.4px; text-transform:uppercase; color:var(--muted);
+    display:block; margin-bottom:8px;
+  }
+  .field-helper {
+    font-family:Inter; font-size:12.5px; color:var(--muted);
+    margin-top:4px; margin-bottom:8px;
+  }
+  input.sol-field, textarea.sol-field {
+    width:100%; box-sizing:border-box;
+    background:var(--surface); border:1px solid var(--hairline);
+    border-radius:11px; color:var(--ink); outline:none;
+    transition:border-color .15s;
+  }
+  input.sol-field { font-family:'Space Grotesk',Inter,sans-serif; font-size:20px; padding:13px 16px; }
+  input.sol-field.subtitle { font-family:Inter; font-size:15px; }
+  textarea.sol-field {
+    font-family:Inter; font-size:14.5px; line-height:1.6; padding:13px 15px;
+    resize:vertical; min-height:150px;
+  }
+  input.sol-field:focus, textarea.sol-field:focus {
+    border-color:var(--coral);
+    box-shadow:0 0 0 3px rgba(255,119,89,.13);
+  }
+
+  /* ── Kind pills ───────────────────────────────────────────────────────────── */
+  .kind-pills { display:flex; flex-wrap:wrap; gap:9px; margin-top:10px; }
+  .kind-pill {
+    font-family:Inter; font-size:13.5px; font-weight:500;
+    border-radius:9999px; padding:8px 16px; cursor:pointer;
+    border:1px solid var(--hairline); background:var(--surface); color:var(--body);
+    transition:background .15s, border-color .15s, color .15s;
+    user-select:none;
+  }
+  .kind-pill.selected {
+    background:var(--coral); border-color:var(--coral); color:#17171c;
+  }
+
+  /* ── Complexity pills ─────────────────────────────────────────────────────── */
+  .cx-pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .cx-pill {
+    font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:500;
+    border-radius:8px; padding:6px 13px; cursor:pointer;
+    border:1px solid var(--hairline); background:var(--surface); color:var(--body);
+    transition:background .15s, border-color .15s, color .15s;
+    user-select:none;
+  }
+  .cx-pill.selected {
+    background:var(--coral); border-color:var(--coral); color:#17171c;
+  }
+
+  /* ── Code panel ───────────────────────────────────────────────────────────── */
+  .code-panel {
+    position:sticky; top:84px; height:520px; border-radius:14px;
+    background:var(--code-bg); overflow:hidden;
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .code-header {
+    display:flex; align-items:center; gap:10px; padding:13px 16px;
+    border-bottom:1px solid var(--code-line);
+  }
+  .traffic-dot { width:10px; height:10px; border-radius:9999px; flex:none; }
+  .code-filename {
+    font-family:'JetBrains Mono',monospace; font-size:12.5px;
+    color:var(--code-fg-dim); flex:1;
+  }
+  .code-lang-badge {
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.3px; text-transform:uppercase;
+    color:var(--code-accent); border:1px solid var(--code-line);
+    border-radius:9999px; padding:3px 10px;
+  }
+  textarea.code-area {
+    width:100%; height:calc(100% - 49px); box-sizing:border-box;
+    font-family:'JetBrains Mono',monospace; font-size:13.5px; line-height:1.7;
+    color:var(--code-fg); background:transparent; border:none; outline:none;
+    resize:none; padding:18px 20px; spellcheck:false;
+  }
+
+  /* ── Live preview ─────────────────────────────────────────────────────────── */
+  .pv-card {
+    border:1px solid var(--hairline); border-radius:16px; background:var(--card);
+    margin-top:12px; overflow:hidden;
+  }
+  .pv-row {
+    display:flex; align-items:center; gap:18px; padding:22px 24px;
+  }
+  .pv-sign { font-family:'JetBrains Mono',monospace; font-size:15px; color:var(--muted); width:14px; flex:none; }
+  .pv-kicker {
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.3px; text-transform:uppercase; color:var(--coral);
+  }
+  .pv-title { font-family:Inter; font-size:20px; color:var(--ink); line-height:1.2; }
+  .pv-summary { font-family:Inter; font-size:14px; color:var(--body); margin-top:4px; }
+  .pv-badges { display:flex; gap:8px; flex:none; margin-left:auto; }
+  .pv-badge-good {
+    font-family:'JetBrains Mono',monospace; font-size:12px; border-radius:9999px;
+    padding:5px 12px; white-space:nowrap;
+    color:var(--green-text); background:var(--easy-bg);
+  }
+  .pv-badge-neutral {
+    font-family:'JetBrains Mono',monospace; font-size:12px; border-radius:9999px;
+    padding:5px 12px; white-space:nowrap;
+    color:var(--badge-text); background:var(--badge-bg);
+  }
+  .pv-body { padding:0 24px 24px; border-top:1px solid var(--hairline); }
+  .pv-note {
+    font-family:Inter; font-size:15px; line-height:1.55; color:var(--ink-2);
+    margin:16px 0;
+  }
+  /* terminal chrome in preview */
+  .pv-code-frame {
+    background:var(--code-bg); border-radius:10px; overflow:hidden;
+    box-shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  .pv-code-header {
+    display:flex; align-items:center; gap:10px; padding:13px 16px;
+    border-bottom:1px solid var(--code-line);
+  }
+  .pv-pre {
+    margin:0; padding:20px;
+    font-family:'JetBrains Mono',monospace; font-size:13.5px; line-height:1.7;
+    color:var(--code-fg); white-space:pre-wrap; overflow:auto;
+  }
+
+  /* ── Action bar ───────────────────────────────────────────────────────────── */
+  .action-bar {
+    display:flex; align-items:center; justify-content:space-between;
+    gap:16px; margin-top:24px; flex-wrap:wrap;
+  }
+  .action-summary {
+    font-family:'JetBrains Mono',monospace; font-size:12px;
+    color:var(--muted); letter-spacing:0.2px;
+  }
+  .action-btns { display:flex; gap:10px; align-items:center; }
+  .btn-cancel {
+    font-family:Inter; font-size:14px; color:var(--body);
+    background:transparent; border:1px solid var(--hairline);
+    border-radius:9999px; padding:11px 22px; cursor:pointer;
+    text-decoration:none; display:inline-flex; align-items:center;
+  }
+  .btn-save {
+    font-family:Inter; font-size:14px; font-weight:600;
+    color:#17171c; background:var(--coral); border:none;
+    border-radius:9999px; padding:11px 26px; cursor:pointer;
+    transition:filter .15s;
+  }
+  .btn-save:hover { filter:brightness(1.06); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% include "_nav.html" %}
+
+<div class="page-wrap" style="max-width:1180px;margin:0 auto;padding:0 32px 120px;">
+
+  {# ── Breadcrumb ───────────────────────────────────────────────────────────── #}
+  <div style="display:flex;align-items:center;gap:9px;padding:28px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+    <a href="{{ url_for('tracker.index') }}" style="color:var(--slate);text-decoration:none;">Problems</a>
+    <span>&rsaquo;</span>
+    <a href="{{ url_for('tracker.view_problem', problem_id=problem.id) }}" style="color:var(--slate);text-decoration:none;">{{ problem.title }}</a>
+    <span>&rsaquo;</span>
+    <span style="color:var(--ink);">New solution</span>
+  </div>
+
+  {# ── Mesh hero ────────────────────────────────────────────────────────────── #}
+  <div class="hero">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px;">
+        {% if problem.number %}
+          <span class="hero-pill">Problem #{{ problem.number }}</span>
+        {% endif %}
+        <span class="hero-pill">{{ problem.official_difficulty }}</span>
+        {% if problem.topic_tags %}
+          <span class="hero-pill">{{ problem.topic_tags[0].name }}</span>
+        {% endif %}
+      </div>
+      <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:46px;font-weight:400;line-height:1;letter-spacing:-1.2px;color:#fff;margin:0 0 16px;">Add a solution</h1>
+      <p style="font-family:Inter;font-size:16px;line-height:1.5;color:rgba(255,255,255,.82);max-width:560px;margin:0;">
+        Document the approach, explain the insight, and paste the code. The live preview shows exactly how it lands on the problem page.
+      </p>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('tracker.add_solution', problem_id=problem.id) }}">
+
+    {# Hidden inputs managed by JS #}
+    <input type="hidden" name="kind" id="kind-input" value="{{ form_data.get('kind', '') }}">
+    <input type="hidden" name="time_complexity" id="tc-input" value="{{ form_data.get('time_complexity', '') }}">
+    <input type="hidden" name="space_complexity" id="sc-input" value="{{ form_data.get('space_complexity', '') }}">
+
+    {# ── Section 01 · Classify the approach ─────────────────────────────────── #}
+    <div class="card">
+      <div class="sec-header">
+        <span class="sec-num">01</span>
+        <span class="sec-dot"></span>
+        <span class="sec-title">Classify the approach</span>
+      </div>
+
+      {# Kind pills #}
+      <div style="margin-bottom:22px;">
+        <span class="field-label-mono">What kind of solution is this?</span>
+        <div class="kind-pills">
+          {% set kinds = ['Brute force', 'Iterative', 'Recursive', 'Greedy', 'Optimized', 'Optimal'] %}
+          {% set prefill_kind = form_data.get('kind', '') %}
+          {% for k in kinds %}
+            <div class="kind-pill{{ ' selected' if prefill_kind == k }}"
+                 onclick="selectKind('{{ k }}')">{{ k }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {# Solution name #}
+      <div style="margin-bottom:20px;">
+        <label class="field-label" for="approach_name">Solution name</label>
+        <input type="text" id="approach_name" name="approach_name" class="sol-field"
+               placeholder="e.g. Per-bit contribution"
+               value="{{ form_data.get('approach_name', '') }}"
+               oninput="updatePreview()" required>
+      </div>
+
+      {# Subtitle #}
+      <div>
+        <label class="field-label" for="subtitle" style="font-weight:400;color:var(--body);">One-line subtitle &middot; explain it in plain terms</label>
+        <input type="text" id="subtitle" name="subtitle" class="sol-field subtitle"
+               placeholder="OR every value, shift left by n&#8722;1 — no subset is ever built."
+               value="{{ form_data.get('subtitle', '') }}"
+               oninput="updatePreview()">
+      </div>
+    </div>
+
+    {# ── Section 02 · Explain & implement ──────────────────────────────────── #}
+    <div class="card">
+      <div class="sec-header">
+        <span class="sec-num sec-num-green">02</span>
+        <span class="sec-dot sec-dot-green"></span>
+        <span class="sec-title">Explain &amp; implement</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+
+        {# Left column #}
+        <div style="display:flex;flex-direction:column;gap:22px;">
+
+          {# Deeper explanation #}
+          <div>
+            <label class="field-label" for="note">The deeper explanation</label>
+            <div class="field-helper">Why it works &mdash; the insight that makes the approach click.</div>
+            <textarea id="note" name="note" class="sol-field" rows="6"
+                      oninput="updatePreview()">{{ form_data.get('note', '') }}</textarea>
+          </div>
+
+          {# Time complexity #}
+          <div>
+            <span class="field-label-mono">Time complexity</span>
+            {% set cx_opts = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(n · 2ⁿ)', 'O(2ⁿ)'] %}
+            {% set prefill_tc = form_data.get('time_complexity', '') %}
+            <div class="cx-pills" id="tc-pills">
+              {% for cx in cx_opts %}
+                <div class="cx-pill{{ ' selected' if prefill_tc == cx }}"
+                     onclick="selectCx('tc', '{{ cx }}')">{{ cx }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {# Space complexity #}
+          <div>
+            <span class="field-label-mono">Space complexity</span>
+            {% set prefill_sc = form_data.get('space_complexity', '') %}
+            <div class="cx-pills" id="sc-pills">
+              {% for cx in cx_opts %}
+                <div class="cx-pill{{ ' selected' if prefill_sc == cx }}"
+                     onclick="selectCx('sc', '{{ cx }}')">{{ cx }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+        </div>
+
+        {# Right column — sticky code panel #}
+        <div class="code-panel">
+          <div class="code-header">
+            <span class="traffic-dot" style="background:#ff6157;"></span>
+            <span class="traffic-dot" style="background:#ffbe2e;"></span>
+            <span class="traffic-dot" style="background:#2aca44;"></span>
+            <span class="code-filename">solution.py</span>
+            <span class="code-lang-badge">Python</span>
+          </div>
+          <textarea class="code-area" name="code" id="code-area"
+                    placeholder="def solution(nums):&#10;    # your approach here&#10;    pass"
+                    oninput="updatePreview()">{{ form_data.get('code', '') }}</textarea>
+        </div>
+
+      </div>
+    </div>
+
+    {# ── Live preview ─────────────────────────────────────────────────────────── #}
+    <div style="margin-top:24px;">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:0;">
+        <span style="width:7px;height:7px;border-radius:9999px;background:var(--muted);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);">Live preview &middot; how it lands in Solutions</span>
+      </div>
+      <div class="pv-card">
+        <div class="pv-row">
+          <span class="pv-sign">&minus;</span>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="pv-kicker" id="pv-kicker">Approach</span>
+              <span class="pv-title" id="pv-title" style="color:var(--muted);font-style:italic;">Untitled solution</span>
+            </div>
+            <div class="pv-summary" id="pv-summary" style="color:var(--muted);font-style:italic;">One-line subtitle will appear here.</div>
+          </div>
+          <div class="pv-badges" id="pv-badges"></div>
+        </div>
+        <div class="pv-body">
+          <div class="pv-note" id="pv-note" style="color:var(--muted);font-style:italic;">The deeper explanation will appear here.</div>
+          <div class="pv-code-frame" id="pv-code-frame" style="display:none;">
+            <div class="pv-code-header">
+              <span class="traffic-dot" style="background:#ff6157;"></span>
+              <span class="traffic-dot" style="background:#ffbe2e;"></span>
+              <span class="traffic-dot" style="background:#2aca44;"></span>
+              <span class="code-filename">solution.py</span>
+              <span class="code-lang-badge">Python</span>
+            </div>
+            <pre class="pv-pre" id="pv-code"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ── Action bar ───────────────────────────────────────────────────────────── #}
+    <div class="action-bar">
+      <span class="action-summary" id="action-summary">— · time — · space —</span>
+      <div class="action-btns">
+        <a href="{{ url_for('tracker.view_problem', problem_id=problem.id) }}" class="btn-cancel">Cancel</a>
+        <button type="submit" class="btn-save">Save solution &rarr;</button>
+      </div>
+    </div>
+
+  </form>
+
+</div>
+
+<script>
+  const GOOD_CX = new Set(['O(1)', 'O(log n)', 'O(n)', 'O(n log n)']);
+  let state = {
+    kind: {{ (form_data.get('kind', '') or '') | tojson }},
+    timeCx: {{ (form_data.get('time_complexity', '') or '') | tojson }},
+    spaceCx: {{ (form_data.get('space_complexity', '') or '') | tojson }},
+  };
+
+  function selectKind(k) {
+    state.kind = k;
+    document.getElementById('kind-input').value = k;
+    document.querySelectorAll('.kind-pill').forEach(el => {
+      el.classList.toggle('selected', el.textContent.trim() === k);
+    });
+    updatePreview();
+  }
+
+  function selectCx(which, val) {
+    if (which === 'tc') {
+      state.timeCx = val;
+      document.getElementById('tc-input').value = val;
+      document.querySelectorAll('#tc-pills .cx-pill').forEach(el => {
+        el.classList.toggle('selected', el.textContent.trim() === val);
+      });
+    } else {
+      state.spaceCx = val;
+      document.getElementById('sc-input').value = val;
+      document.querySelectorAll('#sc-pills .cx-pill').forEach(el => {
+        el.classList.toggle('selected', el.textContent.trim() === val);
+      });
+    }
+    updatePreview();
+  }
+
+  function badgeHtml(label, val) {
+    if (!val) return '';
+    const cls = GOOD_CX.has(val) ? 'pv-badge-good' : 'pv-badge-neutral';
+    return `<span class="${cls}">${label} ${val}</span>`;
+  }
+
+  function updatePreview() {
+    const name = document.getElementById('approach_name').value.trim();
+    const subtitle = document.getElementById('subtitle').value.trim();
+    const note = document.getElementById('note').value.trim();
+    const code = document.getElementById('code-area').value.trim();
+
+    // Kicker
+    const pvKicker = document.getElementById('pv-kicker');
+    pvKicker.textContent = state.kind || 'Approach';
+    pvKicker.style.color = state.kind ? 'var(--coral)' : 'var(--muted)';
+
+    // Title
+    const pvTitle = document.getElementById('pv-title');
+    if (name) {
+      pvTitle.textContent = name;
+      pvTitle.style.color = 'var(--ink)';
+      pvTitle.style.fontStyle = 'normal';
+    } else {
+      pvTitle.textContent = 'Untitled solution';
+      pvTitle.style.color = 'var(--muted)';
+      pvTitle.style.fontStyle = 'italic';
+    }
+
+    // Summary
+    const pvSummary = document.getElementById('pv-summary');
+    if (subtitle) {
+      pvSummary.textContent = subtitle;
+      pvSummary.style.color = 'var(--body)';
+      pvSummary.style.fontStyle = 'normal';
+    } else {
+      pvSummary.textContent = 'One-line subtitle will appear here.';
+      pvSummary.style.color = 'var(--muted)';
+      pvSummary.style.fontStyle = 'italic';
+    }
+
+    // Complexity badges
+    document.getElementById('pv-badges').innerHTML =
+      badgeHtml('Time', state.timeCx) + badgeHtml('Space', state.spaceCx);
+
+    // Note
+    const pvNote = document.getElementById('pv-note');
+    if (note) {
+      pvNote.textContent = note;
+      pvNote.style.color = 'var(--ink-2)';
+      pvNote.style.fontStyle = 'normal';
+    } else {
+      pvNote.textContent = 'The deeper explanation will appear here.';
+      pvNote.style.color = 'var(--muted)';
+      pvNote.style.fontStyle = 'italic';
+    }
+
+    // Code block
+    const pvCodeFrame = document.getElementById('pv-code-frame');
+    const pvCode = document.getElementById('pv-code');
+    if (code) {
+      pvCode.textContent = code;
+      pvCodeFrame.style.display = '';
+    } else {
+      pvCodeFrame.style.display = 'none';
+    }
+
+    // Summary line
+    const tLabel = state.timeCx || '—';
+    const sLabel = state.spaceCx || '—';
+    const kLabel = state.kind || '—';
+    const codeLabel = code ? 'code added' : 'no code yet';
+    document.getElementById('action-summary').textContent =
+      `${kLabel} · time ${tLabel} · space ${sLabel} · ${codeLabel}`;
+  }
+
+  // Initial render
+  updatePreview();
+</script>
+{% endblock %}

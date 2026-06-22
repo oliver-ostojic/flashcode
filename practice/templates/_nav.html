@@ -1,0 +1,44 @@
+<header style="position:sticky;top:0;z-index:50;background:var(--nav-bg);backdrop-filter:blur(8px);border-bottom:1px solid var(--hairline);">
+  <div style="max-width:1240px;margin:0 auto;height:64px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:9px;">
+      <span style="width:11px;height:11px;border-radius:9999px;background:var(--coral);display:inline-block;flex:none;"></span>
+      <a href="{{ url_for('import_.index') }}" style="font-family:'JetBrains Mono',monospace;font-size:15px;letter-spacing:-0.2px;color:var(--ink);text-decoration:none;">flashcode</a>
+    </div>
+    <nav style="display:flex;align-items:center;gap:30px;font-family:Inter,sans-serif;font-size:14px;">
+      {% set nav_links = [
+        ('Flashcards', url_for('import_.index'),   'import_.index',    false),
+        ('Problems',   url_for('tracker.index'),   'tracker.index',    true),
+        ('Patterns',   url_for('patterns.index'),  'patterns.index',   false),
+        ('Progress',   url_for('tracker.progress'),'tracker.progress', false),
+        ('Settings',   url_for('import_.settings'),'import_.settings', false),
+      ] %}
+      {% for label, href, ep, prefix_match in nav_links %}
+      {% set active = request.endpoint == ep or (prefix_match and request.endpoint and request.endpoint.startswith('tracker.')) %}
+      <a href="{{ href }}" style="color:{{ 'var(--ink)' if active else 'var(--slate)' }};text-decoration:none;position:relative;">
+        {{ label }}
+        {% if active %}<span style="position:absolute;left:0;right:0;bottom:-22px;height:2px;background:var(--ink);"></span>{% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <button id="theme-btn" onclick="toggleTheme()" title="Toggle theme"
+              style="width:32px;height:32px;border-radius:9999px;border:1px solid var(--hairline);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;padding:0;">◐</button>
+      <span style="width:30px;height:30px;border-radius:9999px;background:var(--inset-bg);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-size:13px;color:var(--ink);">OO</span>
+    </div>
+  </div>
+</header>
+<script>
+  (function () {
+    if (window._navThemeInit) return;
+    window._navThemeInit = true;
+    function getTheme() { return localStorage.getItem('tracker_theme') || 'dark'; }
+    function applyTheme(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      var btn = document.getElementById('theme-btn');
+      if (btn) btn.textContent = t === 'dark' ? '◑' : '◐';
+      localStorage.setItem('tracker_theme', t);
+    }
+    window.toggleTheme = function () { applyTheme(getTheme() === 'dark' ? 'light' : 'dark'); };
+    applyTheme(getTheme());
+  })();
+</script>

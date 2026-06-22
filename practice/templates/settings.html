@@ -1,259 +1,302 @@
 {% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
 
 {% block title %}Settings — flashcode{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-6{% endblock %}
 
 {% block content %}
+<div class="grid gap-5 items-start" style="grid-template-columns: 11rem minmax(0, 1fr) 11rem;">
 
-<div class="flex items-center justify-between mb-8">
-  <h1 class="text-2xl font-semibold text-zinc-100">Settings</h1>
-</div>
+  {% include "tracker/_sidebar.html" %}
 
-<h2 class="text-lg font-semibold text-zinc-300 mb-4">Flashcard Practice</h2>
+  {# ── Main content card ─────────────────────────────────────────────────────── #}
+  <div class="min-w-0 border border-zinc-800 rounded-2xl">
+    <div class="px-6 pb-6 pt-6 space-y-8">
 
-<div class="space-y-4">
+      {% call page_header([('Settings', none)]) %}
+        <h1 class="text-2xl font-semibold text-zinc-100">Settings</h1>
+      {% endcall %}
 
-  <!-- Practice mode -->
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-    <h2 class="text-med font-medium text-zinc-300 mb-1">Practice mode</h2>
-    <p class="text-sm text-zinc-600 mb-4">Choose how answers are presented during a session.</p>
+      {# ── Flashcard Practice ──────────────────────────────────────────────────── #}
+      <section class="space-y-4">
+        <h2 class="text-xs font-light uppercase tracking-widest text-zinc-500">Flashcard Practice</h2>
 
-    <div class="flex items-center justify-between mb-4">
-      <!-- Segmented toggle -->
-      <div class="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5 text-xs font-medium select-none">
-        <button type="button" id="mode-normal-btn"
-                onclick="setMode('normal')"
-                class="px-3 py-1.5 rounded-md transition-colors">
-          Normal
-        </button>
-        <button type="button" id="mode-fill-btn"
-                onclick="setMode('fill')"
-                class="px-3 py-1.5 rounded-md transition-colors">
-          Fill blanks
-        </button>
-      </div>
+        {# Practice mode #}
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <span class="size-2 rounded-full bg-indigo-500 shrink-0"></span>
+            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Practice mode</h3>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-zinc-600 mb-4">Choose how answers are presented during a session.</p>
 
-      <span id="fill-pct-label" class="hidden text-sm text-zinc-400">
-        Blank <span id="fill-pct-value">50</span>% of words
-      </span>
-    </div>
-
-    <div id="fill-slider-row" class="hidden">
-      <input id="fill-pct-slider" type="range"
-             min="10" max="100" step="10" value="50"
-             oninput="updateFillPct(this.value)"
-             class="w-full" />
-      <div class="relative text-xs text-zinc-600 mt-1 select-none" style="height:1rem">
-        <span class="absolute left-0">10%</span>
-        <span class="absolute" style="left:44.4%;transform:translateX(-50%)">50%</span>
-        <span class="absolute right-0">100%</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Definition hints -->
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-med font-medium text-zinc-300 mb-1">Definition hints</h2>
-        <p class="text-sm text-zinc-600">
-          Bold defined terms in question prompts and show their definition on hover.
-          <a href="{{ url_for('import_.definitions_form') }}"
-             class="text-violet-400 hover:text-violet-300 transition-colors ml-1">Manage definitions &rarr;</a>
-        </p>
-      </div>
-
-      <!-- Toggle switch -->
-      <button type="button"
-              id="defs-toggle"
-              onclick="toggleDefinitionsEnabled()"
-              class="relative shrink-0 ml-6 w-11 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-zinc-900"
-              role="switch">
-        <span id="defs-toggle-thumb"
-              class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform"></span>
-      </button>
-    </div>
-  </div>
-
-</div>
-
-{# ── Tracker ──────────────────────────────────────────────────────────────── #}
-<h2 class="text-lg font-semibold text-zinc-300 mt-10 mb-4">Tracker</h2>
-
-<div class="space-y-4">
-
-  <!-- Topic Tags -->
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-    <h2 class="text-med font-medium text-zinc-300 mb-1">Topic Tags</h2>
-    <p class="text-sm text-zinc-600 mb-4">Labels for categorising problems.</p>
-    <div class="flex flex-wrap gap-2 mb-4">
-      {% for tag in topic_tags %}
-        <div class="flex items-center gap-1 bg-zinc-800 rounded-full px-3 py-1">
-          <span class="text-xs text-zinc-300">{{ tag.name }}</span>
-          <form method="POST" action="{{ url_for('tracker.delete_topic_tag', tag_id=tag.id) }}"
-                onsubmit="return confirm('Remove topic tag \'{{ tag.name }}\'?')"
-                class="flex items-center">
-            <button type="submit" class="text-zinc-600 hover:text-red-400 transition-colors text-xs ml-1 leading-none">×</button>
-          </form>
-        </div>
-      {% else %}
-        <p class="text-sm text-zinc-500">No topic tags yet.</p>
-      {% endfor %}
-    </div>
-    <form method="POST" action="{{ url_for('tracker.add_topic_tag') }}" class="flex gap-2">
-      <input type="text" name="name" placeholder="New tag name" required
-             class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-      <button type="submit"
-              class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-        Add
-      </button>
-    </form>
-  </div>
-
-  <!-- Mistake Tags -->
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-    <h2 class="text-med font-medium text-zinc-300 mb-1">Mistake Tags</h2>
-    <p class="text-sm text-zinc-600 mb-4">Labels for tagging errors in an attempt.</p>
-    <div class="flex flex-wrap gap-2 mb-4">
-      {% for tag in mistake_tags %}
-        <div class="flex items-center gap-1 bg-amber-950 rounded-full px-3 py-1">
-          <span class="text-xs text-amber-300">{{ tag.name }}</span>
-          <form method="POST" action="{{ url_for('tracker.delete_mistake_tag', tag_id=tag.id) }}"
-                onsubmit="return confirm('Remove mistake tag \'{{ tag.name }}\'?')"
-                class="flex items-center">
-            <button type="submit" class="text-amber-700 hover:text-red-400 transition-colors text-xs ml-1 leading-none">×</button>
-          </form>
-        </div>
-      {% else %}
-        <p class="text-sm text-zinc-500">No mistake tags yet.</p>
-      {% endfor %}
-    </div>
-    <form method="POST" action="{{ url_for('tracker.add_mistake_tag') }}" class="flex gap-2">
-      <input type="text" name="name" placeholder="New tag name" required
-             class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-      <button type="submit"
-              class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-        Add
-      </button>
-    </form>
-  </div>
-
-  <!-- Solution Explanation Sections -->
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-    <h2 class="text-med font-medium text-zinc-300 mb-1">Solution Explanation</h2>
-    <p class="text-sm text-zinc-600 mb-4">Ordered sections shown when logging an attempt.</p>
-    <div class="space-y-2 mb-4">
-      {% for sec in sections %}
-        <div class="flex items-center gap-3 bg-zinc-800 rounded-lg px-4 py-3">
-          <span class="text-xs text-zinc-500 w-6">{{ sec.order }}</span>
-          <span class="text-sm text-zinc-200 flex-1">{{ sec.label }}</span>
-          <span class="text-xs text-zinc-500 font-mono">{{ sec.input_type }}</span>
-          <span class="text-xs {{ 'text-emerald-400' if sec.visible else 'text-zinc-600' }}">
-            {{ 'visible' if sec.visible else 'hidden' }}
-          </span>
-          <details class="relative">
-            <summary class="text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer transition-colors select-none">Edit</summary>
-            <div class="absolute right-0 top-6 z-10 bg-zinc-900 border border-zinc-700 rounded-xl p-4 shadow-lg w-64">
-              <form method="POST" action="{{ url_for('tracker.edit_umpire_section', section_id=sec.id) }}" class="space-y-3">
-                <div>
-                  <label class="block text-xs text-zinc-400 mb-1">Label</label>
-                  <input type="text" name="label" value="{{ sec.label }}" required
-                         class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label class="block text-xs text-zinc-400 mb-1">Type</label>
-                  <select name="input_type"
-                          class="w-full appearance-none bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    <option value="text" {{ 'selected' if sec.input_type == 'text' }}>text</option>
-                    <option value="code" {{ 'selected' if sec.input_type == 'code' }}>code</option>
-                  </select>
-                </div>
-                <div class="flex items-center gap-2">
-                  <input type="checkbox" name="visible" value="1" id="vis_{{ sec.id }}"
-                         {{ 'checked' if sec.visible }}
-                         class="w-4 h-4 rounded bg-zinc-700 border-zinc-600" />
-                  <label for="vis_{{ sec.id }}" class="text-xs text-zinc-300">Visible</label>
-                </div>
-                <button type="submit"
-                        class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-                  Save
+            <div class="flex items-center justify-between mb-4">
+              {# Segmented toggle #}
+              <div class="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5 text-xs font-medium select-none">
+                <button type="button" id="mode-normal-btn"
+                        onclick="setMode('normal')"
+                        class="px-3 py-1.5 rounded-md transition-colors">
+                  Normal
                 </button>
-              </form>
-              <form method="POST" action="{{ url_for('tracker.delete_umpire_section', section_id=sec.id) }}"
-                    class="mt-2"
-                    onsubmit="return confirm('Delete section \'{{ sec.label }}\'? All notes in this section will be removed.')">
-                <button type="submit"
-                        class="w-full bg-red-950 hover:bg-red-900 text-red-300 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-                  Delete Section
+                <button type="button" id="mode-fill-btn"
+                        onclick="setMode('fill')"
+                        class="px-3 py-1.5 rounded-md transition-colors">
+                  Fill blanks
                 </button>
-              </form>
+              </div>
+
+              <span id="fill-pct-label" class="hidden text-sm text-zinc-400">
+                Blank <span id="fill-pct-value">50</span>% of words
+              </span>
             </div>
-          </details>
+
+            <div id="fill-slider-row" class="hidden">
+              <input id="fill-pct-slider" type="range"
+                     min="10" max="100" step="10" value="50"
+                     oninput="updateFillPct(this.value)"
+                     class="w-full" />
+              <div class="relative text-xs text-zinc-600 mt-1 select-none" style="height:1rem">
+                <span class="absolute left-0">10%</span>
+                <span class="absolute" style="left:44.4%;transform:translateX(-50%)">50%</span>
+                <span class="absolute right-0">100%</span>
+              </div>
+            </div>
+          </div>
         </div>
-      {% else %}
-        <p class="text-sm text-zinc-500">No UMPIRE sections configured.</p>
-      {% endfor %}
+
+        {# Definition hints #}
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <span class="size-2 rounded-full bg-violet-500 shrink-0"></span>
+            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Definition hints</h3>
+          </div>
+          <div class="p-5">
+            <div class="flex items-center justify-between">
+              <p class="text-sm text-zinc-600">
+                Bold defined terms in question prompts and show their definition on hover.
+                <a href="{{ url_for('import_.definitions_form') }}"
+                   class="text-violet-400 hover:text-violet-300 transition-colors ml-1">Manage definitions &rarr;</a>
+              </p>
+
+              {# Toggle switch #}
+              <button type="button"
+                      id="defs-toggle"
+                      onclick="toggleDefinitionsEnabled()"
+                      class="relative shrink-0 ml-6 w-11 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-zinc-900"
+                      role="switch">
+                <span id="defs-toggle-thumb"
+                      class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {# ── Tracker ─────────────────────────────────────────────────────────────── #}
+      <section class="space-y-4">
+        <h2 class="text-xs font-light uppercase tracking-widest text-zinc-500">Tracker</h2>
+
+        {# Topic Tags #}
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <span class="size-2 rounded-full bg-zinc-600 shrink-0"></span>
+            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Topic Tags</h3>
+            <span class="text-xs tabular-nums text-zinc-600 ml-1">{{ topic_tags | length }}</span>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-zinc-600 mb-4">Labels for categorising problems.</p>
+            <div class="flex flex-wrap gap-2 mb-4">
+              {% for tag in topic_tags %}
+                <div class="flex items-center gap-1 bg-zinc-800 rounded-full px-3 py-1">
+                  <span class="text-xs text-zinc-300">{{ tag.name }}</span>
+                  <form method="POST" action="{{ url_for('tracker.delete_topic_tag', tag_id=tag.id) }}"
+                        onsubmit="return confirm('Remove topic tag \'{{ tag.name }}\'?')"
+                        class="flex items-center">
+                    <button type="submit" class="text-zinc-600 hover:text-red-400 transition-colors text-xs ml-1 leading-none">×</button>
+                  </form>
+                </div>
+              {% else %}
+                <p class="text-sm text-zinc-500">No topic tags yet.</p>
+              {% endfor %}
+            </div>
+            <form method="POST" action="{{ url_for('tracker.add_topic_tag') }}" class="flex gap-2">
+              <input type="text" name="name" placeholder="New tag name" required
+                     class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit"
+                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+                Add
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {# Mistake Tags #}
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <span class="size-2 rounded-full bg-amber-500 shrink-0"></span>
+            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Mistake Tags</h3>
+            <span class="text-xs tabular-nums text-zinc-600 ml-1">{{ mistake_tags | length }}</span>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-zinc-600 mb-4">Labels for tagging errors in an attempt.</p>
+            <div class="flex flex-wrap gap-2 mb-4">
+              {% for tag in mistake_tags %}
+                <div class="flex items-center gap-1 bg-amber-950 rounded-full px-3 py-1">
+                  <span class="text-xs text-amber-300">{{ tag.name }}</span>
+                  <form method="POST" action="{{ url_for('tracker.delete_mistake_tag', tag_id=tag.id) }}"
+                        onsubmit="return confirm('Remove mistake tag \'{{ tag.name }}\'?')"
+                        class="flex items-center">
+                    <button type="submit" class="text-amber-700 hover:text-red-400 transition-colors text-xs ml-1 leading-none">×</button>
+                  </form>
+                </div>
+              {% else %}
+                <p class="text-sm text-zinc-500">No mistake tags yet.</p>
+              {% endfor %}
+            </div>
+            <form method="POST" action="{{ url_for('tracker.add_mistake_tag') }}" class="flex gap-2">
+              <input type="text" name="name" placeholder="New tag name" required
+                     class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit"
+                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+                Add
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {# Solution Explanation Sections #}
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <span class="size-2 rounded-full bg-zinc-600 shrink-0"></span>
+            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Solution Explanation</h3>
+            <span class="text-xs tabular-nums text-zinc-600 ml-1">{{ sections | length }}</span>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-zinc-600 mb-4">Ordered sections shown when logging an attempt.</p>
+            <div class="space-y-2 mb-4">
+              {% for sec in sections %}
+                <div class="flex items-center gap-3 bg-zinc-800 rounded-lg px-4 py-3">
+                  <span class="text-xs text-zinc-500 w-6">{{ sec.order }}</span>
+                  <span class="text-sm text-zinc-200 flex-1">{{ sec.label }}</span>
+                  <span class="text-xs text-zinc-500 font-mono">{{ sec.input_type }}</span>
+                  <span class="text-xs {{ 'text-emerald-400' if sec.visible else 'text-zinc-600' }}">
+                    {{ 'visible' if sec.visible else 'hidden' }}
+                  </span>
+                  <details class="relative">
+                    <summary class="text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer transition-colors select-none">Edit</summary>
+                    <div class="absolute right-0 top-6 z-10 bg-zinc-900 border border-zinc-700 rounded-xl p-4 shadow-lg w-64">
+                      <form method="POST" action="{{ url_for('tracker.edit_umpire_section', section_id=sec.id) }}" class="space-y-3">
+                        <div>
+                          <label class="block text-xs text-zinc-400 mb-1">Label</label>
+                          <input type="text" name="label" value="{{ sec.label }}" required
+                                 class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                        </div>
+                        <div>
+                          <label class="block text-xs text-zinc-400 mb-1">Type</label>
+                          <select name="input_type"
+                                  class="w-full appearance-none bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="text" {{ 'selected' if sec.input_type == 'text' }}>text</option>
+                            <option value="code" {{ 'selected' if sec.input_type == 'code' }}>code</option>
+                          </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <input type="checkbox" name="visible" value="1" id="vis_{{ sec.id }}"
+                                 {{ 'checked' if sec.visible }}
+                                 class="w-4 h-4 rounded bg-zinc-700 border-zinc-600" />
+                          <label for="vis_{{ sec.id }}" class="text-xs text-zinc-300">Visible</label>
+                        </div>
+                        <button type="submit"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+                          Save
+                        </button>
+                      </form>
+                      <form method="POST" action="{{ url_for('tracker.delete_umpire_section', section_id=sec.id) }}"
+                            class="mt-2"
+                            onsubmit="return confirm('Delete section \'{{ sec.label }}\'? All notes in this section will be removed.')">
+                        <button type="submit"
+                                class="w-full bg-red-950 hover:bg-red-900 text-red-300 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
+                          Delete Section
+                        </button>
+                      </form>
+                    </div>
+                  </details>
+                </div>
+              {% else %}
+                <p class="text-sm text-zinc-500">No UMPIRE sections configured.</p>
+              {% endfor %}
+            </div>
+            <form method="POST" action="{{ url_for('tracker.add_umpire_section') }}" class="flex gap-2">
+              <input type="text" name="label" placeholder="Section label" required
+                     class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <select name="input_type"
+                      class="appearance-none bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="text">text</option>
+                <option value="code">code</option>
+              </select>
+              <button type="submit"
+                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+                Add
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {# Scheduling #}
+        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
+          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+            <span class="size-2 rounded-full bg-indigo-500 shrink-0"></span>
+            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Scheduling</h3>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-zinc-600 mb-4">SM-2 parameters and grade-inference thresholds.</p>
+            <form method="POST" action="{{ url_for('tracker.update_baselines') }}" class="space-y-6">
+
+              <div>
+                <p class="text-xs font-medium text-zinc-400 mb-3">Time baselines — used to infer grade from time taken</p>
+                <div class="grid grid-cols-3 gap-4">
+                  {% for label, field, val in [('Easy', 'baseline_easy', tracker_config.baseline_easy),
+                                                ('Medium', 'baseline_medium', tracker_config.baseline_medium),
+                                                ('Hard', 'baseline_hard', tracker_config.baseline_hard)] %}
+                    <div>
+                      <label class="block text-xs mb-1
+                        {{ 'text-emerald-400' if label == 'Easy' else 'text-amber-400' if label == 'Medium' else 'text-red-400' }}">
+                        {{ label }} (min)
+                      </label>
+                      <input type="number" name="{{ field }}" value="{{ val }}" min="0" required
+                             class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="border-t border-zinc-800 pt-5">
+                <p class="text-xs font-medium text-zinc-400 mb-3">SM-2 schedule</p>
+                <div class="max-w-xs">
+                  <label class="block text-xs text-zinc-400 mb-1">Mastery threshold (days)</label>
+                  <input type="number" name="mastery_threshold_days"
+                         value="{{ tracker_config.mastery_threshold_days }}" min="1" required
+                         class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <p class="text-xs text-zinc-600 mt-1">
+                    When a problem's interval exceeds this value it is marked mastered and removed from the queue.
+                  </p>
+                </div>
+              </div>
+
+              <button type="submit"
+                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+                Save
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
     </div>
-    <form method="POST" action="{{ url_for('tracker.add_umpire_section') }}" class="flex gap-2">
-      <input type="text" name="label" placeholder="Section label" required
-             class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-      <select name="input_type"
-              class="appearance-none bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        <option value="text">text</option>
-        <option value="code">code</option>
-      </select>
-      <button type="submit"
-              class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-        Add
-      </button>
-    </form>
-  </div>
-
-  <!-- Scheduling -->
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-    <h2 class="text-med font-medium text-zinc-300 mb-1">Scheduling</h2>
-    <p class="text-sm text-zinc-600 mb-4">SM-2 parameters and grade-inference thresholds.</p>
-    <form method="POST" action="{{ url_for('tracker.update_baselines') }}" class="space-y-6">
-
-      <div>
-        <p class="text-xs font-medium text-zinc-400 mb-3">Time baselines — used to infer grade from time taken</p>
-        <div class="grid grid-cols-3 gap-4">
-          {% for label, field, val in [('Easy', 'baseline_easy', tracker_config.baseline_easy),
-                                        ('Medium', 'baseline_medium', tracker_config.baseline_medium),
-                                        ('Hard', 'baseline_hard', tracker_config.baseline_hard)] %}
-            <div>
-              <label class="block text-xs mb-1
-                {{ 'text-emerald-400' if label == 'Easy' else 'text-amber-400' if label == 'Medium' else 'text-red-400' }}">
-                {{ label }} (min)
-              </label>
-              <input type="number" name="{{ field }}" value="{{ val }}" min="0" required
-                     class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            </div>
-          {% endfor %}
-        </div>
-      </div>
-
-      <div class="border-t border-zinc-800 pt-5">
-        <p class="text-xs font-medium text-zinc-400 mb-3">SM-2 schedule</p>
-        <div class="max-w-xs">
-          <label class="block text-xs text-zinc-400 mb-1">Mastery threshold (days)</label>
-          <input type="number" name="mastery_threshold_days"
-                 value="{{ tracker_config.mastery_threshold_days }}" min="1" required
-                 class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <p class="text-xs text-zinc-600 mt-1">
-            When a problem's interval exceeds this value it is marked mastered and removed from the queue.
-          </p>
-        </div>
-      </div>
-
-      <button type="submit"
-              class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-        Save
-      </button>
-    </form>
   </div>
 
 </div>
-
 {% endblock %}
 
 {% block scripts %}

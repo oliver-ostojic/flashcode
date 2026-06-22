@@ -59,11 +59,14 @@ def log_attempt(
         date=date,
         time_taken_minutes=int(attempt_data["time_taken_minutes"]),
         grade="",  # set by scheduler below
-        hint_used=attempt_data["hint_used"],
+        syntax_hint_used=bool(attempt_data.get("syntax_hint_used", False)),
+        solution_hint_used=bool(attempt_data.get("solution_hint_used", False)),
         edge_cases_met=attempt_data["edge_cases_met"],
         runtime_ideal=bool(attempt_data.get("runtime_ideal", False)),
         space_ideal=bool(attempt_data.get("space_ideal", False)),
         mistake_notes=attempt_data.get("mistake_notes", ""),
+        runtime_complexity=attempt_data.get("runtime_complexity"),
+        space_complexity=attempt_data.get("space_complexity"),
         mistake_tags=mistake_tags,
         created_at=now,
         updated_at=now,
@@ -111,11 +114,14 @@ def update_attempt(s: Session, attempt_id: int, patch: dict) -> Result:
 
     attempt.date = new_date
     attempt.time_taken_minutes = int(patch["time_taken_minutes"])
-    attempt.hint_used = patch["hint_used"]
+    attempt.syntax_hint_used = bool(patch.get("syntax_hint_used", False))
+    attempt.solution_hint_used = bool(patch.get("solution_hint_used", False))
     attempt.edge_cases_met = patch["edge_cases_met"]
     attempt.runtime_ideal = bool(patch.get("runtime_ideal", False))
     attempt.space_ideal = bool(patch.get("space_ideal", False))
     attempt.mistake_notes = patch.get("mistake_notes", "")
+    attempt.runtime_complexity = patch.get("runtime_complexity")
+    attempt.space_complexity = patch.get("space_complexity")
     attempt.mistake_tags = mistake_tags
 
     _replace_umpire_notes(s, attempt, patch.get("umpire_notes", {}))

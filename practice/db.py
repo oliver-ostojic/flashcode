@@ -54,6 +54,15 @@ def run_migrations(db_url: str = "sqlite:///practice.db") -> None:
         "ALTER TABLE question ADD COLUMN schedule_status VARCHAR(16) NOT NULL DEFAULT 'new'",
         "ALTER TABLE question ADD COLUMN schedule_overridden BOOLEAN NOT NULL DEFAULT 0",
         "ALTER TABLE question_attempt ADD COLUMN grade VARCHAR(16) NOT NULL DEFAULT ''",
+        "ALTER TABLE tracker_config ADD COLUMN goal_easy INTEGER NOT NULL DEFAULT 60",
+        "ALTER TABLE tracker_config ADD COLUMN goal_medium INTEGER NOT NULL DEFAULT 140",
+        "ALTER TABLE tracker_config ADD COLUMN goal_hard INTEGER NOT NULL DEFAULT 50",
+        "ALTER TABLE tracker_topic_tag ADD COLUMN color_category VARCHAR(16) NOT NULL DEFAULT 'coral'",
+        "ALTER TABLE tracker_attempt ADD COLUMN syntax_hint_used BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE tracker_attempt ADD COLUMN solution_hint_used BOOLEAN NOT NULL DEFAULT 0",
+        "ALTER TABLE tracker_attempt ADD COLUMN runtime_complexity VARCHAR(32)",
+        "ALTER TABLE tracker_attempt ADD COLUMN space_complexity VARCHAR(32)",
+        "ALTER TABLE tracker_solution ADD COLUMN kind VARCHAR(32)",
     ]
     with engine.connect() as conn:
         for sql in new_columns:
@@ -62,6 +71,16 @@ def run_migrations(db_url: str = "sqlite:///practice.db") -> None:
                 conn.commit()
             except Exception:
                 pass  # column already exists
+        # Migrate existing hint_used string values to the new boolean columns
+        conn.execute(text(
+            "UPDATE tracker_attempt SET syntax_hint_used = 1 "
+            "WHERE hint_used = 'syntax' AND syntax_hint_used = 0"
+        ))
+        conn.execute(text(
+            "UPDATE tracker_attempt SET solution_hint_used = 1 "
+            "WHERE hint_used = 'solution' AND solution_hint_used = 0"
+        ))
+        conn.commit()
 
 
 def get_session(db_url: str = "sqlite:///practice.db") -> Session:

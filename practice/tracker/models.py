@@ -23,6 +23,7 @@ class TopicTag(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    color_category: Mapped[str] = mapped_column(String(16), nullable=False, default="coral")
 
     problems: Mapped[list["Problem"]] = relationship(
         "Problem", secondary="tracker_problem_topic_tag", back_populates="topic_tags"
@@ -66,6 +67,9 @@ class TrackerConfig(Base):
     baseline_medium: Mapped[int] = mapped_column(Integer, nullable=False, default=25)
     baseline_hard: Mapped[int] = mapped_column(Integer, nullable=False, default=45)
     mastery_threshold_days: Mapped[int] = mapped_column(Integer, nullable=False, default=180)
+    goal_easy: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    goal_medium: Mapped[int] = mapped_column(Integer, nullable=False, default=140)
+    goal_hard: Mapped[int] = mapped_column(Integer, nullable=False, default=50)
 
 
 class Problem(Base):
@@ -127,10 +131,14 @@ class Attempt(Base):
     time_taken_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     grade: Mapped[str] = mapped_column(String(16), nullable=False, default="")
     hint_used: Mapped[str] = mapped_column(String(16), nullable=False, default="none")
+    syntax_hint_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    solution_hint_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     edge_cases_met: Mapped[str] = mapped_column(String(8), nullable=False, default="all")
     runtime_ideal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     space_ideal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     mistake_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    runtime_complexity: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    space_complexity: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(
@@ -263,6 +271,7 @@ class Solution(Base):
     subpattern_id: Mapped[Optional[int]] = mapped_column(
         Integer, ForeignKey("tracker_subpattern.id"), nullable=True
     )
+    kind: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     approach_name: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     time_complexity: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     space_complexity: Mapped[str] = mapped_column(String(64), nullable=False, default="")

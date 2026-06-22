@@ -1,23 +1,46 @@
-{% from "tracker/_macros.html" import problem_card, empty_card %}
-<div class="flex items-center gap-2 mb-[14px]">
-  <span class="size-2 rounded-full shrink-0 {{ 'bg-red-500' if review_rows | length > 0 else 'bg-emerald-500' }}"></span>
-  <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Problems to Review</h2>
-  <span class="ml-1 text-xs text-zinc-600">{{ review_rows | length }}</span>
+{% set label = selected_label if selected_label else 'Today' %}
+
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px;">
+  <div>
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;">
+      <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--on-band);">Due for review</span>
+    </div>
+    <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:60px;font-weight:400;line-height:.9;letter-spacing:-1.4px;color:var(--on-band);">{{ review_rows | length }}</span>
+  </div>
+  <span style="font-family:Inter;font-size:13px;color:var(--on-band-dim);text-align:right;max-width:130px;padding-top:30px;">{{ label }}</span>
 </div>
-<ul class="-mx-5 flex gap-4 overflow-x-auto px-5 pt-1 pb-2 snap-x snap-mandatory scroll-fade-right">
-  {% for row in review_rows %}
-    {{ problem_card(
-      problem_id      = row.id,
-      title           = row.title,
-      number          = row.number,
-      difficulty      = row.official_difficulty,
-      attempt_count   = row.attempt_count,
-      days_since_last = row.days_since_last,
-      action_url      = url_for('tracker.add_attempt', problem_id=row.id),
-      action_label    = 'Review'
-    ) }}
+
+<div style="display:flex;flex-direction:column;margin:18px 0 20px;border-top:1px solid var(--band-line);">
+  {% for row in review_rows[:3] %}
+  <a href="{{ url_for('tracker.view_problem', problem_id=row.id) }}" class="queue-row">
+    <span style="width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;flex:none;
+      {% if row.official_difficulty == 'Easy' %}color:#a8e6cf;{% elif row.official_difficulty == 'Medium' %}color:#ffd479;{% else %}color:#ff9b8a;{% endif %}">
+      {{ row.official_difficulty[0] if row.official_difficulty else '?' }}
+    </span>
+    <span style="font-family:Inter;font-size:15px;color:var(--on-band);flex:1;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+      {% if row.number %}#{{ row.number }} — {% endif %}{{ row.title }}
+    </span>
+    {% if row.days_since_last is not none %}
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--on-band-dim);flex:none;">{{ row.days_since_last }}d ago</span>
+    {% endif %}
+  </a>
   {% endfor %}
-  {% for _ in range(3) %}
-    {{ empty_card() }}
-  {% endfor %}
-</ul>
+
+  {% if review_rows | length > 3 %}
+  <div style="padding:11px 0;border-bottom:1px solid var(--band-line);font-family:Inter;font-size:13px;color:var(--on-band-dim);">+ {{ (review_rows | length) - 3 }} more queued</div>
+  {% elif review_rows | length == 0 %}
+  <div style="padding:18px 0 0;font-family:Inter;font-size:14px;color:var(--on-band-dim);">All caught up ✓</div>
+  {% endif %}
+</div>
+
+{% if review_rows %}
+<a href="{{ url_for('tracker.add_attempt', problem_id=review_rows[0].id) }}"
+   style="margin-top:auto;align-self:flex-start;font-family:Inter;font-size:14px;font-weight:500;color:#17171c;background:var(--coral);border-radius:9999px;padding:11px 22px;text-decoration:none;display:inline-block;">
+  Start review →
+</a>
+{% else %}
+<span style="margin-top:auto;align-self:flex-start;font-family:Inter;font-size:14px;font-weight:500;color:#17171c;background:var(--coral);border-radius:9999px;padding:11px 22px;display:inline-block;opacity:.4;cursor:default;">
+  Start review →
+</span>
+{% endif %}

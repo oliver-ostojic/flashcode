@@ -1,94 +1,194 @@
 {% extends "base.html" %}
+{% from "tracker/_macros.html" import page_header %}
+{% block title %}New Cards — flashcode{% endblock %}
 
-{% block title %}Import — flashcode{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-6{% endblock %}
 
 {% block content %}
-<div class="flex items-start justify-between mb-8">
-  <div>
-    <h1 class="text-2xl font-semibold text-zinc-100">Import cards</h1>
-    <p class="text-sm text-zinc-500 mt-1">Paste tab-separated Q&amp;A pairs, one per blank line.</p>
-  </div>
-  <a href="{{ url_for('import_.import_chooser') }}"
-     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors shrink-0 mt-1">&larr; Back</a>
-</div>
+<div class="flex gap-5 items-start">
 
-<form method="POST" action="{{ url_for('import_.topics_preview') }}" class="space-y-6">
+  {% include "tracker/_sidebar.html" %}
 
-  <!-- Topic -->
-  <div>
-    <label for="topic_name" class="block text-sm font-medium text-zinc-300 mb-1.5">Topic</label>
-    <input
-      id="topic_name"
-      name="topic_name"
-      type="text"
-      list="topic-list"
-      required
-      autocomplete="off"
-      placeholder="e.g. Python Lists"
-      class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 placeholder-zinc-600
-             focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm"
-    />
-    <datalist id="topic-list">
-      {% for name in topic_names %}
-        <option value="{{ name }}">
-      {% endfor %}
-    </datalist>
-    <p class="text-xs text-zinc-600 mt-1">
-      Existing topic → cards will be appended. New name → topic will be created.
-    </p>
-  </div>
+  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
+    <div class="px-6 pb-6 pt-6">
 
-  <!-- Separators -->
-  <div class="grid grid-cols-2 gap-4">
-    <div>
-      <label for="card_sep" class="block text-sm font-medium text-zinc-300 mb-1.5">Card separator</label>
-      <input
-        id="card_sep"
-        name="card_sep"
-        type="text"
-        value="\n\n"
-        class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
-               focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-      />
-      <p class="text-xs text-zinc-600 mt-1">Use <code class="text-zinc-500">\n</code> for newline, e.g. <code class="text-zinc-500">---</code> or <code class="text-zinc-500">\n\n</code></p>
+    {% call page_header([
+      ('Decks', url_for('import_.index')),
+      ('New Cards', none)
+    ]) %}
+      <h1 class="text-2xl font-semibold text-zinc-100">New Cards</h1>
+    {% endcall %}
+
+    <form method="POST" action="{{ url_for('import_.topics_preview') }}">
+
+      {# ── Deck ──────────────────────────────────────────────────────────────── #}
+      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Deck</h2>
+        </div>
+
+        {# Row 1 — Topic #}
+        <div class="px-5 py-4">
+          <p class="text-xs text-zinc-500 mb-1.5">Topic</p>
+          <input type="text" name="topic_name" id="topic_name" required autocomplete="off"
+                 placeholder="e.g. Python Lists"
+                 class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+        </div>
+
+        {# Row 2 — Topic Tags (default for every card; manage the list in Settings) #}
+        <div class="bg-zinc-800/40 px-5 py-4 border-t border-zinc-800">
+          <p class="text-xs text-zinc-500 mb-2">Tags <span class="text-zinc-600">(optional — default for every card)</span></p>
+          {% if topic_tags %}
+            <div class="flex flex-wrap gap-2">
+              {% for tag in topic_tags %}
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="tags" value="{{ tag.name }}" class="sr-only peer" />
+                  <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
+                               peer-checked:bg-indigo-600 peer-checked:border-indigo-500 peer-checked:text-white
+                               text-zinc-400 hover:border-zinc-500 transition-colors">
+                    {{ tag.name }}
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-xs text-zinc-600">
+              No tags yet — add them in
+              <a href="{{ url_for('import_.settings') }}" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">Settings</a>.
+            </p>
+          {% endif %}
+        </div>
+
+        {# Row 3 — Separators #}
+        <div class="px-5 py-4 grid grid-cols-2 gap-4 border-t border-zinc-800">
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Card separator</p>
+            <input type="text" name="card_sep" value="\n\n"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+          <div>
+            <p class="text-xs text-zinc-500 mb-1.5">Q/A separator</p>
+            <input type="text" name="qa_sep" value="\t"
+                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+          </div>
+        </div>
+
+        {# Row 4 — Cloze options #}
+        <div class="bg-zinc-800/40 px-5 py-4 flex items-center gap-6 border-t border-zinc-800">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="cloze-toggle" name="cloze" value="1" class="fc-check" />
+            <span class="text-sm text-zinc-300">Cloze cards</span>
+          </label>
+
+          <div id="cloze-options" class="hidden items-center gap-3">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="cloze-pct-toggle" class="fc-check" />
+              <span class="text-sm text-zinc-400">Default blank %</span>
+            </label>
+            <div id="cloze-pct-row" class="hidden items-center gap-2">
+              <input type="number" id="cloze_pct" name="cloze_pct" value="0" min="0" max="100"
+                     class="w-16 bg-zinc-800 rounded-lg px-2 py-1 text-zinc-100 text-sm text-center focus:outline-none focus:ring-1 focus:ring-zinc-600" />
+              <span class="text-xs text-zinc-600">pre-selected bubbles; change per card next</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {# ── Cards ─────────────────────────────────────────────────────────────── #}
+      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
+
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
+          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Cards</h2>
+        </div>
+
+        <div class="px-5 py-4">
+          <textarea name="paste" id="paste" rows="18" required
+                    placeholder="What does list.append do?&#9;Adds an element to the end of the list.&#10;&#10;What does list.pop do?&#9;Removes and returns the last element."
+                    class="w-full bg-transparent text-zinc-100 font-mono text-sm focus:outline-none resize-y placeholder:text-zinc-700"></textarea>
+        </div>
+
+      </div>
+
+      {# ── Actions ───────────────────────────────────────────────────────────── #}
+      <div class="flex justify-between">
+        <a href="{{ url_for('import_.index') }}"
+           class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Cancel
+        </a>
+        <button type="submit"
+                class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+          Preview cards &rarr;
+        </button>
+      </div>
+
+    </form>
+
     </div>
-    <div>
-      <label for="qa_sep" class="block text-sm font-medium text-zinc-300 mb-1.5">Q/A separator</label>
-      <input
-        id="qa_sep"
-        name="qa_sep"
-        type="text"
-        value="\t"
-        class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
-               focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-      />
-      <p class="text-xs text-zinc-600 mt-1">Use <code class="text-zinc-500">\t</code> for tab, e.g. <code class="text-zinc-500"> :: </code></p>
-    </div>
-  </div>
+  </div>{# end main card #}
 
-  <!-- Paste area -->
-  <div>
-    <label for="paste" class="block text-sm font-medium text-zinc-300 mb-1.5">Cards</label>
-    <textarea
-      id="paste"
-      name="paste"
-      rows="20"
-      required
-      placeholder="What does list.append do?&#9;Adds an element to the end of the list.
+  <div class="w-44 shrink-0"></div>
 
-What does list.pop do?&#9;Removes and returns the last element."
-      class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm
-             placeholder-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-             resize-y"
-    ></textarea>
-  </div>
+</div>{# end flex layout #}
 
-  <div class="flex justify-end">
-    <button type="submit"
-            class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
-      Preview cards &rarr;
-    </button>
-  </div>
+{% endblock %}
 
-</form>
+{% block styles %}
+<style>
+  .fc-check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 0.25rem;
+    background-color: #a1a1aa;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .fc-check:checked::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 5px;
+    height: 9px;
+    border: 2px solid #27272a;
+    border-top: none;
+    border-left: none;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var toggle = document.getElementById('cloze-toggle');
+  var options = document.getElementById('cloze-options');
+  var pctToggle = document.getElementById('cloze-pct-toggle');
+  var pctRow = document.getElementById('cloze-pct-row');
+  var pctInput = document.getElementById('cloze_pct');
+
+  function syncCloze() {
+    var on = toggle.checked;
+    options.classList.toggle('hidden', !on);
+    options.classList.toggle('flex', on);
+  }
+  function syncPct() {
+    var on = pctToggle.checked;
+    pctRow.classList.toggle('hidden', !on);
+    pctRow.classList.toggle('flex', on);
+    pctInput.value = on ? '50' : '0';
+  }
+  toggle.addEventListener('change', syncCloze);
+  pctToggle.addEventListener('change', syncPct);
+  syncCloze();
+  syncPct();
+})();
+</script>
 {% endblock %}

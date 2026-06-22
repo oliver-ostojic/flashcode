@@ -13,26 +13,7 @@
 <body>
 <div class="patterns-page">
 
-  <!-- nav -->
-  <header class="p-nav">
-    <div class="p-nav-inner">
-      <a href="{{ url_for('import_.index') }}" class="p-wordmark">
-        <span class="p-wordmark-dot"></span>
-        <span class="p-wordmark-text">flashcode</span>
-      </a>
-      <nav>
-        <ul class="p-nav-links">
-          <li><a href="{{ url_for('tracker.index') }}" class="p-nav-link">Problems</a></li>
-          <li><a href="{{ url_for('patterns.index') }}" class="p-nav-link active">Patterns</a></li>
-          <li><a href="{{ url_for('tracker.progress') }}" class="p-nav-link">Progress</a></li>
-        </ul>
-      </nav>
-      <div class="p-nav-right">
-        <button id="p-theme-btn" class="p-theme-btn" title="Toggle theme">◐</button>
-        <div class="p-avatar">FC</div>
-      </div>
-    </div>
-  </header>
+  {% include '_nav.html' %}
 
   <main style="max-width:1240px;margin:0 auto;padding:0 32px;">
 

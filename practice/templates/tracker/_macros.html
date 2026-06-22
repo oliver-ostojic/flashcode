@@ -110,6 +110,248 @@
 
 
 {#
+  ── Flashcard review card ─────────────────────────────────────────────────────
+  Same proportions as problem_card. Shows prompt preview, attempt count, and
+  days since last. The Review button starts the full session (all due cards).
+
+  Args:
+    card_id         int
+    prompt_preview  str
+    topic_name      str
+    schedule_status "review" | "learning"
+    attempt_count   int
+    days_since_last int | None
+    start_url       str
+#}
+{% macro fc_review_card(card_id, prompt_preview, topic_name, schedule_status, attempt_count, days_since_last, start_url) %}
+<li class="relative w-[432px] shrink-0 overflow-hidden rounded-xl bg-zinc-800 outline outline-1 outline-zinc-700 flex flex-col
+           hover:outline-zinc-500 transition-[outline-color]">
+
+  <div class="flex items-center gap-x-3 border-b border-zinc-700 bg-zinc-700/40 px-5 py-[30px]">
+    <span class="shrink-0 rounded-md px-2 py-1 text-xs font-bold tracking-wide ring-1 ring-inset
+      {{ 'bg-amber-950 text-amber-300 ring-amber-800' if schedule_status == 'review' else 'bg-blue-950 text-blue-300 ring-blue-800' }}">
+      {{ 'R' if schedule_status == 'review' else 'L' }}
+    </span>
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-sm font-medium text-zinc-100 leading-snug">{{ prompt_preview }}</p>
+      <p class="text-xs text-zinc-500 mt-0.5">{{ topic_name }}</p>
+    </div>
+  </div>
+
+  <dl class="flex-1 divide-y divide-zinc-700 px-5 py-1 text-sm">
+    <div class="flex items-center justify-between py-2.5">
+      <dt class="font-light text-xs uppercase tracking-widest text-zinc-400">Attempt No.</dt>
+      <dd class="font-oswald font-medium text-xs uppercase tracking-widest text-zinc-200">{{ attempt_count }}</dd>
+    </div>
+    <div class="flex items-center justify-between py-2.5">
+      <dt class="font-light text-xs uppercase tracking-widest text-zinc-400">Days since last</dt>
+      <dd class="flex items-center gap-3">
+        <span class="font-oswald font-medium text-xs uppercase tracking-widest {{ 'text-zinc-600' if days_since_last is none else 'text-zinc-200' }}">
+          {{ days_since_last if days_since_last is not none else '—' }}
+        </span>
+        <form method="POST" action="{{ start_url }}" style="display:contents">
+          <button type="submit"
+                  class="relative rounded-md bg-indigo-950 px-2.5 py-1 text-xs font-semibold
+                         text-indigo-300 ring-1 ring-inset ring-indigo-700
+                         hover:bg-indigo-900 transition-colors">
+            Review
+          </button>
+        </form>
+      </dd>
+    </div>
+  </dl>
+
+</li>
+{% endmacro %}
+
+
+{#
+  ── Flashcard deck card (stacked deck visual) ─────────────────────────────────
+  li is 442px wide; front card is 432px (margin-right:10px) leaving 10px room on
+  the right for the peek. margin-bottom:10px on the front card creates 10px at
+  the bottom. Back layers are placed first in DOM (naturally behind), anchored
+  at (top/left offsets) so their bottom-right edges extend into the peek area.
+  All layers use solid bg-zinc-800 so nothing bleeds through.
+
+  Args:
+    topic_id        int
+    topic_name      str
+    new_count       int
+    attempt_count   int
+    days_since_last int | None
+    start_url       str
+#}
+{% macro fc_deck_card(topic_id, topic_name, new_count, attempt_count, days_since_last, start_url) %}
+<li class="relative shrink-0" style="width:428px;">
+
+  {# Back layers — same size as the front card, shifted by an exact 8px each via
+     transform so the bottom/right peeks step evenly. Dimmer with depth. #}
+  <div class="absolute rounded-xl"
+       style="top:0; left:0; width:412px; bottom:16px; z-index:1; background:#1d1d20; outline:1px solid #27272a; transform:translate(16px,16px);"></div>
+  <div class="absolute rounded-xl"
+       style="top:0; left:0; width:412px; bottom:16px; z-index:2; background:#222225; outline:1px solid #333338; transform:translate(8px,8px);"></div>
+
+  {# Front card — in-flow, defines the stack height; margin-bottom reserves the peek #}
+  <div class="relative overflow-hidden rounded-xl bg-zinc-800 outline outline-1 outline-zinc-700 flex flex-col
+              hover:outline-zinc-500 transition-[outline-color]"
+       style="width:412px; margin-bottom:16px; z-index:3;">
+
+    <div class="flex items-center gap-x-3 border-b border-zinc-700 bg-zinc-700/40 px-5 py-[30px]">
+      <span class="shrink-0 rounded-md px-2 py-1 text-xs font-bold tracking-wide ring-1 ring-inset
+                   bg-sky-950 text-sky-300 ring-sky-800">
+        {{ new_count }}
+      </span>
+      <div class="min-w-0 flex-1">
+        <p class="truncate text-sm font-medium text-zinc-100 leading-snug">{{ topic_name }}</p>
+        <p class="text-xs text-zinc-500 mt-0.5">{{ new_count }} new card{{ 's' if new_count != 1 else '' }}</p>
+      </div>
+    </div>
+
+    <dl class="flex-1 divide-y divide-zinc-700 px-5 py-1 text-sm">
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="font-light text-xs uppercase tracking-widest text-zinc-400">Cards started</dt>
+        <dd class="font-oswald font-medium text-xs uppercase tracking-widest text-zinc-200">{{ attempt_count }}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="font-light text-xs uppercase tracking-widest text-zinc-400">Days since last</dt>
+        <dd class="flex items-center gap-3">
+          <span class="font-oswald font-medium text-xs uppercase tracking-widest {{ 'text-zinc-600' if days_since_last is none else 'text-zinc-200' }}">
+            {{ days_since_last if days_since_last is not none else '—' }}
+          </span>
+          <form method="POST" action="{{ start_url }}" style="display:contents">
+            <input type="hidden" name="topic_id" value="{{ topic_id }}" />
+            <button type="submit"
+                    class="relative rounded-md bg-sky-950 px-2.5 py-1 text-xs font-semibold
+                           text-sky-300 ring-1 ring-inset ring-sky-800 hover:bg-sky-900 transition-colors">
+              Study
+            </button>
+          </form>
+        </dd>
+      </div>
+    </dl>
+
+  </div>
+</li>
+{% endmacro %}
+
+
+{#
+  ── Flashcard deck skeleton card (stacked empty-card deck) ───────────────────
+  Literally the empty_card() skeleton, stacked 3 deep with a slight stagger.
+  Every layer has a SOLID bg-zinc-900 (the queue section background) so the
+  cards underneath don't bleed their inner lines through. z-index ordering puts
+  the full skeleton card on top; the two behind it only peek at bottom-right.
+#}
+{% macro fc_skeleton_deck_card() %}
+<li class="relative shrink-0" style="width:428px; padding-bottom:16px;" aria-hidden="true">
+
+  {# Back layers — direct top/left/bottom insets for mathematically exact 8px stagger.
+     No transforms needed; each layer is 8px smaller on every inset side. #}
+  <div class="absolute rounded-xl border border-dashed bg-zinc-900"
+       style="top:16px; left:16px; width:412px; bottom:0; z-index:1; border-color:#27272a;"></div>
+  <div class="absolute rounded-xl border border-dashed bg-zinc-900"
+       style="top:8px; left:8px; width:412px; bottom:8px; z-index:2; border-color:#333338;"></div>
+
+  {# Front card — full skeleton content, defines the stack height #}
+  <div class="relative rounded-xl border border-dashed border-zinc-700 bg-zinc-900 flex flex-col"
+       style="width:412px; z-index:3;">
+    <div class="flex items-center gap-x-3 border-b border-dashed border-zinc-700 px-5 py-[30px]">
+      <span class="shrink-0 rounded-md px-2 py-1 text-xs font-bold tracking-wide bg-zinc-800 text-zinc-800 ring-1 ring-inset ring-zinc-700">N</span>
+      <div class="min-w-0 flex-1 space-y-2">
+        <div class="h-3 rounded bg-zinc-800"></div>
+        <div class="h-3 w-16 rounded bg-zinc-800"></div>
+      </div>
+    </div>
+    <dl class="flex-1 divide-y divide-dashed divide-zinc-800 px-5 py-1 text-sm">
+      <div class="flex items-center justify-between py-2.5">
+        <div class="h-2.5 w-20 rounded bg-zinc-800"></div>
+        <div class="h-2.5 w-8 rounded bg-zinc-800"></div>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <div class="h-2.5 w-24 rounded bg-zinc-800"></div>
+        <div class="flex items-center gap-3">
+          <div class="h-2.5 w-6 rounded bg-zinc-800"></div>
+          <div class="h-6 w-14 rounded-md bg-zinc-800"></div>
+        </div>
+      </div>
+    </dl>
+  </div>
+</li>
+{% endmacro %}
+
+
+{#
+  ── Flashcard weak-topic card ─────────────────────────────────────────────────
+  Same proportions as problem_card. Shows miss rate, attempt count, days since
+  last, and drill-count buttons.
+
+  Args:
+    tag_id          int
+    tag_name        str
+    correct_pct     int   — 0-100
+    attempts        int
+    days_since_last int | None
+    start_url       str
+#}
+{% macro fc_weak_card(tag_id, tag_name, correct_pct, attempts, days_since_last, card_count, start_url) %}
+<li class="relative w-[432px] shrink-0 overflow-hidden rounded-xl bg-zinc-800 outline outline-1 outline-zinc-700 flex flex-col
+           hover:outline-zinc-500 transition-[outline-color]">
+
+  <div class="flex items-center gap-x-3 border-b border-zinc-700 bg-zinc-700/40 px-5 py-[30px]">
+    {% if correct_pct >= 80 %}
+      {% set badge_cls = "bg-emerald-950 text-emerald-300 ring-emerald-800" %}
+    {% elif correct_pct >= 60 %}
+      {% set badge_cls = "bg-sky-950 text-sky-300 ring-sky-800" %}
+    {% elif correct_pct >= 40 %}
+      {% set badge_cls = "bg-yellow-950 text-yellow-300 ring-yellow-800" %}
+    {% else %}
+      {% set badge_cls = "bg-red-950 text-red-300 ring-red-800" %}
+    {% endif %}
+    <span class="shrink-0 rounded-md px-2 py-1 text-xs font-bold tracking-wide ring-1 ring-inset {{ badge_cls }}">
+      {{ correct_pct }}%
+    </span>
+    <div class="min-w-0 flex-1">
+      <p class="truncate text-sm font-medium text-zinc-100 leading-snug">{{ tag_name }}</p>
+      <p class="text-xs text-zinc-500 mt-0.5">{{ attempts }} attempt{{ 's' if attempts != 1 else '' }}</p>
+    </div>
+  </div>
+
+  <dl class="flex-1 divide-y divide-zinc-700 px-5 py-1 text-sm">
+    <div class="flex items-center justify-between py-2.5">
+      <dt class="font-light text-xs uppercase tracking-widest text-zinc-400">Days since last</dt>
+      <dd class="font-oswald font-medium text-xs uppercase tracking-widest {{ 'text-zinc-600' if days_since_last is none else 'text-zinc-200' }}">
+        {{ days_since_last if days_since_last is not none else '—' }}
+      </dd>
+    </div>
+    <div class="flex items-center justify-between py-2.5">
+      <dt class="font-light text-xs uppercase tracking-widest text-zinc-400">Drill</dt>
+      <dd class="flex items-center gap-1.5">
+        <form method="POST" action="{{ start_url }}" style="display:contents">
+          <input type="hidden" name="tag_id" value="{{ tag_id }}" />
+          {% for n in [10, 20, 30] if card_count >= n %}
+            <button type="submit" name="limit" value="{{ n }}"
+                    class="relative rounded-md bg-zinc-700 px-2 py-1 text-xs font-medium
+                           text-zinc-300 ring-1 ring-inset ring-zinc-600
+                           hover:bg-zinc-600 transition-colors">
+              {{ n }}
+            </button>
+          {% endfor %}
+          <button type="submit" name="limit" value=""
+                  class="relative rounded-md bg-amber-950 px-2.5 py-1 text-xs font-semibold
+                         text-amber-300 ring-1 ring-inset ring-amber-800
+                         hover:bg-amber-900 transition-colors">
+            All
+          </button>
+        </form>
+      </dd>
+    </div>
+  </dl>
+
+</li>
+{% endmacro %}
+
+
+{#
   ── Problem card ─────────────────────────────────────────────────────────────
   Used in the horizontal queue (Due Today / Queue page).
 

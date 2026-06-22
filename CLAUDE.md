@@ -123,7 +123,7 @@ If a route handler is more than ~20 lines, the logic belongs in a module, not th
 
 ## Out of Scope (Don't Build These Yet)
 
-Auth, multi-user, spaced repetition (SM-2/Anki), export/import beyond the bulk paste, mobile layout, hints, tags beyond topics. Listed in the plan as "defer past v1" — keep it that way unless explicitly told otherwise.
+Auth, multi-user, export/import beyond the bulk paste, mobile layout, hints, tags beyond topics. Listed in the plan as "defer past v1" — keep it that way unless explicitly told otherwise.
 
 ## When in Doubt
 

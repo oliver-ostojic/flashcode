@@ -1,237 +1,877 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import problem_card, empty_card, page_header %}
-{% block title %}Tracker — flashcode{% endblock %}
+{% block title %}Problems — flashcode{% endblock %}
 
-{% block flash_width %}w-[85%] mx-auto{% endblock %}
-{% block main_class %}py-8{% endblock %}
+{# ── Pre-compute template vars ────────────────────────────────────────────────── #}
+{% set ns = namespace(done_today=0, easy_count=0, medium_count=0, hard_count=0) %}
+{% for bar in weekly_bars %}{% if bar.is_today %}{% set ns.done_today = bar.count %}{% endif %}{% endfor %}
+{% for row in all_rows %}
+  {% if row.official_difficulty == 'Easy' %}{% set ns.easy_count = ns.easy_count + 1 %}
+  {% elif row.official_difficulty == 'Medium' %}{% set ns.medium_count = ns.medium_count + 1 %}
+  {% elif row.official_difficulty == 'Hard' %}{% set ns.hard_count = ns.hard_count + 1 %}
+  {% endif %}
+{% endfor %}
+
+{# ── Design tokens + fonts ───────────────────────────────────────────────────── #}
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  @keyframes formPop {
+    0%   { opacity:0; transform:scale(.97) translateY(-8px); }
+    100% { opacity:1; transform:scale(1) translateY(0); }
+  }
+  @keyframes todayPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(255,119,89,.5); }
+    70%  { box-shadow: 0 0 0 7px rgba(255,119,89,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,119,89,0); }
+  }
+  @keyframes growX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes growY { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+  :root {
+    --canvas: #ffffff; --nav-bg: rgba(255,255,255,.88);
+    --ink: #17171c; --ink-2: #212121; --body: #616161; --muted: #93939f; --slate: #75758a;
+    --hairline: #d9d9dd; --card: #ffffff; --surface: #f7f6f3;
+    --coral: #ff7759; --coral-soft: #ffad9b;
+    --green-text: #003c33; --band-bg: #003c33;
+    --inset-bg: #eeece7; --btn-bg: #17171c; --btn-fg: #ffffff; --node-fg: #ffffff;
+    --accent-blue: #1863dc; --bar: #003c33; --bar-track: #e4e1d8;
+    --warn: #b8860b; --err: #b30000;
+    --on-band: #ffffff; --on-band-dim: rgba(255,255,255,.62);
+    --band-line: rgba(255,255,255,.15); --band-fill: rgba(255,255,255,.05);
+    --b-blue-bg: #eef3ff;    --b-blue-fg: #1863dc;
+    --b-green-bg: #e7f7ec;   --b-green-fg: #15795b;
+    --b-violet-bg: #f5eefb;  --b-violet-fg: #8a4fa0;
+    --b-coral-bg: #ffefe9;   --b-coral-fg: #d6543a;
+    --b-amber-bg: #fbf2df;   --b-amber-fg: #946612;
+    --b-neutral-bg: #eeece7; --b-neutral-fg: #57544c;
+    --badge-ring: rgba(0,0,0,.07);
+    --of-bg: #17171c; --of-on: #ffffff; --of-on-dim: rgba(255,255,255,.5);
+    --of-line: rgba(255,255,255,.13); --of-field: rgba(255,255,255,.07);
+  }
+  [data-theme="dark"] {
+    --canvas: #0d0e11; --nav-bg: rgba(13,14,17,.85);
+    --ink: #f3f3f6; --ink-2: #e4e4ea; --body: #a9a9b4; --muted: #8a8a96; --slate: #9a9aa6;
+    --hairline: #2b2c32; --card: #15161a; --surface: #1a1b20;
+    --coral: #ff8a70; --coral-soft: #c2705e;
+    --green-text: #7fd9b8; --band-bg: #06352d;
+    --inset-bg: #1c1d22; --btn-bg: #f3f3f6; --btn-fg: #0d0e11; --node-fg: #0d0e11;
+    --accent-blue: #79a8ff; --bar: #5bbf9b; --bar-track: #23242a;
+    --warn: #e3b341; --err: #ff7b7b;
+    --on-band: #eafff6; --on-band-dim: rgba(234,255,246,.6);
+    --band-line: rgba(180,255,225,.13); --band-fill: rgba(255,255,255,.04);
+    --b-blue-bg: #16243f;    --b-blue-fg: #86b0ff;
+    --b-green-bg: #13332a;   --b-green-fg: #6fd6ad;
+    --b-violet-bg: #2c2138;  --b-violet-fg: #cba0dc;
+    --b-coral-bg: #3a241e;   --b-coral-fg: #ff9d85;
+    --b-amber-bg: #332a16;   --b-amber-fg: #e3b341;
+    --b-neutral-bg: #23242a; --b-neutral-fg: #b6b6c0;
+    --badge-ring: rgba(255,255,255,.09);
+    --of-bg: #efe7d6; --of-on: #17171c; --of-on-dim: rgba(23,23,28,.5);
+    --of-line: rgba(23,23,28,.16); --of-field: rgba(23,23,28,.05);
+  }
+
+  body {
+    background: var(--canvas) !important;
+    color: var(--ink-2) !important;
+    font-family: Inter, Arial, system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+  }
+  body * { transition: background-color .22s ease, border-color .22s ease, color .15s ease; }
+  ::selection { background: #ffad9b; color: #17171c; }
+  input { font-family: Inter; }
+  input::placeholder { color: var(--muted); }
+
+  /* Library table grid — 7 cols (no # col) */
+  .lib-row {
+    display: grid;
+    grid-template-columns: 34px 2.2fr 0.9fr 1.15fr 0.75fr 0.95fr 1.8fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .lib-row > * { min-width: 0; }
+  .lib-data-row { padding: 15px 8px; border-bottom: 1px solid var(--hairline); cursor: pointer; }
+  .lib-data-row:hover { background: var(--surface); }
+  .lib-data-row:last-child { border-bottom: none; }
+
+  /* Add-problem inline panel */
+  .ap-panel { animation:formPop .6s cubic-bezier(.3,1.42,.4,1) both; }
+  .ap-diff {
+    flex:1; text-align:center; padding:8px 0;
+    font-family:Inter,sans-serif; font-size:13px; font-weight:500;
+    color:var(--of-on-dim); cursor:pointer; user-select:none;
+    transition:background .15s, color .15s;
+  }
+  #ap-easy:checked + .ap-diff-easy   { background:#a8e6cf; color:#17171c; }
+  #ap-medium:checked + .ap-diff-med  { background:#ffd479; color:#17171c; }
+  #ap-hard:checked + .ap-diff-hard   { background:#ff9b8a; color:#17171c; }
+  .ap-tag {
+    display:block; font-family:Inter,sans-serif; font-size:12.5px;
+    padding:5px 13px; border-radius:9999px;
+    border:1px solid rgba(255,119,89,.35); background:rgba(255,119,89,.1);
+    color:var(--coral-soft); cursor:pointer; user-select:none;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  [data-theme="dark"] .ap-tag { border-color:rgba(194,112,94,.4); background:rgba(194,112,94,.12); color:var(--coral-soft); }
+  input[type="checkbox"]:checked + .ap-tag { background:var(--coral); color:#17171c; border-color:var(--coral); }
+
+  /* Clickable queue rows in hero band panels */
+  .queue-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 0; border-bottom: 1px solid var(--band-line);
+    text-decoration: none; color: inherit; cursor: pointer;
+    transition: background .15s;
+  }
+  .queue-row:hover { background: rgba(255,255,255,.06); }
+</style>
+{% endblock %}
+
+{# ── Sticky nav ──────────────────────────────────────────────────────────────── #}
+{% block header %}{% include '_nav.html' %}{% endblock %}
+
+{% block flash_width %}max-w-[1240px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
 
 {% block content %}
+<div style="max-width:1240px;margin:0 auto;padding:36px 32px 96px;">
 
-{# ── Outer page card ──────────────────────────────────────────────────────── #}
-<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+  {# ── Page header ──────────────────────────────────────────────────────────── #}
+  <div style="margin-bottom:26px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--slate);margin-bottom:12px;">Command center</div>
+    <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:46px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);margin:0;">Problems</h1>
+  </div>
 
-  {# ── Page content ─────────────────────────────────────────────────────────── #}
-  <div class="px-6 pb-6 pt-6">
+  {# ── Stat callout strip ───────────────────────────────────────────────────── #}
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--hairline);border-radius:16px;background:var(--card);overflow:hidden;margin-bottom:24px;">
 
-    {% call page_header([('Overview', none)]) %}
-      <div class="flex items-baseline justify-between">
-        <h1 class="text-2xl font-semibold text-zinc-100">Leetcode Tracker</h1>
-        <p class="text-xl text-zinc-500">
-          {{ today_label.split(',')[0] }}
-          <span class="font-semibold text-zinc-400">{{ today_label.split(', ')[1] }}</span>,
-          {{ today_label.split(', ')[2] }}
-        </p>
+    {# Cell 1 — Due for review (gauge shows done/total progress) #}
+    <div style="padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+          <span style="width:6px;height:6px;border-radius:9999px;background:var(--coral);flex:none;"></span>Due for review
+        </div>
+        <div id="count-review" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--coral);">0</div>
+        <div id="done-today-label" style="font-family:Inter;font-size:13px;color:var(--body);margin-top:8px;">{{ ns.done_today }} done today</div>
       </div>
-    {% endcall %}
+      <svg viewBox="0 0 72 44" style="width:74px;height:48px;flex:none;overflow:visible;">
+        <defs>
+          <pattern id="hatchR" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="var(--bar-track)" stroke-width="2.6"/>
+          </pattern>
+        </defs>
+        <path d="M6 40 A30 30 0 0 1 66 40" fill="none" stroke="url(#hatchR)" stroke-width="8" stroke-linecap="round"/>
+        <path id="gauge-review-arc" d="M6 40 A30 30 0 0 1 66 40" fill="none" stroke="var(--coral)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+      </svg>
+    </div>
 
-    {# ── Problems to Review + Calendar ─────────────────────────────────────── #}
-    <div class="flex gap-6 items-start mb-6">
+    {# Cell 2 — Never attempted #}
+    <div style="padding:18px 22px;border-left:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+          <span style="width:6px;height:6px;border-radius:9999px;background:var(--coral-soft);flex:none;"></span>Never attempted
+        </div>
+        <div id="count-fresh" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);">0</div>
+        <div style="font-family:Inter;font-size:13px;color:var(--body);margin-top:8px;">fresh in queue</div>
+      </div>
+      <svg viewBox="0 0 72 44" style="width:74px;height:48px;flex:none;overflow:visible;">
+        <defs>
+          <pattern id="hatchN" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="var(--bar-track)" stroke-width="2.6"/>
+          </pattern>
+        </defs>
+        <path d="M6 40 A30 30 0 0 1 66 40" fill="none" stroke="url(#hatchN)" stroke-width="8" stroke-linecap="round"/>
+        <path id="gauge-new-arc" d="M6 40 A30 30 0 0 1 66 40" fill="none" stroke="var(--green-text)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+      </svg>
+    </div>
 
-      {# ── Queue card (grows) ──────────────────────────────────────────────── #}
-      <section class="flex-1 min-w-0">
-        <div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-5">
-          <div id="review-queue-inner">
-            {% include "tracker/_review_queue_inner.html" %}
+    {# Cell 3 — Solved this week #}
+    <div style="padding:18px 22px;border-left:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+          <span style="width:6px;height:6px;border-radius:9999px;background:var(--green-text);flex:none;"></span>Solved this week
+        </div>
+        <div id="count-week" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);">0</div>
+        <div style="font-family:Inter;font-size:13px;color:var(--body);margin-top:8px;">Mon–Sun pace</div>
+      </div>
+      <svg viewBox="0 0 86 46" style="width:90px;height:48px;flex:none;overflow:visible;">
+        <defs>
+          <linearGradient id="wkStroke" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="var(--bar)" stop-opacity="0.22"/>
+            <stop offset="1" stop-color="var(--bar)" stop-opacity="1"/>
+          </linearGradient>
+        </defs>
+        <path id="week-line-path" fill="none" stroke="url(#wkStroke)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+        <circle id="week-dot" r="3" fill="var(--coral)" opacity="0"/>
+      </svg>
+    </div>
+
+    {# Cell 4 — Total problems + vertical E/M/H mini bars #}
+    {% set total = all_rows | length %}
+    {% set mx = [ns.easy_count, ns.medium_count, ns.hard_count] | max %}
+    <div style="padding:18px 22px;border-left:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+          <span style="width:6px;height:6px;border-radius:9999px;background:var(--muted);flex:none;"></span>3 Difficulties
+        </div>
+        <div id="count-total" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);">0</div>
+        <div style="font-family:Inter;font-size:13px;color:var(--body);margin-top:8px;">total problems</div>
+      </div>
+      <div style="display:flex;gap:7px;align-items:flex-end;">
+        {% for lbl, count, color in [('E', ns.easy_count, 'var(--green-text)'), ('M', ns.medium_count, 'var(--warn)'), ('H', ns.hard_count, 'var(--err)')] %}
+        <div style="display:flex;flex-direction:column;align-items:center;gap:5px;">
+          <div style="width:10px;height:44px;border-radius:5px;background:var(--bar-track);position:relative;overflow:hidden;">
+            {% if count > 0 and mx > 0 %}
+            <div style="position:absolute;left:0;right:0;bottom:0;border-radius:5px;height:{{ (count / mx * 100) | round | int }}%;transform-origin:bottom;animation:growY .85s cubic-bezier(.2,.8,.2,1) both;background:{{ color }};"></div>
+            {% endif %}
           </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:0.3px;color:{{ color }};">{{ lbl }}</span>
         </div>
-      </section>
+        {% endfor %}
+      </div>
+    </div>
 
-      {# ── Calendar card (fixed width) ─────────────────────────────────────── #}
-      <div class="shrink-0">
-        <div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-5">
-          {% include "tracker/_calendar.html" %}
+  </div>
+
+  {# ── Today hero band ──────────────────────────────────────────────────────── #}
+  <section style="background:var(--band-bg);border-radius:22px;padding:30px 32px;margin-bottom:24px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <span id="today-label" style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral-soft);">TODAY</span>
+        <span style="font-family:Inter;font-size:15px;color:var(--on-band-dim);">{{ (review_rows | length) + (new_rows | length) }} on deck</span>
+      </div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--on-band-dim);">Spaced repetition</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+
+      {# Review panel — content driven by calendar; swapped via HTMX #}
+      <div style="background:var(--band-fill);border:1px solid var(--band-line);border-radius:16px;padding:24px;display:flex;flex-direction:column;">
+        <div id="review-queue-inner" style="display:flex;flex-direction:column;flex:1;">
+          {% include "tracker/_review_queue_inner.html" %}
         </div>
+      </div>
+
+      {# New problems panel #}
+      <div style="background:var(--band-fill);border:1px solid var(--band-line);border-radius:16px;padding:24px;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px;">
+          <div>
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;">
+              <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral-soft);flex:none;"></span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--on-band);">Never attempted</span>
+            </div>
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:60px;font-weight:400;line-height:.9;letter-spacing:-1.4px;color:var(--on-band);">{{ new_rows | length }}</span>
+          </div>
+          <span style="font-family:Inter;font-size:13px;color:var(--on-band-dim);text-align:right;max-width:130px;padding-top:30px;">fresh in your queue</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;margin:18px 0 20px;border-top:1px solid var(--band-line);">
+          {% for row in new_rows[:3] %}
+          <a href="{{ url_for('tracker.view_problem', problem_id=row.id) }}" class="queue-row">
+            <span style="width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500;flex:none;
+              {% if row.official_difficulty == 'Easy' %}color:#a8e6cf;{% elif row.official_difficulty == 'Medium' %}color:#ffd479;{% else %}color:#ff9b8a;{% endif %}">
+              {{ row.official_difficulty[0] if row.official_difficulty else '?' }}
+            </span>
+            <span style="font-family:Inter;font-size:15px;color:var(--on-band);flex:1;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {% if row.number %}#{{ row.number }} — {% endif %}{{ row.title }}
+            </span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--on-band-dim);flex:none;">new</span>
+          </a>
+          {% endfor %}
+
+          {% if new_rows | length > 3 %}
+          <div style="padding:11px 0;border-bottom:1px solid var(--band-line);font-family:Inter;font-size:13px;color:var(--on-band-dim);">+ {{ (new_rows | length) - 3 }} more waiting</div>
+          {% elif new_rows | length == 0 %}
+          <div style="padding:18px 0 0;font-family:Inter;font-size:14px;color:var(--on-band-dim);">No new problems waiting</div>
+          {% endif %}
+        </div>
+
+        {% if new_rows %}
+        <a href="{{ url_for('tracker.add_attempt', problem_id=new_rows[0].id) }}"
+           style="margin-top:auto;align-self:flex-start;font-family:Inter;font-size:14px;font-weight:500;color:#17171c;background:#ffffff;border-radius:9999px;padding:11px 22px;text-decoration:none;display:inline-block;">
+          Start solving →
+        </a>
+        {% else %}
+        <button type="button" onclick="openAddProblem()"
+                style="margin-top:auto;align-self:flex-start;font-family:Inter;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border-radius:9999px;padding:11px 22px;border:none;cursor:pointer;">
+          Add problem →
+        </button>
+        {% endif %}
       </div>
 
     </div>
+  </section>
 
-    {# ── New Problems ───────────────────────────────────────────────────────── #}
-    <section class="mb-6">
-      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-5">
-        <div class="flex items-center gap-2 mb-[14px]">
-          <span class="size-2 rounded-full shrink-0 {{ 'bg-red-500' if new_rows | length > 0 else 'bg-emerald-500' }}"></span>
-          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">New Problems</h2>
-          <span class="ml-1 text-xs text-zinc-600">{{ new_rows | length }}</span>
+  {# ── Activity triptych ────────────────────────────────────────────────────── #}
+  <div style="display:grid;grid-template-columns:1.25fr 1fr 312px;gap:20px;margin-bottom:24px;align-items:stretch;">
+
+    {# This week #}
+    <section style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:22px 24px;display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">This week</span>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);margin-left:auto;">{{ weekly_total }} solved</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:flex-end;flex:1;">
+        {% for bar in weekly_bars %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:9px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;
+            {% if bar.is_today %}color:var(--coral);{% elif bar.is_future %}color:var(--muted);{% elif bar.count > 0 %}color:var(--ink);{% else %}color:var(--muted);{% endif %}">
+            {{ bar.count }}
+          </span>
+          <div style="width:100%;height:160px;border-radius:8px;background:var(--bar-track);position:relative;overflow:hidden;{% if bar.is_future %}opacity:.45;{% endif %}">
+            {% if not bar.is_future and bar.count > 0 %}
+            <div style="position:absolute;left:0;right:0;bottom:0;border-radius:8px;height:{{ bar.bar_pct }}%;transform-origin:bottom;animation:growY .85s cubic-bezier(.2,.8,.2,1) {{ '%.2f'|format(loop.index0 * 0.05) }}s both;
+              background:{% if bar.is_today %}var(--coral){% else %}var(--bar){% endif %};"></div>
+            {% endif %}
+          </div>
+          <span style="font-family:Inter;font-size:13px;
+            {% if bar.is_today %}color:var(--coral);{% elif bar.is_future %}color:var(--muted);{% else %}color:var(--body);{% endif %}">{{ bar.day_label }}</span>
         </div>
-        <ul class="-mx-5 flex gap-4 overflow-x-auto px-5 pt-1 pb-2 snap-x snap-mandatory scroll-fade-right">
-          {% for row in new_rows %}
-            {{ problem_card(
-              problem_id      = row.id,
-              title           = row.title,
-              number          = row.number,
-              difficulty      = row.official_difficulty,
-              attempt_count   = row.attempt_count,
-              days_since_last = row.days_since_last,
-              action_url      = url_for('tracker.add_attempt', problem_id=row.id),
-              action_label    = 'Solve'
-            ) }}
-          {% endfor %}
-          {% for _ in range(3) %}
-            {{ empty_card() }}
-          {% endfor %}
-        </ul>
+        {% endfor %}
       </div>
     </section>
 
-    {# ── All Problems table ─────────────────────────────────────────────────── #}
-    <section>
-      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden">
+    {# Weekly history #}
+    <section style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:22px 24px;display:flex;flex-direction:column;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--muted);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Weekly history</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:13px;justify-content:center;flex:1;">
+        {% for week in weekly_history[-8:] %}
+        <div style="display:grid;grid-template-columns:50px 1fr 22px;align-items:center;gap:13px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:{% if week.is_current %}var(--coral){% else %}var(--slate){% endif %};">{{ week.label }}</span>
+          <div style="height:8px;border-radius:9999px;background:var(--bar-track);position:relative;overflow:hidden;">
+            {% if week.count > 0 %}
+            <div style="position:absolute;left:0;top:0;bottom:0;border-radius:9999px;width:{{ week.bar_pct }}%;transform-origin:left;animation:growX .85s cubic-bezier(.2,.8,.2,1) {{ '%.2f'|format(loop.index0 * 0.05) }}s both;
+              background:{% if week.is_current %}var(--coral){% else %}var(--bar){% endif %};"></div>
+            {% endif %}
+          </div>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;text-align:right;
+            color:{% if week.is_current %}var(--coral){% elif week.count > 0 %}var(--muted){% else %}var(--bar-track){% endif %};">{{ week.count }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
 
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-emerald-500 shrink-0"></span>
-            <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">All Problems</h2>
-            <span class="ml-1 text-xs text-zinc-600">{{ all_rows | length }}</span>
-            <div class="ml-auto flex items-center gap-2">
-              <div id="problems-normal-btns" class="flex items-center gap-2">
-                <button type="button" onclick="enterProblemsEdit()"
-                        class="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
-                  Delete
-                </button>
-                <a href="{{ url_for('tracker.add_problem') }}"
-                   class="rounded-md bg-indigo-950 px-2.5 py-1 text-xs font-semibold text-indigo-300 ring-1 ring-inset ring-indigo-700 hover:bg-indigo-900 transition-colors">
-                  Add
-                </a>
+    {# Calendar — clickable days trigger date queue HTMX swap #}
+    <section style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:20px 22px;display:flex;flex-direction:column;">
+      {% if calendar_months %}
+
+      {% for cal_month in calendar_months %}
+      <div data-cal-month="{{ cal_month.key }}"{% if not loop.first %} class="hidden"{% endif %}>
+
+        {# Month nav header (inside each month div so label updates on nav) #}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <button type="button" onclick="calNav(-1)" disabled
+                  style="font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--muted);background:none;border:none;cursor:pointer;padding:4px 8px;line-height:1;transition:opacity .15s;">‹</button>
+          <span style="font-family:Inter;font-size:14px;color:var(--ink);">
+            {{ cal_month.label.split(' ')[0] }}
+            <span style="color:var(--muted);">{{ cal_month.label.split(' ')[1] }}</span>
+          </span>
+          <button type="button" onclick="calNav(1)"
+                  style="font-family:'JetBrains Mono',monospace;font-size:16px;color:var(--muted);background:none;border:none;cursor:pointer;padding:4px 8px;line-height:1;transition:opacity .15s;">›</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:4px;">
+          {% for d in ['M','T','W','T','F','S','S'] %}
+          <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);padding:3px 0;">{{ d }}</div>
+          {% endfor %}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;">
+          {% for week in cal_month.grid %}
+            {% for day in week %}
+            {% set is_clickable = day.in_month and (day.is_today or day.has_review) %}
+            <div style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;">
+              {% if is_clickable %}
+              <button type="button"
+                      data-date="{{ day.date }}"
+                      {% if day.is_today %}data-today="1"{% endif %}
+                      hx-get="{{ url_for('tracker.reviews_for_date') }}?date={{ day.date }}"
+                      hx-target="#review-queue-inner"
+                      hx-swap="innerHTML"
+                      onclick="calSetSelected(this)"
+                      style="width:30px;height:30px;border-radius:9999px;border:none;display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;cursor:pointer;
+                        {% if day.is_today %}color:white;background:var(--coral);font-weight:500;animation:todayPulse 2.4s ease-out infinite;
+                        {% else %}color:var(--ink);background:transparent;border:1px solid var(--coral);{% endif %}">
+                {{ day.day }}
+              </button>
+              {% else %}
+              <span style="width:30px;height:30px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;
+                {% if not day.in_month %}color:var(--muted);opacity:.4;{% else %}color:var(--ink-2);{% endif %}">
+                {{ day.day }}
+              </span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+
+      </div>
+      {% endfor %}
+
+      {% endif %}
+
+      <div style="display:flex;align-items:center;gap:16px;margin-top:auto;padding-top:16px;font-family:Inter;font-size:12px;color:var(--body);">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);display:inline-block;flex:none;"></span>Today
+        </span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span style="width:9px;height:9px;border-radius:9999px;border:1px solid var(--coral);display:inline-block;flex:none;"></span>Due ahead
+        </span>
+      </div>
+    </section>
+
+  </div>
+
+  {# ── Library ──────────────────────────────────────────────────────────────── #}
+  {% set TAG_CATS = {
+    'Array':'blue','Matrix':'blue','String':'blue','Linked List':'blue','Stack':'blue',
+    'Binary Search':'green','BFS':'green','DFS':'green','Recursion':'green','Sliding Window':'green','Two Pointers':'green',
+    'Graph':'violet','Tree':'violet','Heap':'violet','Trie':'violet',
+    'Backtracking':'coral','DP':'coral','Bit Manipulation':'coral','Math':'coral',
+    'Sorting':'amber','Greedy':'amber'
+  } %}
+
+  <section id="library-section" style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:24px;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--green-text);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Library</span>
+        <span id="lib-count" style="font-family:Inter;font-size:13px;color:var(--muted);">{{ all_rows | length }} of {{ all_rows | length }}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="display:flex;align-items:center;gap:8px;border:1px solid var(--hairline);border-radius:9999px;padding:7px 14px;background:var(--surface);">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);">⌕</span>
+          <input id="lib-search" oninput="libSearch(this.value)" placeholder="Search title or tag"
+                 style="border:none;background:transparent;outline:none;font-size:13px;color:var(--ink);width:180px;padding:0;">
+        </div>
+        <button id="lib-delete-btn" onclick="libDelete()"
+                style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:8px 16px;cursor:default;border:1px solid var(--hairline);background:transparent;color:var(--muted);">Delete</button>
+        <button id="add-problem-btn" type="button" onclick="toggleAddProblem()"
+                style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border-radius:9999px;padding:8px 18px;border:none;cursor:pointer;">Add problem</button>
+      </div>
+    </div>
+
+    {# ── Inline Add Problem panel ─────────────────────────────────────────── #}
+    <div id="add-problem-panel" style="display:none;">
+      <div class="ap-panel" style="background:var(--of-bg);border-radius:18px;padding:24px 26px 26px;margin-bottom:16px;">
+
+        {# Header #}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="width:7px;height:7px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--of-on);">NEW PROBLEM</span>
+          </div>
+          <button type="button" onclick="closeAddProblem()"
+                  style="width:26px;height:26px;border-radius:9999px;border:1px solid var(--of-line);background:transparent;color:var(--of-on-dim);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;font-family:'JetBrains Mono',monospace;line-height:1;">×</button>
+        </div>
+
+        <form method="POST" action="{{ url_for('tracker.add_problem') }}" id="add-problem-form">
+
+          {# Problem name #}
+          <div style="margin-bottom:16px;">
+            <p style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--of-on-dim);margin-bottom:8px;">Problem name</p>
+            <input type="text" name="title" id="ap-name" placeholder="e.g. Two Sum" autocomplete="off" required
+                   oninput="apCheckSubmit()"
+                   onfocus="this.style.borderColor='#9b60aa';this.style.boxShadow='0 0 0 3px rgba(155,96,170,.18)'"
+                   onblur="this.style.borderColor='var(--of-line)';this.style.boxShadow='none'"
+                   style="width:100%;background:var(--of-field);border:1px solid var(--of-line);border-radius:10px;padding:11px 14px;font-family:Inter,sans-serif;font-size:15px;color:var(--of-on);outline:none;box-sizing:border-box;transition:border-color .15s,box-shadow .15s;" />
+          </div>
+
+          {# Difficulty + Link #}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px;">
+            <div>
+              <p style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--of-on-dim);margin-bottom:8px;">Difficulty</p>
+              <div style="display:flex;border:1px solid var(--of-line);border-radius:9999px;overflow:hidden;">
+                <input type="radio" name="official_difficulty" value="Easy"   id="ap-easy"   style="display:none;">
+                <label for="ap-easy"   class="ap-diff ap-diff-easy">Easy</label>
+                <input type="radio" name="official_difficulty" value="Medium" id="ap-medium" style="display:none;">
+                <label for="ap-medium" class="ap-diff ap-diff-med" style="border-left:1px solid var(--of-line);border-right:1px solid var(--of-line);">Medium</label>
+                <input type="radio" name="official_difficulty" value="Hard"   id="ap-hard"   style="display:none;">
+                <label for="ap-hard"   class="ap-diff ap-diff-hard">Hard</label>
               </div>
-              <div id="problems-edit-btns" class="flex items-center gap-2" style="display:none">
-                <button type="button" onclick="cancelProblemsEdit()"
-                        class="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
-                  Cancel
-                </button>
-                <button type="button" onclick="saveProblemsEdit()"
-                        class="rounded-md bg-red-950 px-2.5 py-1 text-xs font-semibold text-red-300 ring-1 ring-inset ring-red-800 hover:bg-red-900 transition-colors">
-                  Save
-                </button>
-              </div>
+            </div>
+            <div>
+              <p style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--of-on-dim);margin-bottom:8px;">Link</p>
+              <input type="url" name="url" placeholder="https://leetcode.com/problems/…"
+                     onfocus="this.style.borderColor='#9b60aa';this.style.boxShadow='0 0 0 3px rgba(155,96,170,.18)'"
+                     onblur="this.style.borderColor='var(--of-line)';this.style.boxShadow='none'"
+                     style="width:100%;background:var(--of-field);border:1px solid var(--of-line);border-radius:10px;padding:9px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--of-on);outline:none;box-sizing:border-box;transition:border-color .15s,box-shadow .15s;" />
             </div>
           </div>
 
-          <form id="problems-delete-form" method="POST" action="{{ url_for('tracker.bulk_delete_problems') }}"></form>
+          {# Topic tags #}
+          {% if topic_tags %}
+          <div style="margin-bottom:20px;">
+            <p style="font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--of-on-dim);margin-bottom:10px;">Topic tags · Select all that apply</p>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;">
+              {% for tag in topic_tags %}
+              <label style="cursor:pointer;">
+                <input type="checkbox" name="topic_tag_ids" value="{{ tag.id }}" style="display:none;">
+                <span class="ap-tag">{{ tag.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
 
-          <div class="overflow-x-auto">
-            <table class="min-w-full">
-              <thead>
-                <tr>
-                  <th scope="col" class="py-3 pl-5 pr-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Problem</th>
-                  <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Last Solved</th>
-                  <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Solves</th>
-                  <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Tags</th>
-                  <th scope="col" class="py-3 pr-5"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for row in all_rows %}
-                  <tr id="prob-row-{{ row.id }}"
-                      class="transition-colors hover:bg-zinc-700/40 {{ 'bg-zinc-800/40' if loop.index is even else '' }} cursor-pointer"
-                      onclick="probRowClick(event, {{ row.id }}, '{{ url_for('tracker.view_problem', problem_id=row.id) }}')">
-                    <td class="whitespace-nowrap py-3.5 pl-5 pr-3 text-sm">
-                      <a href="{{ url_for('tracker.view_problem', problem_id=row.id) }}" class="font-medium text-zinc-100 hover:text-indigo-400 transition-colors">
-                        {% if row.number %}#{{ row.number }} — {% endif %}{{ row.title }}
-                      </a>
-                      <span class="ml-2 text-xs
-                        {% if row.official_difficulty == 'Easy' %}text-emerald-400
-                        {% elif row.official_difficulty == 'Medium' %}text-yellow-400
-                        {% else %}text-red-400{% endif %}">
-                        {{ row.official_difficulty }}
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-3 py-3.5 text-sm text-zinc-500">
-                      {{ row.last_solved or '—' }}
-                    </td>
-                    <td class="whitespace-nowrap px-3 py-3.5 text-sm text-zinc-500">
-                      {{ row.attempt_count }}
-                    </td>
-                    <td class="px-3 py-3.5 text-sm">
-                      <div class="flex flex-wrap gap-1">
-                        {% for tag in row.tags %}
-                          <span class="inline-flex items-center rounded-md bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400 ring-1 ring-inset ring-zinc-700">{{ tag }}</span>
-                        {% endfor %}
-                      </div>
-                    </td>
-                    <td class="py-3.5 pr-5 text-right">
-                      <button type="button"
-                              class="prob-x-btn p-0 text-sm leading-none text-zinc-600 hover:text-red-400 transition-colors"
-                              style="display:none"
-                              onclick="toggleProbMark(event, {{ row.id }})">✕</button>
-                    </td>
-                  </tr>
-                {% else %}
-                  {% for i in range(3) %}
-                    <tr class="{{ 'bg-zinc-800/40' if i % 2 == 1 else '' }}">
-                      <td class="py-3.5 pl-5 pr-3"><div class="h-3 w-40 rounded bg-zinc-700/50 animate-pulse"></div></td>
-                      <td class="px-3 py-3.5"><div class="h-3 w-20 rounded bg-zinc-700/50 animate-pulse"></div></td>
-                      <td class="px-3 py-3.5"><div class="h-3 w-8 rounded bg-zinc-700/50 animate-pulse"></div></td>
-                      <td class="px-3 py-3.5"><div class="h-3 w-24 rounded bg-zinc-700/50 animate-pulse"></div></td>
-                      <td class="py-3.5 pr-5"></td>
-                    </tr>
-                  {% endfor %}
-                {% endfor %}
-              </tbody>
-            </table>
+          {# Actions #}
+          <div style="display:flex;justify-content:flex-end;gap:10px;align-items:center;">
+            <button type="button" onclick="closeAddProblem()"
+                    style="font-family:Inter,sans-serif;font-size:14px;color:var(--of-on-dim);background:transparent;border:1px solid var(--of-line);border-radius:9999px;padding:9px 20px;cursor:pointer;transition:border-color .15s,color .15s;">Cancel</button>
+            <button type="submit" id="ap-submit" disabled
+                    style="font-family:Inter,sans-serif;font-size:14px;font-weight:600;color:#17171c;background:var(--coral);border:none;border-radius:9999px;padding:9px 22px;opacity:.45;cursor:default;transition:opacity .15s;">Add to library →</button>
           </div>
 
+        </form>
       </div>
-    </section>
 
-    <script>
-      const markedProbs = new Set();
+      {# Divider #}
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+        <div style="flex:1;border-top:1px dashed var(--hairline);"></div>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);white-space:nowrap;">● Adds to the top of the library</span>
+        <div style="flex:1;border-top:1px dashed var(--hairline);"></div>
+      </div>
+    </div>
 
-      function enterProblemsEdit() {
-        document.getElementById('problems-normal-btns').style.display = 'none';
-        document.getElementById('problems-edit-btns').style.display = 'flex';
-        document.querySelectorAll('.prob-x-btn').forEach(btn => {
-          btn.style.display = 'inline';
-        });
+    <form id="lib-delete-form" method="POST" action="{{ url_for('tracker.bulk_delete_problems') }}"></form>
+
+    {# Header row — 7 cols (no #) #}
+    <div class="lib-row" style="padding:0 8px 12px;border-bottom:1px solid var(--hairline);">
+      <span id="lib-all-chk" onclick="libToggleAll()"
+            style="width:18px;height:18px;border-radius:5px;border:1.5px solid var(--hairline);background:transparent;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;cursor:pointer;flex:none;"></span>
+      <span onclick="libSort('name')" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;">
+        Problem <span id="sort-caret-name" style="color:var(--coral);">▼</span>
+      </span>
+      <span onclick="libSort('level')" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;">
+        Level <span id="sort-caret-level" style="color:var(--coral);"></span>
+      </span>
+      <span onclick="libSort('last')" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;">
+        Last solved <span id="sort-caret-last" style="color:var(--coral);"></span>
+      </span>
+      <span onclick="libSort('solves')" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;">
+        Solves <span id="sort-caret-solves" style="color:var(--coral);"></span>
+      </span>
+      <span onclick="libSort('grade')" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);cursor:pointer;">
+        Grade <span id="sort-caret-grade" style="color:var(--coral);"></span>
+      </span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Tags</span>
+    </div>
+
+    {# Data rows — each gets BOTH lib-row and lib-data-row for grid + styling #}
+    <div id="lib-rows">
+      {% for row in all_rows %}
+      <div class="lib-row lib-data-row"
+           id="librow-{{ row.id }}"
+           data-name="{{ row.title | lower }}"
+           data-level="{{ {'Easy':0,'Medium':1,'Hard':2}.get(row.official_difficulty, 9) }}"
+           data-last="{{ row.last_solved or '' }}"
+           data-solves="{{ row.attempt_count }}"
+           data-grade="{{ {'A':0,'B':1,'C':2,'F':3}.get(row.avg_grade_label, 9) }}"
+           data-tags="{{ row.tags | join(' ') | lower }}"
+           data-problem-id="{{ row.id }}"
+           onclick="libRowClick(event, {{ row.id }}, '{{ url_for('tracker.view_problem', problem_id=row.id) }}')">
+
+        <span id="libchk-{{ row.id }}" onclick="libToggle(event, {{ row.id }})"
+              style="width:18px;height:18px;border-radius:5px;border:1.5px solid var(--hairline);background:transparent;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;line-height:1;cursor:pointer;flex:none;"></span>
+
+        <span style="font-family:Inter;font-size:15px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          {% if row.number %}<span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);margin-right:6px;">#{{ row.number }}</span>{% endif %}{{ row.title }}
+        </span>
+
+        <span style="font-family:Inter;font-size:14px;
+          color:{% if row.official_difficulty == 'Easy' %}var(--green-text){% elif row.official_difficulty == 'Medium' %}var(--warn){% elif row.official_difficulty == 'Hard' %}var(--err){% else %}var(--muted){% endif %};">
+          {{ row.official_difficulty or '—' }}
+        </span>
+
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--body);">{{ row.last_solved or '—' }}</span>
+
+        <span style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--body);">{{ row.attempt_count }}</span>
+
+        <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;
+          color:{% if row.avg_grade_label == 'A' %}var(--green-text){% elif row.avg_grade_label == 'B' %}var(--accent-blue){% elif row.avg_grade_label == 'C' %}var(--warn){% elif row.avg_grade_label == 'F' %}var(--err){% else %}var(--muted){% endif %};">
+          {{ row.avg_grade_label or '—' }}
+        </span>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          {% for tag in row.tags %}
+          {% set cat = TAG_CATS.get(tag, 'neutral') %}
+          <span style="font-family:Inter;font-size:12px;font-weight:500;border-radius:5px;padding:3px 9px;background:rgba(255,119,89,.1);color:var(--coral);border:1px solid rgba(255,119,89,.2);">{{ tag }}</span>
+          {% endfor %}
+        </div>
+
+      </div>
+      {% endfor %}
+    </div>
+
+    <div id="lib-empty" style="display:none;padding:48px 0;text-align:center;font-family:Inter;font-size:15px;color:var(--muted);">No problems match your search.</div>
+
+  </section>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+
+  // ── Today label ────────────────────────────────────────────────────────────
+  (function () {
+    var d = new Date({{ today | tojson }} + 'T00:00:00');
+    var days   = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    var months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    var el = document.getElementById('today-label');
+    if (el) el.textContent = 'TODAY · ' + days[d.getDay()] + ' ' + months[d.getMonth()] + ' ' + d.getDate();
+  })();
+
+  // ── Mount animation (single rAF loop for count-up + SVG charts) ───────────
+  var TARGETS = {
+    review: {{ review_rows | length }},
+    fresh:  {{ new_rows | length }},
+    week:   {{ weekly_total }},
+    total:  {{ all_rows | length }}
+  };
+  var DONE_TODAY = {{ ns.done_today }};
+  var WEEKLY  = {{ weekly_bars | tojson }};
+  var HISTORY = {{ weekly_history | tojson }};
+
+  // Smooth cubic-bezier path through points
+  function smooth(pts) {
+    if (pts.length < 2) return '';
+    var d = 'M' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+    for (var i = 0; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+      var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+      d += ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
+    }
+    return d;
+  }
+
+  // Pre-compute weekly line sparkline path
+  var wk = WEEKLY.map(function (b) { return b.count; });
+  var W = 86, H = 46, pad = 7, mxW = Math.max.apply(null, wk.concat([1]));
+  var wpts = wk.map(function (v, i) {
+    return { x: pad + i * (W - 2 * pad) / (wk.length - 1), y: H - pad - (v / mxW) * (H - 2 * pad) };
+  });
+  var wlast = wpts[wpts.length - 1];
+  var lineEl = document.getElementById('week-line-path');
+  var dotEl  = document.getElementById('week-dot');
+  if (lineEl) lineEl.setAttribute('d', smooth(wpts));
+  if (dotEl)  { dotEl.setAttribute('cx', wlast.x.toFixed(1)); dotEl.setAttribute('cy', wlast.y.toFixed(1)); }
+
+  // Animation loop
+  var animStart = performance.now(), animDur = 1200;
+  function tick(now) {
+    var t = Math.min(1, (now - animStart) / animDur);
+    var e = 1 - Math.pow(1 - t, 3); // ease-out cubic
+
+    // Count-up
+    document.getElementById('count-review').textContent = Math.round(TARGETS.review * e);
+    document.getElementById('count-fresh').textContent  = Math.round(TARGETS.fresh  * e);
+    document.getElementById('count-week').textContent   = Math.round(TARGETS.week   * e);
+    document.getElementById('count-total').textContent  = Math.round(TARGETS.total  * e);
+
+    // Review gauge: done/(done+remaining) shows today's progress
+    var totalDue = DONE_TODAY + TARGETS.review;
+    var rFrac = totalDue > 0 ? DONE_TODAY / totalDue : 0;
+    var arcR = document.getElementById('gauge-review-arc');
+    if (arcR) arcR.setAttribute('stroke-dashoffset', (100 - 100 * rFrac * e).toFixed(1));
+
+    // New gauge: fill proportional to count (cap 10 = full)
+    var nFrac = Math.min(TARGETS.fresh / 10, 1);
+    var arcN = document.getElementById('gauge-new-arc');
+    if (arcN) arcN.setAttribute('stroke-dashoffset', (100 - 100 * nFrac * e).toFixed(1));
+
+    // Weekly line draw-on + end dot
+    if (lineEl) lineEl.setAttribute('stroke-dashoffset', (100 * (1 - e)).toFixed(2));
+    if (dotEl)  dotEl.setAttribute('opacity', e.toFixed(2));
+
+    if (t < 1) {
+      requestAnimationFrame(tick);
+    } else {
+      document.getElementById('count-total').textContent = TARGETS.total;
+    }
+  }
+  requestAnimationFrame(tick);
+
+  // ── Library: sort / search / select / delete ───────────────────────────────
+  var LIB = { sortKey: 'last', sortDir: 'desc', selected: {}, query: '' };
+  var TOTAL = {{ all_rows | length }};
+
+  window.libSearch = function (q) { LIB.query = q.trim().toLowerCase(); libRender(); };
+
+  window.libSort = function (key) {
+    if (LIB.sortKey === key) {
+      LIB.sortDir = LIB.sortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      LIB.sortKey = key;
+      LIB.sortDir = key === 'name' ? 'asc' : 'desc';
+    }
+    libRender();
+  };
+
+  window.libToggle = function (event, id) {
+    event.stopPropagation();
+    if (LIB.selected[id]) delete LIB.selected[id]; else LIB.selected[id] = true;
+    libUpdateRow(id);
+    libUpdateDeleteBtn();
+    libUpdateAllChk();
+  };
+
+  window.libToggleAll = function () {
+    var rows = getVisibleRows();
+    var allSel = rows.every(function (r) { return LIB.selected[parseInt(r.dataset.problemId, 10)]; });
+    rows.forEach(function (r) {
+      var id = parseInt(r.dataset.problemId, 10);
+      if (allSel) delete LIB.selected[id]; else LIB.selected[id] = true;
+      libUpdateRow(id);
+    });
+    libUpdateDeleteBtn();
+    libUpdateAllChk();
+  };
+
+  window.libRowClick = function (event, id, url) { window.location.href = url; };
+
+  function getVisibleRows() {
+    return Array.from(document.querySelectorAll('.lib-data-row')).filter(function (r) {
+      return r.style.display !== 'none';
+    });
+  }
+
+  function libUpdateRow(id) {
+    var row = document.getElementById('librow-' + id);
+    var chk = document.getElementById('libchk-' + id);
+    if (!row || !chk) return;
+    var sel = !!LIB.selected[id];
+    chk.textContent    = sel ? '✓' : '';
+    chk.style.background   = sel ? 'var(--coral)' : 'transparent';
+    chk.style.borderColor  = sel ? 'var(--coral)' : 'var(--hairline)';
+    row.style.boxShadow    = sel ? 'inset 3px 0 0 var(--coral)' : '';
+  }
+
+  function libUpdateDeleteBtn() {
+    var count = Object.keys(LIB.selected).filter(function (k) { return LIB.selected[k]; }).length;
+    var btn = document.getElementById('lib-delete-btn');
+    if (!btn) return;
+    btn.textContent       = count > 0 ? 'Delete (' + count + ')' : 'Delete';
+    btn.style.color       = count > 0 ? 'var(--coral)' : 'var(--muted)';
+    btn.style.borderColor = count > 0 ? 'var(--coral)' : 'var(--hairline)';
+    btn.style.cursor      = count > 0 ? 'pointer'      : 'default';
+  }
+
+  function libUpdateAllChk() {
+    var rows = getVisibleRows();
+    var allSel = rows.length > 0 && rows.every(function (r) { return LIB.selected[parseInt(r.dataset.problemId, 10)]; });
+    var chk = document.getElementById('lib-all-chk');
+    if (!chk) return;
+    chk.textContent       = allSel ? '✓' : '';
+    chk.style.background  = allSel ? 'var(--coral)' : 'transparent';
+    chk.style.borderColor = allSel ? 'var(--coral)' : 'var(--hairline)';
+  }
+
+  window.libDelete = function () {
+    var ids = Object.keys(LIB.selected).filter(function (k) { return LIB.selected[k]; });
+    if (ids.length === 0) return;
+    var form = document.getElementById('lib-delete-form');
+    form.querySelectorAll('input[name="problem_id"]').forEach(function (el) { el.remove(); });
+    ids.forEach(function (id) {
+      var input = document.createElement('input');
+      input.type = 'hidden'; input.name = 'problem_id'; input.value = id;
+      form.appendChild(input);
+    });
+    form.submit();
+  };
+
+  function libRender() {
+    var q = LIB.query;
+    var container = document.getElementById('lib-rows');
+    var allRows   = Array.from(container.querySelectorAll('.lib-data-row'));
+    var visible   = 0;
+
+    allRows.forEach(function (row) {
+      var match = !q || row.dataset.name.includes(q) || row.dataset.tags.includes(q);
+      row.style.display = match ? '' : 'none';
+      if (match) visible++;
+    });
+
+    var visRows = allRows.filter(function (r) { return r.style.display !== 'none'; });
+    var dir = LIB.sortDir === 'asc' ? 1 : -1;
+    visRows.sort(function (a, b) {
+      var av, bv;
+      switch (LIB.sortKey) {
+        case 'name':   av = a.dataset.name;                     bv = b.dataset.name;                     break;
+        case 'level':  av = parseInt(a.dataset.level,  10);     bv = parseInt(b.dataset.level,  10);     break;
+        case 'solves': av = parseInt(a.dataset.solves, 10);     bv = parseInt(b.dataset.solves, 10);     break;
+        case 'grade':  av = parseInt(a.dataset.grade,  10);     bv = parseInt(b.dataset.grade,  10);     break;
+        default: // last
+          av = a.dataset.last; bv = b.dataset.last;
+          if (!av && !bv) return 0;
+          if (!av) return 1; if (!bv) return -1;
       }
+      return av < bv ? -dir : av > bv ? dir : 0;
+    });
+    visRows.forEach(function (row) { container.appendChild(row); });
 
-      function cancelProblemsEdit() {
-        document.getElementById('problems-edit-btns').style.display = 'none';
-        document.getElementById('problems-normal-btns').style.display = 'flex';
-        markedProbs.forEach(id => setProbMark(id, false));
-        markedProbs.clear();
-        document.querySelectorAll('.prob-x-btn').forEach(btn => {
-          btn.style.display = 'none';
-        });
-      }
+    var countEl = document.getElementById('lib-count');
+    if (countEl) countEl.textContent = visible + ' of ' + TOTAL;
+    var emptyEl = document.getElementById('lib-empty');
+    if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
 
-      function saveProblemsEdit() {
-        const form = document.getElementById('problems-delete-form');
-        form.querySelectorAll('input[name="problem_id"]').forEach(el => el.remove());
-        markedProbs.forEach(id => {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = 'problem_id';
-          input.value = id;
-          form.appendChild(input);
-        });
-        form.submit();
-      }
+    ['name','level','last','solves','grade'].forEach(function (k) {
+      var el = document.getElementById('sort-caret-' + k);
+      if (!el) return;
+      el.textContent = LIB.sortKey === k ? (LIB.sortDir === 'asc' ? '▲' : '▼') : '';
+    });
+    libUpdateAllChk();
+  }
 
-      function toggleProbMark(event, id) {
-        event.stopPropagation();
-        if (markedProbs.has(id)) {
-          markedProbs.delete(id);
-          setProbMark(id, false);
-        } else {
-          markedProbs.add(id);
-          setProbMark(id, true);
-        }
-      }
+  libRender();
 
-      function setProbMark(id, marked) {
-        const row = document.getElementById('prob-row-' + id);
-        if (!row) return;
-        row.style.opacity = marked ? '0.4' : '';
-        row.querySelector('.prob-x-btn').style.color = marked ? 'rgb(248 113 113)' : '';
-      }
+  // ── Inline Add Problem panel ───────────────────────────────────────────────
+  var _apOpen = false;
 
-      function probRowClick(event, id, url) {
-        if (document.getElementById('problems-edit-btns').style.display !== 'none') return;
-        window.location = url;
-      }
-    </script>
+  function _apSetOpen(open) {
+    _apOpen = open;
+    var panel = document.getElementById('add-problem-panel');
+    var btn   = document.getElementById('add-problem-btn');
+    if (!panel || !btn) return;
 
-  </div>{# end page content #}
+    if (open) {
+      panel.style.display = 'block';
+      // Re-trigger animation by replacing the element's class
+      var inner = panel.querySelector('.ap-panel');
+      if (inner) { inner.style.animation = 'none'; inner.offsetHeight; inner.style.animation = ''; }
+      btn.textContent = 'Close';
+      var nameEl = document.getElementById('ap-name');
+      if (nameEl) setTimeout(function () { nameEl.focus(); }, 50);
+    } else {
+      panel.style.display = 'none';
+      btn.textContent = 'Add problem';
+    }
+  }
 
-</div>{# end outer page card #}
+  window.toggleAddProblem = function () { _apSetOpen(!_apOpen); };
+  window.closeAddProblem  = function () { _apSetOpen(false); };
+  window.openAddProblem   = function () {
+    _apSetOpen(true);
+    var sec = document.getElementById('library-section');
+    if (sec) setTimeout(function () { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+  };
 
+  window.apCheckSubmit = function () {
+    var name = (document.getElementById('ap-name') || {}).value || '';
+    var btn  = document.getElementById('ap-submit');
+    if (!btn) return;
+    var filled = name.trim().length > 0;
+    btn.disabled      = !filled;
+    btn.style.opacity = filled ? '1' : '.45';
+    btn.style.cursor  = filled ? 'pointer' : 'default';
+  };
+
+})();
+</script>
 {% endblock %}

@@ -7,7 +7,7 @@
 
   // ── Theme ──────────────────────────────────────────────────────────────────
 
-  const THEME_KEY = 'fc_patterns_theme';
+  const THEME_KEY = 'tracker_theme';
 
   function getStoredTheme() {
     const stored = localStorage.getItem(THEME_KEY);

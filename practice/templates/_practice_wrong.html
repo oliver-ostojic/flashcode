@@ -6,11 +6,11 @@
 <div class="grid grid-cols-2 gap-4 mb-6">
   <div>
     <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Your answer</p>
-    <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-400 font-mono text-sm whitespace-pre-wrap break-words">{{ user_answer }}</pre>
+    <pre class="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-400 font-mono text-sm whitespace-pre-wrap break-words">{{ user_answer }}</pre>
   </div>
   <div>
     <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Correct answer</p>
-    <pre class="bg-zinc-900 border border-emerald-900/60 rounded-xl px-4 py-3 text-emerald-300 font-mono text-sm whitespace-pre-wrap break-words">{{ correct_answer }}</pre>
+    <pre class="bg-zinc-950 border border-emerald-900/60 rounded-xl px-4 py-3 text-emerald-300 font-mono text-sm whitespace-pre-wrap break-words">{{ correct_answer }}</pre>
   </div>
 </div>
 
@@ -27,13 +27,13 @@
     id="retype-textarea"
     name="user_answer"
     rows="10"
-    class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-zinc-100 font-mono text-sm
+    class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-100 font-mono text-sm
            focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y"
   ></textarea>
 
   <div class="flex justify-end mt-4">
     <button type="submit"
-            class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+            class="bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
       Submit
     </button>
   </div>

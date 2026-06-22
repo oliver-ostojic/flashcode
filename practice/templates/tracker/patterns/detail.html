@@ -8,31 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{{ url_for('static', filename='patterns.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css" />
+  <style>.hljs { background: transparent !important; padding: 0 !important; }</style>
   <script src="{{ url_for('static', filename='patterns.js') }}"></script>
 </head>
 <body data-pattern-slug="{{ pattern.slug }}">
 <div class="patterns-page">
 
-  <!-- nav -->
-  <header class="p-nav">
-    <div class="p-nav-inner">
-      <a href="{{ url_for('import_.index') }}" class="p-wordmark">
-        <span class="p-wordmark-dot"></span>
-        <span class="p-wordmark-text">flashcode</span>
-      </a>
-      <nav>
-        <ul class="p-nav-links">
-          <li><a href="{{ url_for('tracker.index') }}" class="p-nav-link">Problems</a></li>
-          <li><a href="{{ url_for('patterns.index') }}" class="p-nav-link active">Patterns</a></li>
-          <li><a href="{{ url_for('tracker.progress') }}" class="p-nav-link">Progress</a></li>
-        </ul>
-      </nav>
-      <div class="p-nav-right">
-        <button id="p-theme-btn" class="p-theme-btn" title="Toggle theme">◐</button>
-        <div class="p-avatar">FC</div>
-      </div>
-    </div>
-  </header>
+  {% include "_nav.html" %}
 
   <main style="max-width:920px;margin:0 auto;padding:0 32px;">
 
@@ -154,7 +137,16 @@
         </p>
         {% endif %}
         {% if pattern.base_template %}
-        <pre class="p-code">{{ pattern.base_template }}</pre>
+        <div style="background:var(--codewin-bg);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);">
+          <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--codewin-line);">
+            <span style="width:10px;height:10px;border-radius:9999px;background:#ff6157;flex:none;"></span>
+            <span style="width:10px;height:10px;border-radius:9999px;background:#ffbe2e;flex:none;"></span>
+            <span style="width:10px;height:10px;border-radius:9999px;background:#2aca44;flex:none;"></span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--codewin-dim);flex:1;">template.py</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--codewin-accent);border:1px solid var(--codewin-line);border-radius:9999px;padding:3px 10px;">Python</span>
+          </div>
+          <pre style="margin:0;padding:20px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow:auto;"><code class="language-python">{{ pattern.base_template }}</code></pre>
+        </div>
         {% endif %}
         {% if pattern.core_idea %}
         {# Render moving-parts table from core_idea markdown #}
@@ -219,7 +211,16 @@
           </button>
           <div class="p-accordion-body">
             {% if sp.template %}
-            <pre class="p-code-inset">{{ sp.template }}</pre>
+            <div style="background:var(--codewin-bg);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12);">
+              <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--codewin-line);">
+                <span style="width:10px;height:10px;border-radius:9999px;background:#ff6157;flex:none;"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#ffbe2e;flex:none;"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#2aca44;flex:none;"></span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--codewin-dim);flex:1;">template.py</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--codewin-accent);border:1px solid var(--codewin-line);border-radius:9999px;padding:3px 10px;">Python</span>
+              </div>
+              <pre style="margin:0;padding:20px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow:auto;"><code class="language-python">{{ sp.template }}</code></pre>
+            </div>
             {% endif %}
             {% if sp.problems %}
             <div style="margin-top:16px;display:flex;flex-direction:column;border-top:1px solid var(--hairline);">
@@ -242,5 +243,7 @@
     </div>
   </main>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
 </body>
 </html>

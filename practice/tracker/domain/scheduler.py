@@ -19,7 +19,8 @@ def run(problem: Problem, attempt: Attempt, config: TrackerConfig) -> None:
     """
     baselines = _get_baselines(config)
     attempt.grade = compute_grade(
-        attempt.hint_used,
+        attempt.syntax_hint_used,
+        attempt.solution_hint_used,
         attempt.time_taken_minutes,
         problem.official_difficulty,
         baselines,
@@ -44,7 +45,8 @@ def regrade(problem: Problem, attempt: Attempt, config: TrackerConfig) -> None:
     """
     baselines = _get_baselines(config)
     attempt.grade = compute_grade(
-        attempt.hint_used,
+        attempt.syntax_hint_used,
+        attempt.solution_hint_used,
         attempt.time_taken_minutes,
         problem.official_difficulty,
         baselines,

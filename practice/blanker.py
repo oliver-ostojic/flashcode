@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import random
 import re
 from html import escape
@@ -8,31 +9,82 @@ from markupsafe import Markup
 
 from practice.matcher import is_correct
 
-Token = tuple[str, bool]  # (text, is_word)
+Token = tuple[str, bool]  # (text, is_blankable)
+
+# Ordered alternation: longest/most-specific patterns first so they take
+# priority over the catch-alls at the end.
+_TOKEN_PATTERN = re.compile(
+    r"""
+    (?P<number>  \b\d+(?:\.\d+)?\b )                          # int / float
+  | (?P<word>    \w+ )                                         # identifiers / keywords
+  | (?P<op>      ==|!=|<=|>=|//|\*\*|->|<<|>> | [^\s\w] )    # operators / punctuation
+  | (?P<ws>      \s+ )                                         # whitespace / indent
+    """,
+    re.VERBOSE,
+)
 
 
 def tokenize(text: str) -> list[Token]:
-    return [
-        (m.group(), bool(re.match(r"\w", m.group())))
-        for m in re.finditer(r"\w+|\W+", text)
-    ]
+    """Split *text* into (fragment, is_blankable) pairs.
+
+    Blankable token types: numbers, identifiers, operators (including quote
+    characters). Words inside quotes are tokenized individually so they can be
+    blanked one at a time. Whitespace (including indent and newlines) is
+    non-blankable so code structure is always visible.
+
+    The round-trip invariant holds: ''.join(t for t, _ in tokenize(x)) == x.
+    """
+    tokens: list[Token] = []
+    for m in _TOKEN_PATTERN.finditer(text):
+        is_blankable = m.lastgroup != "ws"
+        tokens.append((m.group(), is_blankable))
+    return tokens
 
 
 def blank_answer(text: str, pct: int, seed: int | None = None) -> tuple[dict[str, str], list[Token]]:
-    """Return (blank_map, tokens). blank_map maps str(token_index) → original word."""
+    """Return (blank_map, tokens). blank_map maps str(token_index) → original text."""
     tokens = tokenize(text)
-    word_indices = [i for i, (_, is_word) in enumerate(tokens) if is_word]
+    blankable = [i for i, (_, is_b) in enumerate(tokens) if is_b]
 
-    k = max(1, round(len(word_indices) * pct / 100)) if word_indices and pct > 0 else 0
+    k = max(1, round(len(blankable) * pct / 100)) if blankable and pct > 0 else 0
     rng = random.Random(seed)
-    chosen = rng.sample(word_indices, min(k, len(word_indices)))
+    chosen = rng.sample(blankable, min(k, len(blankable)))
 
     blank_map = {str(i): tokens[i][0] for i in chosen}
     return blank_map, tokens
 
 
+def blank_map_from_indices(text: str, indices: list[int]) -> tuple[dict[str, str], list[Token]]:
+    """Build a blank_map from an explicit list of token indices (authored cloze).
+
+    Out-of-range or non-blankable indices are silently skipped.
+    """
+    tokens = tokenize(text)
+    blankable = {i for i, (_, is_b) in enumerate(tokens) if is_b}
+    blank_map = {
+        str(i): tokens[i][0]
+        for i in indices
+        if i in blankable
+    }
+    return blank_map, tokens
+
+
+def parse_cloze_blanks(raw: str) -> list[int]:
+    """Parse a JSON list of token indices from a form field value.
+
+    Returns an empty list on any parse error — never raises.
+    """
+    try:
+        parsed = json.loads(raw)
+        if isinstance(parsed, list):
+            return [int(x) for x in parsed if isinstance(x, (int, float))]
+        return []
+    except (ValueError, TypeError):
+        return []
+
+
 def apply_blank_map(text: str, blank_map: dict[str, str]) -> list[Token]:
-    """Re-tokenize text and mark blanked positions."""
+    """Re-tokenize text (used when re-rendering feedback after a wrong answer)."""
     return tokenize(text)
 
 
@@ -69,13 +121,29 @@ def tokens_to_html_feedback(
         if key in blank_map:
             word = blank_map[key]
             if check.get(key):
-                parts.append(
-                    f'<span class="fill-blank-correct">{escape(word)}</span>'
-                )
+                parts.append(f'<span class="fill-blank-correct">{escape(word)}</span>')
             else:
-                parts.append(
-                    f'<span class="fill-blank-wrong">{escape(word)}</span>'
-                )
+                parts.append(f'<span class="fill-blank-wrong">{escape(word)}</span>')
         else:
             parts.append(escape(text))
+    return Markup("".join(parts))
+
+
+def tokens_to_bubble_html(tokens: list[Token], selected: set[int]) -> Markup:
+    """Render answer tokens as interactive bubbles for the import-preview picker.
+
+    Blankable tokens are <button> elements; whitespace/indent is emitted as-is.
+    Buttons pre-selected as blanks get the 'bubble-selected' class.
+    The token index is stored in data-idx for JS toggling.
+    """
+    parts: list[str] = []
+    for i, (text, is_b) in enumerate(tokens):
+        if not is_b:
+            parts.append(escape(text))
+        else:
+            cls = "bubble-selected" if i in selected else "bubble"
+            parts.append(
+                f'<button type="button" class="{cls}" data-idx="{i}">'
+                f'{escape(text)}</button>'
+            )
     return Markup("".join(parts))
