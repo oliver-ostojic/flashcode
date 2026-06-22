@@ -28,3 +28,6 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+# Tailwind standalone CLI binary (large; download per-machine, see README)
+bin/tailwindcss

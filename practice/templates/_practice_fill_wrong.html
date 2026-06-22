@@ -5,7 +5,7 @@
 <!-- Feedback: coloured blanks over the answer -->
 <div class="mb-6">
   <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Your answers</p>
-  <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-300
+  <pre class="bg-zinc-950 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-300
               leading-loose">{{ feedback_html }}</pre>
 </div>
 
@@ -18,12 +18,12 @@
   <input type="hidden" name="is_retype"             value="1" />
   <input type="hidden" name="original_time_seconds" value="{{ original_time_seconds }}" />
 
-  <pre class="bg-zinc-900 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
+  <pre class="bg-zinc-950 border border-zinc-800 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
               leading-loose mb-4">{{ retype_html }}</pre>
 
   <div class="flex justify-end">
     <button type="submit"
-            class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition-colors">
+            class="bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
       Submit
     </button>
   </div>

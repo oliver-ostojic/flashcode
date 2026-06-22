@@ -2,7 +2,7 @@
 
 A self-hosted, local-first app for practicing coding knowledge and tracking LeetCode-style problem solving. Two tools in one: a flashcard practice loop and an SM-2 spaced-repetition problem tracker.
 
-**Stack:** Python 3.11+, Flask, SQLAlchemy 2.x, SQLite, HTMX, Jinja2, Tailwind CSS (CDN)
+**Stack:** Python 3.11+, Flask, SQLAlchemy 2.x, SQLite, HTMX, Jinja2, Tailwind CSS (prebuilt)
 
 ---
 
@@ -110,6 +110,33 @@ pytest practice/tests/
 ```
 
 The SQLite database (`practice.db`) is created automatically on first run. No migrations needed for local dev — schema is created via `db.create_all()`.
+
+---
+
+## Styling (Tailwind CSS)
+
+Styles are **prebuilt** into `practice/static/tailwind.css` (committed) using the standalone Tailwind v3 CLI — no Node or `npm` required. The CDN is intentionally not used (it causes a flash of unstyled content on first paint).
+
+The build binary (`bin/tailwindcss`) is gitignored. Download it once per machine:
+
+```bash
+# macOS arm64 — see github.com/tailwindlabs/tailwindcss/releases for other platforms
+curl -sL -o bin/tailwindcss \
+  https://github.com/tailwindlabs/tailwindcss/releases/download/v3.4.17/tailwindcss-macos-arm64
+chmod +x bin/tailwindcss
+```
+
+Rebuild the CSS whenever you add or change utility classes in templates, `app.js`, or `.py` files:
+
+```bash
+# one-off (minified)
+./bin/tailwindcss -i practice/static/tailwind.src.css -o practice/static/tailwind.css --minify
+
+# watch during development
+./bin/tailwindcss -i practice/static/tailwind.src.css -o practice/static/tailwind.css --watch
+```
+
+Scanned paths and theme overrides (custom fonts) live in `tailwind.config.js`.
 
 ---
 

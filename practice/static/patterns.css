@@ -1,0 +1,409 @@
+/* ─── Patterns section design tokens ────────────────────────────────────────
+   Sourced from design_handoff_patterns_library/README.md (DESIGN-cohere.md).
+   All patterns pages set data-theme="light|dark" on <html> via patterns.js.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --canvas: #ffffff;
+  --nav-bg: rgba(255, 255, 255, .88);
+  --ink: #17171c;
+  --ink-2: #212121;
+  --body: #616161;
+  --muted: #93939f;
+  --slate: #75758a;
+  --hairline: #d9d9dd;
+  --card: #ffffff;
+  --coral: #ff7759;
+  --coral-soft: #ffad9b;
+  --cue-bg: #edfce9;
+  --green-text: #003c33;
+  --band-bg: #003c33;
+  --inset-bg: #eeece7;
+  --code-bg: #ffffff;
+  --code-border: #d9d9dd;
+  --code-text: #212121;
+  --darkcode-bg: #17171c;
+  --darkcode-border: transparent;
+  --darkcode-text: #f2f2f2;
+  --codewin-bg: #17171c;
+  --codewin-dim: rgba(244,243,240,.52);
+  --codewin-line: rgba(255,255,255,.13);
+  --codewin-accent: #ff7759;
+  --btn-bg: #17171c;
+  --btn-fg: #ffffff;
+  --node-bg: #17171c;
+  --node-fg: #ffffff;
+  --accent-blue: #1863dc;
+  --syn-kw: #9b60aa;
+  --syn-com: #93939f;
+  --progress-track: #eeece7;
+  --progress-fill: #17171c;
+  --easy-bg: #edfce9;
+  --badge-bg: #eeece7;
+  --badge-text: #212121;
+  --reveal-dash: #d9d9dd;
+  --green-dash: #b8d4cd;
+  --warn: #b8860b;
+  --err: #b30000;
+}
+
+[data-theme="dark"] {
+  --canvas: #101114;
+  --nav-bg: rgba(16, 17, 20, .85);
+  --ink: #f3f3f6;
+  --ink-2: #e4e4ea;
+  --body: #a9a9b4;
+  --muted: #8a8a96;
+  --slate: #9a9aa6;
+  --hairline: #2b2c32;
+  --card: #16171b;
+  --coral: #ff8a70;
+  --coral-soft: #c2705e;
+  --cue-bg: #10241d;
+  --green-text: #7fd9b8;
+  --band-bg: #06352d;
+  --inset-bg: #1c1d22;
+  --code-bg: #16171b;
+  --code-border: #2b2c32;
+  --code-text: #e4e4ea;
+  --darkcode-bg: #0a0b0d;
+  --darkcode-border: #2b2c32;
+  --darkcode-text: #f2f2f2;
+  --codewin-bg: #efe7d6;
+  --codewin-dim: rgba(23,23,28,.5);
+  --codewin-line: rgba(0,0,0,.12);
+  --codewin-accent: #c34a30;
+  --btn-bg: #f3f3f6;
+  --btn-fg: #101114;
+  --node-bg: #f3f3f6;
+  --node-fg: #101114;
+  --accent-blue: #79a8ff;
+  --syn-kw: #c792ea;
+  --syn-com: #7c7c88;
+  --progress-track: #2b2c32;
+  --progress-fill: #f3f3f6;
+  --easy-bg: #10241d;
+  --badge-bg: #1c1d22;
+  --badge-text: #e4e4ea;
+  --reveal-dash: #3a3b42;
+  --green-dash: #2c5a4d;
+  --warn: #e3b341;
+  --err: #ff7b7b;
+}
+
+/* ─── Patterns layout shell ──────────────────────────────────────────────── */
+
+.patterns-page {
+  min-height: 100vh;
+  background: var(--canvas);
+  color: var(--ink-2);
+  font-family: Inter, Arial, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color .25s ease;
+}
+
+.patterns-page * {
+  transition: background-color .22s ease, border-color .22s ease, color .15s ease;
+  box-sizing: border-box;
+}
+
+.patterns-page ::selection {
+  background: #ffad9b;
+  color: #17171c;
+}
+
+/* ─── Nav ────────────────────────────────────────────────────────────────── */
+
+.p-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--nav-bg);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--hairline);
+  height: 64px;
+}
+
+.p-nav-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  height: 64px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.p-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.p-wordmark-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: var(--ink);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.p-wordmark-text {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+
+.p-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-family: Inter, sans-serif;
+  font-size: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.p-nav-link {
+  color: var(--slate);
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+}
+
+.p-nav-link:hover { color: var(--ink); }
+
+.p-nav-link.active {
+  color: var(--ink);
+}
+
+.p-nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  bottom: -22px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.p-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.p-theme-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0;
+}
+
+.p-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--inset-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* ─── Pattern card (index) ───────────────────────────────────────────────── */
+
+.p-card {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  padding: 24px;
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  min-height: 208px;
+  text-decoration: none;
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.p-card:hover {
+  border-color: var(--ink);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, .06);
+}
+
+.p-cat-chip {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--coral);
+  border: 1px solid var(--coral-soft);
+  border-radius: 8px;
+  padding: 3px 9px;
+}
+
+/* ─── Code blocks ────────────────────────────────────────────────────────── */
+
+.p-code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  padding: 22px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--code-text);
+  overflow: auto;
+  margin: 0;
+}
+
+.p-code-inset {
+  background: var(--inset-bg);
+  border-radius: 4px;
+  padding: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--code-text);
+  overflow: auto;
+  margin: 0;
+}
+
+/* ─── Accordion (subpatterns) ────────────────────────────────────────────── */
+
+.p-accordion {
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.p-accordion-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 24px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+}
+
+
+.p-accordion-body {
+  display: none;
+  padding: 0 24px 24px;
+}
+
+.p-accordion-body.open { display: block; }
+
+/* ─── Checklist (techniques) ─────────────────────────────────────────────── */
+
+.p-check-row {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 16px 0;
+  border-top: 1px solid var(--hairline);
+  cursor: pointer;
+  user-select: none;
+}
+
+.p-check-box {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  margin-top: 1px;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.p-check-row.checked .p-check-box {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--canvas);
+}
+
+.p-check-row.checked .p-check-label {
+  color: var(--muted);
+}
+
+/* ─── Reading order segmented control ───────────────────────────────────── */
+
+.p-seg-wrap {
+  display: flex;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  padding: 3px;
+  background: var(--card);
+}
+
+.p-seg-btn {
+  font-family: Inter, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  cursor: pointer;
+  border-radius: 9999px;
+  padding: 7px 16px;
+  transition: all .2s ease;
+  background: transparent;
+  color: var(--slate);
+}
+
+.p-seg-btn.active {
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+/* ─── Mono label utility ─────────────────────────────────────────────────── */
+
+.p-mono-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  letter-spacing: 0.28px;
+  text-transform: uppercase;
+}
+
+.p-mono-label-sm {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+/* ─── Complexity badge ───────────────────────────────────────────────────── */
+
+.p-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--badge-text);
+  background: var(--badge-bg);
+  border-radius: 9999px;
+  padding: 5px 12px;
+  white-space: nowrap;
+}

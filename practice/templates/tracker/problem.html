@@ -1,385 +1,604 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import page_header %}
-{% block title %}{{ problem.title }} — Tracker{% endblock %}
+{% block title %}{{ problem.title }} — Problems{% endblock %}
 
-{% block flash_width %}w-[85%] mx-auto{% endblock %}
-{% block main_class %}py-8{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-0{% endblock %}
+
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<style>
+  .hljs { background: transparent !important; padding: 0 !important; }
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --green-text:#003c33; --band-bg:#003c33; --inset-bg:#eeece7;
+    --btn-bg:#17171c; --btn-fg:#ffffff;
+    --accent-blue:#1863dc;
+    --easy-bg:#edfce9; --badge-bg:#eeece7; --badge-text:#212121;
+    --warn:#b8860b; --err:#b30000; --err-bg:#fbecec;
+    --slab:#17171c; --slab-fg:#f4f3f0; --slab-fg-dim:rgba(244,243,240,.52); --slab-fg-quiet:rgba(244,243,240,.34);
+    --slab-line:rgba(255,255,255,.13);
+    --b-green-bg:#e7f7ec; --b-green-fg:#15795b;
+    --b-coral-bg:#ffefe9; --b-coral-fg:#d6543a;
+    --b-neutral-bg:#eeece7; --b-neutral-fg:#57544c;
+    --badge-ring:rgba(0,0,0,.07);
+    --code-bg:#17171c; --code-fg:#f4f3f0; --code-fg-dim:rgba(244,243,240,.52);
+    --code-line:rgba(255,255,255,.13); --code-accent:#ff7759;
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --green-text:#7fd9b8; --band-bg:#06352d; --inset-bg:#1c1d22;
+    --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --accent-blue:#79a8ff;
+    --easy-bg:#10241d; --badge-bg:#1c1d22; --badge-text:#e4e4ea;
+    --warn:#e3b341; --err:#ff7b7b; --err-bg:#2c1a1a;
+    --slab:#efece5; --slab-fg:#17171c; --slab-fg-dim:rgba(23,23,28,.55); --slab-fg-quiet:rgba(23,23,28,.36);
+    --slab-line:rgba(0,0,0,.13);
+    --b-green-bg:#13332a; --b-green-fg:#6fd6ad;
+    --b-coral-bg:#3a241e; --b-coral-fg:#ff9d85;
+    --b-neutral-bg:#23242a; --b-neutral-fg:#b6b6c0;
+    --badge-ring:rgba(255,255,255,.09);
+    --code-bg:#efe7d6; --code-fg:#17171c; --code-fg-dim:rgba(23,23,28,.5);
+    --code-line:rgba(0,0,0,.1); --code-accent:#c34a30;
+  }
+  body {
+    background:var(--canvas) !important;
+    color:var(--ink-2) !important;
+    font-family:Inter,Arial,system-ui,sans-serif !important;
+    -webkit-font-smoothing:antialiased;
+  }
+  body * { transition:background-color .22s ease, border-color .22s ease, color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+
+  /* attempt table grid */
+  .att-row {
+    display:grid;
+    grid-template-columns:34px 110px 64px 80px 1fr 1fr 1fr 1fr;
+    gap:12px;
+    align-items:center;
+  }
+
+  /* inline checkbox */
+  .att-check {
+    appearance:none; -webkit-appearance:none;
+    width:18px; height:18px; border-radius:5px;
+    border:1.5px solid var(--hairline);
+    background:transparent; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex:none; position:relative;
+  }
+  .att-check:checked { background:var(--coral); border-color:var(--coral); }
+  .att-check:checked::after {
+    content:''; position:absolute;
+    left:50%; top:45%;
+    width:4px; height:8px;
+    border:2px solid #fff; border-top:none; border-left:none;
+    transform:translate(-50%,-50%) rotate(45deg);
+  }
+
+  /* solution toggle */
+  .sol-card { border:1px solid var(--hairline); border-radius:16px; background:var(--card); }
+  .sol-body { display:none; }
+  .sol-body.open { display:block; }
+</style>
+{% endblock %}
 
 {% block content %}
+{% include "_nav.html" %}
 
-<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
+<div style="max-width:1180px;margin:0 auto;padding:0 32px 110px;">
 
-  <div class="px-6 pb-6 pt-6">
-
-    {% call page_header([('Overview', url_for('tracker.index')), (problem.title, none)]) %}
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold text-zinc-100">
-            {% if problem.number %}#{{ problem.number }} — {% endif %}{{ problem.title }}
-          </h1>
-          <div class="flex flex-wrap gap-1.5 mt-2">
-            <span class="text-xs px-2 py-0.5 rounded-full font-medium ring-1 ring-inset
-              {{ 'text-emerald-400 bg-emerald-950 ring-emerald-900' if problem.official_difficulty == 'Easy' else
-                 'text-amber-400 bg-amber-950 ring-amber-900' if problem.official_difficulty == 'Medium' else
-                 'text-red-400 bg-red-950 ring-red-900' }}">
-              {{ problem.official_difficulty }}
-            </span>
-            <span class="text-xs px-2 py-0.5 rounded-full font-medium ring-1 ring-inset
-              {{ 'text-emerald-400 bg-emerald-950 ring-emerald-900' if problem.schedule_status == 'mastered' else
-                 'text-amber-400 bg-amber-950 ring-amber-900' if problem.schedule_status == 'review' else
-                 'text-blue-400 bg-blue-950 ring-blue-900' if problem.schedule_status == 'learning' else
-                 'text-zinc-400 bg-zinc-800 ring-zinc-700' }}">
-              {{ problem.schedule_status | capitalize }}
-            </span>
-            {% for tag in problem.topic_tags %}
-              <span class="text-xs px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 ring-1 ring-inset ring-zinc-700">{{ tag.name }}</span>
-            {% endfor %}
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          {% if problem.url %}
-            <a href="{{ problem.url }}" target="_blank" rel="noopener"
-               class="rounded-md bg-emerald-900 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-800 transition-colors">
-              Open
-            </a>
-          {% endif %}
-          <a href="{{ url_for('tracker.edit_problem', problem_id=problem.id) }}"
-             class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-700 transition-colors">
-            Edit
-          </a>
-          <form method="POST" action="{{ url_for('tracker.delete_problem', problem_id=problem.id) }}"
-                onsubmit="return confirm('Delete this problem and all its attempts?')" class="inline">
-            <button type="submit"
-                    class="rounded-md bg-red-950 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-900 transition-colors">
-              Delete
-            </button>
-          </form>
-        </div>
-      </div>
-    {% endcall %}
-
-{# ── Answer key ───────────────────────────────────────────────────────────── #}
-{% if problem.description or problem.true_pattern or problem.key_insight or problem.optimal_time %}
-  <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 mb-6 space-y-4">
-    <h2 class="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Answer Key</h2>
-
-    {% if problem.description %}
-      <div>
-        <p class="text-xs text-zinc-500 mb-1">Description</p>
-        <p class="text-sm text-zinc-200">{{ problem.description }}</p>
-      </div>
+  {# ── Breadcrumb ───────────────────────────────────────────────────────────── #}
+  <div style="display:flex;align-items:center;gap:9px;padding:28px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+    <a href="{{ url_for('tracker.index') }}" style="color:var(--slate);text-decoration:none;">Problems</a>
+    <span>&rsaquo;</span>
+    {% if problem.topic_tags %}
+      <span style="color:var(--slate);">{{ problem.topic_tags[0].name }}</span>
+      <span>&rsaquo;</span>
     {% endif %}
-
-    {% if problem.key_insight %}
-      <div>
-        <p class="text-xs text-zinc-500 mb-1">Key Insight</p>
-        <p class="text-sm text-zinc-200 font-medium text-indigo-300">{{ problem.key_insight }}</p>
-      </div>
-    {% endif %}
-
-    {% if problem.true_pattern %}
-      <div>
-        <p class="text-xs text-zinc-500 mb-1">Pattern / Approach</p>
-        <p class="text-sm text-zinc-200">{{ problem.true_pattern }}</p>
-      </div>
-    {% endif %}
-
-    {% if problem.optimal_time or problem.optimal_space %}
-      <div class="flex gap-6">
-        {% if problem.optimal_time %}
-          <div>
-            <p class="text-xs text-zinc-500 mb-1">Time</p>
-            <p class="text-sm font-mono text-zinc-200">{{ problem.optimal_time }}</p>
-          </div>
-        {% endif %}
-        {% if problem.optimal_space %}
-          <div>
-            <p class="text-xs text-zinc-500 mb-1">Space</p>
-            <p class="text-sm font-mono text-zinc-200">{{ problem.optimal_space }}</p>
-          </div>
-        {% endif %}
-      </div>
-    {% endif %}
-  </div>
-{% endif %}
-
-{# ── Schedule ─────────────────────────────────────────────────────────────── #}
-{% set nr = problem.schedule_next_review %}
-{% if not nr %}
-  {% set schedule_dot = 'bg-zinc-600' %}
-{% elif nr < today %}
-  {% set schedule_dot = 'bg-red-500' %}
-{% elif nr == today %}
-  {% set schedule_dot = 'bg-yellow-400' %}
-{% else %}
-  {% set schedule_dot = 'bg-emerald-500' %}
-{% endif %}
-
-<div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
-  <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-    <span class="size-2 rounded-full shrink-0 {{ schedule_dot }}"></span>
-    <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Schedule</h2>
-    {% if problem.schedule_overridden %}
-      <span class="ml-1 text-xs text-amber-400 bg-amber-950 px-2 py-0.5 rounded-full">Overridden</span>
-    {% endif %}
+    <span style="color:var(--ink);">{{ problem.title }}</span>
   </div>
 
-  <div class="grid grid-cols-5 divide-x divide-zinc-800">
-
-    {# Next Review — with inline override toggle #}
-    <div class="px-5 py-6">
-      <div class="flex items-center gap-2 mb-2">
-        <p class="text-xs font-medium text-zinc-500">Next Review</p>
-        <button type="button" id="override-btn"
-                onclick="toggleOverride(this)"
-                class="text-xs px-1.5 py-0.5 rounded bg-red-950 text-red-400 hover:bg-red-900 transition-colors">
-          Override
-        </button>
-      </div>
-      <div id="review-display">
-        {% if nr %}
-          {% set _months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
-          {% set _p = nr.split('-') %}
-          <p class="text-2xl font-semibold tracking-tight text-zinc-100">
-            {{ _months[_p[1] | int] }} {{ _p[2] | int }}<span class="font-light text-zinc-400">, {{ _p[0] }}</span>
-          </p>
+  {# ── Hero ─────────────────────────────────────────────────────────────────── #}
+  <section style="padding:30px 0 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:32px;flex-wrap:wrap;">
+    <div style="max-width:680px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+        {% if problem.number %}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Problem #{{ problem.number }}</span>
+        {% endif %}
+        {% if problem.official_difficulty == 'Easy' %}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--green-text);background:var(--easy-bg);border-radius:9999px;padding:3px 10px;">Easy</span>
+        {% elif problem.official_difficulty == 'Medium' %}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--warn);background:#fbf2df;border-radius:9999px;padding:3px 10px;">Medium</span>
         {% else %}
-          <p class="text-2xl font-semibold tracking-tight text-zinc-600">—</p>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--err);background:var(--err-bg);border-radius:9999px;padding:3px 10px;">Hard</span>
         {% endif %}
       </div>
-      <form id="review-form" class="hidden"
-            method="POST" action="{{ url_for('tracker.set_next_review', problem_id=problem.id) }}">
-        <input type="date" name="next_review_date"
-               value="{{ nr or '' }}"
-               class="bg-zinc-800 border border-zinc-700 rounded px-2 py-1 text-zinc-100 text-sm w-full focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-      </form>
+      <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:54px;font-weight:400;line-height:1;letter-spacing:-1.1px;color:var(--ink);margin:0;">{{ problem.title }}</h1>
+      <div style="display:flex;gap:7px;margin-top:24px;flex-wrap:wrap;">
+        {% for tag in problem.topic_tags %}
+          {% if tag.color_category == 'green' %}
+            <span style="font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:3px 10px;background:var(--b-green-bg);color:var(--b-green-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">{{ tag.name }}</span>
+          {% else %}
+            <span style="font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:3px 10px;background:var(--b-coral-bg);color:var(--b-coral-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">{{ tag.name }}</span>
+          {% endif %}
+        {% endfor %}
+      </div>
     </div>
-
-    {# Interval #}
-    <div class="px-5 py-6">
-      <p class="text-xs font-medium text-zinc-500 mb-2">Interval</p>
-      <p class="text-2xl font-semibold tracking-tight text-zinc-100">
-        {{ problem.schedule_interval }}<span class="text-sm text-zinc-500 ml-1">d</span>
-      </p>
-    </div>
-
-    {# Avg Grade #}
-    <div class="px-5 py-6">
-      <p class="text-xs font-medium text-zinc-500 mb-2">Avg Grade</p>
-      {% if stats.avg_grade_label %}
-        <p class="text-2xl font-semibold tracking-tight
-          {{ 'text-emerald-400' if stats.avg_grade_label == 'A' else
-             'text-blue-400'    if stats.avg_grade_label == 'B' else
-             'text-amber-400'   if stats.avg_grade_label == 'C' else
-             'text-red-400' }}">
-          {{ stats.avg_grade_label }}
-        </p>
-      {% else %}
-        <p class="text-2xl font-semibold tracking-tight text-zinc-600">—</p>
+    <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-end;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
+        {% if problem.url %}
+          <a href="{{ problem.url }}" target="_blank" rel="noopener"
+             style="display:inline-flex;align-items:center;gap:9px;font-family:Inter;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:11px 22px;cursor:pointer;text-decoration:none;">
+            Open in LeetCode <span style="font-family:'JetBrains Mono',monospace;font-size:15px;line-height:1;">&#8599;</span>
+          </a>
+        {% endif %}
+        <a href="{{ url_for('tracker.edit_problem', problem_id=problem.id) }}"
+           style="display:inline-flex;align-items:center;font-family:Inter;font-size:14px;font-weight:500;color:var(--body);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:11px 22px;text-decoration:none;">
+          Edit
+        </a>
+      </div>
+      {% if last_solved %}
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:0.2px;">last solved {{ last_solved }}</span>
       {% endif %}
     </div>
+  </section>
 
-    {# Reps #}
-    <div class="px-5 py-6">
-      <p class="text-xs font-medium text-zinc-500 mb-2">Reps</p>
-      <p class="text-2xl font-semibold tracking-tight text-zinc-100">{{ problem.schedule_n }}</p>
+  {# ── SR Slab ──────────────────────────────────────────────────────────────── #}
+  <section style="margin-top:30px;background:var(--slab);border-radius:22px;padding:28px 32px 30px;">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:26px;flex-wrap:wrap;">
+      <span style="display:flex;align-items:center;gap:10px;">
+        <span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg);">Spaced repetition</span>
+      </span>
+      <span style="font-family:Inter;font-size:13px;color:var(--slab-fg-dim);">SM-2 schedule &middot; graded recall</span>
     </div>
 
-    {# Ease Factor #}
-    <div class="px-5 py-6">
-      <p class="text-xs font-medium text-zinc-500 mb-2">Ease Factor</p>
-      <p class="text-2xl font-semibold tracking-tight text-zinc-100">{{ "%.2f"|format(problem.schedule_ease) }}</p>
+    <div style="display:grid;grid-template-columns:0.95fr 1.6fr;gap:0;align-items:stretch;">
+
+      {# Next review #}
+      <div style="padding-right:34px;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);">Next review</span>
+          <button onclick="toggleOverride(this)" id="override-btn"
+                  style="font-family:Inter;font-size:12px;color:var(--slab-fg-dim);background:transparent;border:1px solid var(--slab-line);border-radius:9999px;padding:3px 11px;cursor:pointer;line-height:1.3;">
+            Override
+          </button>
+        </div>
+        <div id="review-display">
+          {% if problem.schedule_next_review %}
+            {% set _p = problem.schedule_next_review.split('-') %}
+            {% set _months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:50px;font-weight:400;line-height:.9;letter-spacing:-1.4px;color:var(--slab-fg);">
+              {{ _months[_p[1]|int] }} {{ _p[2]|int }}
+            </span>
+            <div style="font-family:Inter;font-size:15px;color:var(--slab-fg-dim);margin-top:14px;">
+              {% if next_review_days is not none %}
+                {% if next_review_days == 0 %}today{% elif next_review_days == 1 %}in 1 day{% elif next_review_days > 0 %}in {{ next_review_days }} days{% else %}{{ -next_review_days }} day{{ 's' if -next_review_days > 1 }} ago{% endif %}
+                {% if next_review_weekday %} &middot; {{ next_review_weekday }}{% endif %}
+              {% endif %}
+            </div>
+          {% else %}
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:50px;font-weight:400;line-height:.9;letter-spacing:-1.4px;color:var(--slab-fg-dim);">—</span>
+            <div style="font-family:Inter;font-size:14px;color:var(--slab-fg-dim);margin-top:14px;">no attempts yet</div>
+          {% endif %}
+        </div>
+        <form id="review-form" style="display:none;"
+              method="POST" action="{{ url_for('tracker.set_next_review', problem_id=problem.id) }}">
+          <input type="date" name="next_review_date" value="{{ problem.schedule_next_review or '' }}"
+                 style="background:rgba(255,255,255,.1);border:1px solid var(--slab-line);border-radius:8px;padding:8px 12px;color:var(--slab-fg);font-family:Inter;font-size:14px;width:100%;box-sizing:border-box;" />
+          <button type="submit"
+                  style="margin-top:10px;font-family:Inter;font-size:13px;font-weight:500;color:var(--slab-fg);background:rgba(255,255,255,.12);border:none;border-radius:9999px;padding:7px 18px;cursor:pointer;width:100%;">
+            Save date
+          </button>
+        </form>
+      </div>
+
+      {# Stats grid #}
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);border-left:1px solid var(--slab-line);">
+        {# Interval #}
+        <div style="padding:4px 22px;display:flex;flex-direction:column;justify-content:flex-start;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:18px;">Interval</div>
+          <div style="display:flex;align-items:baseline;gap:6px;">
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:.9;letter-spacing:-1px;color:var(--slab-fg);">{{ problem.schedule_interval }}</span>
+            <span style="font-family:Inter;font-size:13px;color:var(--slab-fg-dim);">days</span>
+          </div>
+        </div>
+        {# Avg Grade #}
+        <div style="padding:4px 22px;display:flex;flex-direction:column;justify-content:flex-start;border-left:1px solid var(--slab-line);">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:18px;">Avg Grade</div>
+          <div style="display:flex;align-items:baseline;gap:6px;">
+            {% set grade_colors = {'A': '#22c55e', 'B': '#60a5fa', 'C': '#fbbf24', 'F': '#f87171'} %}
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:.9;letter-spacing:-1px;color:{{ grade_colors.get(stats.avg_grade_label, 'var(--slab-fg)') }};">
+              {{ stats.avg_grade_label or '—' }}
+            </span>
+            {% if stats.avg_grade %}
+              <span style="font-family:Inter;font-size:13px;color:var(--slab-fg-dim);">{{ '%.2f'|format(stats.avg_grade) }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {# Reps #}
+        <div style="padding:4px 22px;display:flex;flex-direction:column;justify-content:flex-start;border-left:1px solid var(--slab-line);">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:18px;">Reps</div>
+          <div style="display:flex;align-items:baseline;gap:6px;">
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:.9;letter-spacing:-1px;color:var(--slab-fg);">{{ problem.schedule_n }}</span>
+            <span style="font-family:Inter;font-size:13px;color:var(--slab-fg-dim);">total</span>
+          </div>
+        </div>
+        {# Ease Factor #}
+        {% set _ease = problem.schedule_ease %}
+        {% set _ease_frac = [0, [1, (_ease - 1.30) / (2.50 - 1.30)] | min] | max %}
+        {% set _ease_pct = (3 + _ease_frac * 94) | round(1) %}
+        {% set _ease_color = '#ff6b6b' if _ease_frac < 0.34 else ('#ffc24b' if _ease_frac < 0.67 else '#36d399') %}
+        <div style="padding:4px 22px;display:flex;flex-direction:column;justify-content:flex-start;border-left:1px solid var(--slab-line);">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:18px;">Ease factor</div>
+          <div style="display:flex;align-items:baseline;gap:6px;">
+            <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:.9;letter-spacing:-1px;color:{{ _ease_color }};">{{ '%.2f'|format(_ease) }}</span>
+          </div>
+          <div style="margin-top:15px;">
+            <div role="meter" aria-valuemin="1.30" aria-valuemax="2.50" aria-valuenow="{{ '%.2f'|format(_ease) }}"
+                 style="position:relative;height:7px;border-radius:9999px;background:linear-gradient(90deg,#ff6b6b 0%,#ffc24b 50%,#36d399 100%);">
+              <div style="position:absolute;top:50%;left:{{ _ease_pct }}%;transform:translate(-50%,-50%);width:4px;height:16px;border-radius:9999px;background:var(--slab-fg);box-shadow:0 0 0 2px var(--slab);"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.2px;color:var(--slab-fg-quiet);">
+              <span>1.30</span>
+              <span>2.50</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
+  </section>
 
-  </div>
-</div>
+  {# ── Attempts ─────────────────────────────────────────────────────────────── #}
+  <section style="margin-top:24px;border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:24px;">
 
-<script>
-  function toggleOverride(btn) {
-    const display = document.getElementById('review-display');
-    const form = document.getElementById('review-form');
-    const input = form.querySelector('input[type="date"]');
-    const originalValue = input.defaultValue;
-
-    if (btn.textContent.trim() === 'Save') {
-      if (input.value && input.value !== originalValue) {
-        form.submit();
-        return;
-      }
-      display.classList.remove('hidden');
-      form.classList.add('hidden');
-      btn.textContent = 'Override';
-      btn.classList.remove('bg-emerald-900', 'text-emerald-400', 'hover:bg-emerald-800');
-      btn.classList.add('bg-red-950', 'text-red-400', 'hover:bg-red-900');
-    } else {
-      display.classList.add('hidden');
-      form.classList.remove('hidden');
-      btn.textContent = 'Save';
-      btn.classList.remove('bg-red-950', 'text-red-400', 'hover:bg-red-900');
-      btn.classList.add('bg-emerald-900', 'text-emerald-400', 'hover:bg-emerald-800');
-    }
-  }
-</script>
-
-{# ── Attempts ─────────────────────────────────────────────────────────────── #}
-<div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden">
-
-  <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
-    <div class="flex items-center gap-2">
-      <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Attempts</h2>
-      <span class="text-xs text-zinc-600">{{ problem.attempts | length }}</span>
-    </div>
-    <div class="flex items-center gap-2">
-      <div id="attempts-normal-btns" class="flex items-center gap-2">
-        <button type="button" onclick="enterAttemptsEdit()"
-                class="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Attempts</span>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">{{ problem.attempts | length }} logged</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button id="del-btn" onclick="deleteSelected()"
+                style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:8px 16px;cursor:default;border:1px solid var(--hairline);background:transparent;color:var(--muted);">
           Delete
         </button>
         <a href="{{ url_for('tracker.add_attempt', problem_id=problem.id) }}"
-           class="rounded-md bg-indigo-950 px-2.5 py-1 text-xs font-semibold text-indigo-300 ring-1 ring-inset ring-indigo-700 hover:bg-indigo-900 transition-colors">
-          Add
+           style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block;">
+          Add attempt
         </a>
       </div>
-      <div id="attempts-edit-btns" class="flex items-center gap-2" style="display:none">
-        <button type="button" onclick="cancelAttemptsEdit()"
-                class="rounded-md bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
-          Cancel
-        </button>
-        <button type="button" onclick="saveAttemptsEdit()"
-                class="rounded-md bg-red-950 px-2.5 py-1 text-xs font-semibold text-red-300 ring-1 ring-inset ring-red-800 hover:bg-red-900 transition-colors">
-          Save
-        </button>
-      </div>
     </div>
+
+    <form id="bulk-delete-form" method="POST" action="{{ url_for('tracker.bulk_delete_attempts', problem_id=problem.id) }}"></form>
+
+    {# Table header #}
+    <div class="att-row" style="padding:0 8px 12px;border-bottom:1px solid var(--hairline);align-items:end;">
+      <span id="all-check-wrap" onclick="toggleAll()" style="cursor:pointer;">
+        <span id="all-check" class="att-check" style="display:flex;"></span>
+      </span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Date</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Grade</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Time</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);text-align:center;">No syntax hint</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);text-align:center;">No soln hint</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);text-align:center;">Runtime</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);text-align:center;">Space</span>
+    </div>
+
+    {# Attempt rows #}
+    {% for attempt in problem.attempts %}
+      {% set grade_colors = {'Easy': 'var(--green-text)', 'Good': 'var(--accent-blue)', 'Hard': 'var(--warn)', 'Failed': 'var(--err)'} %}
+      {% set grade_labels = {'Easy': 'A', 'Good': 'B', 'Hard': 'C', 'Failed': 'F'} %}
+      <div class="att-row" id="att-row-{{ attempt.id }}"
+           style="padding:14px 8px;border-bottom:1px solid var(--hairline);cursor:pointer;"
+           onmouseenter="this.style.background='var(--surface)'" onmouseleave="this.style.background=''"
+           onclick="attRowClick(event, {{ attempt.id }}, '{{ url_for('tracker.view_attempt', attempt_id=attempt.id) }}')">
+        <input type="checkbox" class="att-check att-sel" data-id="{{ attempt.id }}"
+               onclick="event.stopPropagation(); updateDeleteBtn();" />
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--body);">{{ attempt.date }}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:{{ grade_colors.get(attempt.grade, 'var(--muted)') }};">
+          {{ grade_labels.get(attempt.grade, '—') }}
+        </span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--body);">
+          {{ attempt.time_taken_minutes }}m
+        </span>
+        {# No syntax hint = did NOT use syntax hint #}
+        <span style="display:flex;justify-content:center;">
+          {% if not attempt.syntax_hint_used %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--easy-bg);color:var(--green-text);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;line-height:1;">&#10003;</span>
+          {% else %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--err-bg);color:var(--err);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:11px;line-height:1;">&#10005;</span>
+          {% endif %}
+        </span>
+        {# No solution hint = did NOT use solution hint #}
+        <span style="display:flex;justify-content:center;">
+          {% if not attempt.solution_hint_used %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--easy-bg);color:var(--green-text);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;line-height:1;">&#10003;</span>
+          {% else %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--err-bg);color:var(--err);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:11px;line-height:1;">&#10005;</span>
+          {% endif %}
+        </span>
+        <span style="display:flex;justify-content:center;">
+          {% if attempt.runtime_ideal %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--easy-bg);color:var(--green-text);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;line-height:1;">&#10003;</span>
+          {% else %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--err-bg);color:var(--err);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:11px;line-height:1;">&#10005;</span>
+          {% endif %}
+        </span>
+        <span style="display:flex;justify-content:center;">
+          {% if attempt.space_ideal %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--easy-bg);color:var(--green-text);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;line-height:1;">&#10003;</span>
+          {% else %}
+            <span style="width:24px;height:24px;border-radius:9999px;background:var(--err-bg);color:var(--err);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:11px;line-height:1;">&#10005;</span>
+          {% endif %}
+        </span>
+      </div>
+    {% else %}
+      <div style="padding:40px 0;text-align:center;font-family:Inter;font-size:15px;color:var(--muted);">
+        No attempts yet. Log your first run with &ldquo;Add attempt&rdquo;.
+      </div>
+    {% endfor %}
+
+    {# Legend #}
+    {% if problem.attempts %}
+    <div style="display:flex;align-items:center;gap:20px;margin-top:18px;font-family:Inter;font-size:12px;color:var(--body);flex-wrap:wrap;">
+      <span style="display:flex;align-items:center;gap:7px;">
+        <span style="width:18px;height:18px;border-radius:9999px;background:var(--easy-bg);color:var(--green-text);display:flex;align-items:center;justify-content:center;font-size:11px;">&#10003;</span>
+        requirement met
+      </span>
+      <span style="display:flex;align-items:center;gap:7px;">
+        <span style="width:18px;height:18px;border-radius:9999px;background:var(--err-bg);color:var(--err);display:flex;align-items:center;justify-content:center;font-size:10px;">&#10005;</span>
+        missed — hint used or limit not reached
+      </span>
+    </div>
+    {% endif %}
+
+  </section>
+
+  {# ── Solutions ────────────────────────────────────────────────────────────── #}
+  {% if problem.solutions %}
+  <section style="margin-top:32px;display:flex;flex-direction:column;gap:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:2px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--green-text);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Solutions</span>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">{{ problem.solutions | length }} approach{{ 'es' if problem.solutions | length != 1 }}</span>
+      </div>
+      <a href="{{ url_for('tracker.add_solution', problem_id=problem.id) }}"
+         style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block;">
+        Add solution
+      </a>
+    </div>
+
+    {% for sol in problem.solutions %}
+      {% set kicker = sol.kind if sol.kind else ('Optimal' if sol.is_primary else ('Brute force' if loop.last and not sol.is_primary else 'Alternative')) %}
+      {% set badge_good = 'font-family:\'JetBrains Mono\',monospace;font-size:12px;border-radius:9999px;padding:5px 12px;white-space:nowrap;color:var(--green-text);background:var(--easy-bg);' %}
+      {% set badge_neutral = 'font-family:\'JetBrains Mono\',monospace;font-size:12px;border-radius:9999px;padding:5px 12px;white-space:nowrap;color:var(--badge-text);background:var(--badge-bg);' %}
+      <div class="sol-card" id="sol-card-{{ loop.index }}">
+        <div onclick="toggleSol({{ loop.index }})"
+             style="display:flex;align-items:center;gap:18px;padding:22px 24px;cursor:pointer;">
+          <span id="sol-sign-{{ loop.index }}" style="font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--muted);width:14px;flex:none;">{% if loop.first %}−{% else %}+{% endif %}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span style="font-family:Inter;font-size:20px;color:var(--ink);line-height:1.2;">{{ sol.approach_name }}</span>
+            </div>
+            {% if sol.d_insight %}
+              <div style="font-family:Inter;font-size:14px;color:var(--body);margin-top:4px;">{{ sol.d_insight[:160] }}{% if sol.d_insight|length > 160 %}…{% endif %}</div>
+            {% endif %}
+          </div>
+          <div style="display:flex;gap:8px;flex:none;">
+            {% if sol.time_complexity %}
+              <span style="{{ badge_good if sol.is_primary else badge_neutral }}">Time {{ sol.time_complexity }}</span>
+            {% endif %}
+            {% if sol.space_complexity %}
+              <span style="{{ badge_neutral }}">Space {{ sol.space_complexity }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="sol-body {{ 'open' if loop.first }}" id="sol-body-{{ loop.index }}">
+          <div style="padding:0 24px 24px;">
+            {% if sol.d_bruteforce or sol.d_bottleneck or sol.d_pattern_link or sol.d_invariant %}
+              {% set steps = [
+                ('Brute force', sol.d_bruteforce),
+                ('Bottleneck', sol.d_bottleneck),
+                ('Pattern link', sol.d_pattern_link),
+                ('Invariant', sol.d_invariant),
+              ] %}
+              {% for label, content in steps %}
+                {% if content %}
+                  <div style="margin-bottom:12px;">
+                    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">{{ label }}</span>
+                    <p style="font-family:Inter;font-size:15px;line-height:1.55;color:var(--ink-2);margin:6px 0 0;">{{ content }}</p>
+                  </div>
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if sol.code %}
+              <div style="background:var(--code-bg);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);margin-top:16px;">
+                <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--code-line);">
+                  <span style="width:10px;height:10px;border-radius:9999px;background:#ff6157;flex:none;"></span>
+                  <span style="width:10px;height:10px;border-radius:9999px;background:#ffbe2e;flex:none;"></span>
+                  <span style="width:10px;height:10px;border-radius:9999px;background:#2aca44;flex:none;"></span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--code-fg-dim);flex:1;">solution.py</span>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--code-accent);border:1px solid var(--code-line);border-radius:9999px;padding:3px 10px;">Python</span>
+                </div>
+                <pre style="margin:0;padding:20px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow:auto;"><code class="language-python">{{ sol.code }}</code></pre>
+              </div>
+            {% endif %}
+            <div style="display:flex;gap:12px;margin-top:16px;">
+              <a href="{{ url_for('tracker.view_attempt', attempt_id=problem.attempts[0].id) if problem.attempts else '#' }}"
+                 style="display:none;"></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {# ── No solutions yet — show Add solution CTA ────────────────────────────── #}
+  {% if not problem.solutions %}
+  <div style="margin-top:32px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <span style="font-family:Inter;font-size:14px;color:var(--muted);">No solutions documented yet.</span>
+    <a href="{{ url_for('tracker.add_solution', problem_id=problem.id) }}"
+       style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block;">
+      Add solution
+    </a>
   </div>
+  {% endif %}
 
-  <form id="attempts-delete-form" method="POST" action="{{ url_for('tracker.bulk_delete_attempts', problem_id=problem.id) }}"></form>
+  {# ── Answer Key (if no solutions yet) ────────────────────────────────────── #}
+  {% if not problem.solutions and (problem.description or problem.true_pattern or problem.optimal_time or problem.optimal_space or problem.key_insight) %}
+  <section style="margin-top:16px;border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:24px;">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+      <span style="width:8px;height:8px;border-radius:9999px;background:var(--green-text);flex:none;"></span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Answer Key</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:24px;">
+      <div>
+        {% if problem.true_pattern %}
+          <p style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Pattern</p>
+          <p style="font-family:Inter;font-size:14px;color:var(--ink-2);margin:0 0 16px;">{{ problem.true_pattern }}</p>
+        {% endif %}
+        {% if problem.optimal_time %}
+          <p style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Time</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink-2);margin:0 0 16px;">{{ problem.optimal_time }}</p>
+        {% endif %}
+        {% if problem.optimal_space %}
+          <p style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Space</p>
+          <p style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink-2);margin:0;">{{ problem.optimal_space }}</p>
+        {% endif %}
+      </div>
+      {% if problem.description or problem.key_insight %}
+      <div>
+        {% if problem.description %}
+          <p style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Description</p>
+          <p style="font-family:Inter;font-size:14px;line-height:1.6;color:var(--ink-2);margin:0 0 16px;white-space:pre-wrap;">{{ problem.description }}</p>
+        {% endif %}
+        {% if problem.key_insight %}
+          <p style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;">Key Insight</p>
+          <p style="font-family:Inter;font-size:14px;line-height:1.6;color:var(--ink-2);margin:0;white-space:pre-wrap;">{{ problem.key_insight }}</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
 
-  <div class="overflow-x-auto">
-    <table class="min-w-full">
-      <thead>
-        <tr>
-          <th scope="col" class="py-3 pl-5 pr-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Date</th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Grade</th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Time</th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Syntax Hint</th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Solution Hint</th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Runtime</th>
-          <th scope="col" class="px-3 py-3 text-left text-xs font-medium uppercase tracking-widest text-zinc-500">Space</th>
-          <th scope="col" class="py-3 pr-5"></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for attempt in problem.attempts %}
-          <tr id="att-row-{{ attempt.id }}"
-              class="transition-colors hover:bg-zinc-700/40 {{ 'bg-zinc-800/40' if loop.index is even else '' }} cursor-pointer"
-              onclick="attRowClick(event, {{ attempt.id }}, '{{ url_for('tracker.view_attempt', attempt_id=attempt.id) }}')">
-            <td class="whitespace-nowrap py-3.5 pl-5 pr-3 text-sm font-medium text-zinc-200">{{ attempt.date }}</td>
-            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
-              <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium
-                {{ 'text-emerald-400 bg-emerald-950' if attempt.grade == 'Easy' else
-                   'text-blue-400 bg-blue-950' if attempt.grade == 'Good' else
-                   'text-amber-400 bg-amber-950' if attempt.grade == 'Hard' else
-                   'text-red-400 bg-red-950' }}">
-                {{ attempt.grade }}
-              </span>
-            </td>
-            <td class="whitespace-nowrap px-3 py-3.5 text-sm text-zinc-500">{{ attempt.time_taken_minutes }}m</td>
-            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
-              {% if attempt.hint_used == 'syntax' %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
-            </td>
-            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
-              {% if attempt.hint_used == 'solution' %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
-            </td>
-            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
-              {% if attempt.runtime_ideal %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
-            </td>
-            <td class="whitespace-nowrap px-3 py-3.5 text-sm">
-              {% if attempt.space_ideal %}<span class="text-zinc-100">✓</span>{% else %}<span class="text-zinc-700">✗</span>{% endif %}
-            </td>
-            <td class="whitespace-nowrap py-3.5 pr-5 text-right">
-              <button type="button"
-                      class="att-x-btn p-0 text-sm leading-none text-zinc-600 hover:text-red-400 transition-colors"
-                      style="display:none"
-                      onclick="toggleAttMark(event, {{ attempt.id }})">✕</button>
-            </td>
-          </tr>
-        {% else %}
-          {% for i in range(3) %}
-            <tr class="{{ 'bg-zinc-800/40' if i % 2 == 1 else '' }}">
-              <td class="py-3.5 pl-5 pr-3"><div class="h-3 w-20 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5"><div class="h-3 w-14 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5"><div class="h-3 w-8 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5"><div class="h-3 w-4 rounded bg-zinc-700/50 animate-pulse"></div></td>
-              <td class="px-3 py-3.5 pr-5"></td>
-            </tr>
-          {% endfor %}
-        {% endfor %}
-      </tbody>
-    </table>
+  {# ── Danger zone ──────────────────────────────────────────────────────────── #}
+  <div style="margin-top:48px;display:flex;justify-content:flex-end;">
+    <form method="POST" action="{{ url_for('tracker.delete_problem', problem_id=problem.id) }}"
+          onsubmit="return confirm('Delete {{ problem.title }} and all its attempts?')">
+      <button type="submit"
+              style="font-family:Inter;font-size:13px;color:var(--err);background:transparent;border:1px solid var(--err);border-radius:9999px;padding:8px 20px;cursor:pointer;opacity:.6;"
+              onmouseenter="this.style.opacity='1'" onmouseleave="this.style.opacity='.6'">
+        Delete problem
+      </button>
+    </form>
   </div>
 
 </div>
 
-  </div>{# end page content #}
-
-</div>{# end outer page card #}
-
 <script>
-  const markedAtts = new Set();
-
-  function enterAttemptsEdit() {
-    document.getElementById('attempts-normal-btns').style.display = 'none';
-    document.getElementById('attempts-edit-btns').style.display = 'flex';
-    document.querySelectorAll('.att-x-btn').forEach(btn => btn.style.display = 'inline');
+  /* ── Override date toggle ─────────────────────────────────────────────────── */
+  function toggleOverride(btn) {
+    const display = document.getElementById('review-display');
+    const form = document.getElementById('review-form');
+    if (btn.textContent.trim() === 'Override') {
+      display.style.display = 'none';
+      form.style.display = 'block';
+      btn.textContent = 'Cancel';
+    } else {
+      display.style.display = '';
+      form.style.display = 'none';
+      btn.textContent = 'Override';
+    }
   }
 
-  function cancelAttemptsEdit() {
-    document.getElementById('attempts-edit-btns').style.display = 'none';
-    document.getElementById('attempts-normal-btns').style.display = 'flex';
-    markedAtts.forEach(id => setAttMark(id, false));
-    markedAtts.clear();
-    document.querySelectorAll('.att-x-btn').forEach(btn => btn.style.display = 'none');
+  /* ── Attempt row navigation ───────────────────────────────────────────────── */
+  function attRowClick(event, id, url) {
+    if (event.target.classList.contains('att-sel')) return;
+    window.location = url;
   }
 
-  function saveAttemptsEdit() {
-    const form = document.getElementById('attempts-delete-form');
+  /* ── Checkbox multi-select + delete ─────────────────────────────────────── */
+  const selected = new Set();
+
+  function updateDeleteBtn() {
+    const btn = document.getElementById('del-btn');
+    const n = selected.size;
+    if (n > 0) {
+      btn.textContent = 'Delete (' + n + ')';
+      btn.style.cursor = 'pointer';
+      btn.style.borderColor = 'var(--coral)';
+      btn.style.color = 'var(--coral)';
+    } else {
+      btn.textContent = 'Delete';
+      btn.style.cursor = 'default';
+      btn.style.borderColor = 'var(--hairline)';
+      btn.style.color = 'var(--muted)';
+    }
+    const allCheck = document.getElementById('all-check');
+    const all = document.querySelectorAll('.att-sel');
+    allCheck.checked = all.length > 0 && [...all].every(c => c.checked);
+  }
+
+  document.querySelectorAll('.att-sel').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const id = parseInt(cb.dataset.id, 10);
+      if (cb.checked) selected.add(id); else selected.delete(id);
+      updateDeleteBtn();
+      const row = document.getElementById('att-row-' + id);
+      if (row) row.style.boxShadow = cb.checked ? 'inset 3px 0 0 var(--coral)' : '';
+    });
+  });
+
+  function toggleAll() {
+    const checks = document.querySelectorAll('.att-sel');
+    const allChecked = [...checks].every(c => c.checked);
+    checks.forEach(cb => {
+      cb.checked = !allChecked;
+      const id = parseInt(cb.dataset.id, 10);
+      if (!allChecked) selected.add(id); else selected.delete(id);
+      const row = document.getElementById('att-row-' + id);
+      if (row) row.style.boxShadow = cb.checked ? 'inset 3px 0 0 var(--coral)' : '';
+    });
+    updateDeleteBtn();
+  }
+
+  function deleteSelected() {
+    if (selected.size === 0) return;
+    if (!confirm('Delete ' + selected.size + ' attempt(s)?')) return;
+    const form = document.getElementById('bulk-delete-form');
     form.querySelectorAll('input[name="attempt_id"]').forEach(el => el.remove());
-    markedAtts.forEach(id => {
-      const input = document.createElement('input');
-      input.type = 'hidden';
-      input.name = 'attempt_id';
-      input.value = id;
-      form.appendChild(input);
+    selected.forEach(id => {
+      const inp = document.createElement('input');
+      inp.type = 'hidden'; inp.name = 'attempt_id'; inp.value = id;
+      form.appendChild(inp);
     });
     form.submit();
   }
 
-  function toggleAttMark(event, id) {
-    event.stopPropagation();
-    if (markedAtts.has(id)) {
-      markedAtts.delete(id);
-      setAttMark(id, false);
-    } else {
-      markedAtts.add(id);
-      setAttMark(id, true);
-    }
-  }
-
-  function setAttMark(id, marked) {
-    const row = document.getElementById('att-row-' + id);
-    if (!row) return;
-    row.style.opacity = marked ? '0.4' : '';
-    row.querySelector('.att-x-btn').style.color = marked ? 'rgb(248 113 113)' : '';
-  }
-
-  function attRowClick(event, id, url) {
-    if (document.getElementById('attempts-edit-btns').style.display !== 'none') return;
-    window.location = url;
+  /* ── Solution accordion ───────────────────────────────────────────────────── */
+  function toggleSol(idx) {
+    const body = document.getElementById('sol-body-' + idx);
+    const sign = document.getElementById('sol-sign-' + idx);
+    const open = body.classList.toggle('open');
+    sign.textContent = open ? '−' : '+';
   }
 </script>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
 {% endblock %}

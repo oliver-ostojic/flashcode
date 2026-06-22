@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import pytest
 
-from practice.tracker.domain.dates import add_days, diff_days, is_on_or_before
+from practice.scheduling.dates import add_days, diff_days, is_on_or_before
+from practice.scheduling.sm2 import sm2
 from practice.tracker.domain.grading import GRADE_TO_QUALITY
-from practice.tracker.domain.sm2 import sm2
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 

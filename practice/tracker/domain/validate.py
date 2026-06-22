@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import datetime
 
 VALID_DIFFICULTIES: frozenset[str] = frozenset({"Easy", "Medium", "Hard"})
-VALID_HINT_USED: frozenset[str] = frozenset({"none", "syntax", "solution"})
 VALID_EDGE_CASES: frozenset[str] = frozenset({"all", "most", "none"})
 VALID_INPUT_TYPES: frozenset[str] = frozenset({"text", "code"})
 
@@ -45,9 +44,6 @@ def validate_attempt(data: dict) -> list[str]:
             errors.append("Time taken must be 0 or more minutes.")
     except (ValueError, TypeError):
         errors.append("Time taken must be a whole number of minutes.")
-
-    if data.get("hint_used") not in VALID_HINT_USED:
-        errors.append("Hint used must be none, syntax, or solution.")
 
     if data.get("edge_cases_met") not in VALID_EDGE_CASES:
         errors.append("Edge cases met must be all, most, or none.")

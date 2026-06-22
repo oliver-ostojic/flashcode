@@ -1,162 +1,642 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import page_header, grade_badge %}
-{% block title %}Attempt {{ attempt.date }} — {{ problem.title }}{% endblock %}
+{% block title %}{{ attempt.date }} — {{ problem.title }}{% endblock %}
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1180px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
 
-{% block flash_width %}w-[85%] mx-auto{% endblock %}
-{% block main_class %}py-8{% endblock %}
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --green-text:#003c33; --inset-bg:#eeece7;
+    --easy-bg:#edfce9; --warn:#b8860b; --err:#b30000; --err-bg:#fbecec;
+    --edit-ring:rgba(255,119,89,.5);
+    --code-bg:#17171c; --code-line:rgba(255,255,255,.13); --code-fg-dim:rgba(244,243,240,.52); --code-accent:#ff7759;
+    --code-txt:#f4f3f0;
+    --slab:#17171c; --slab-fg:#f4f3f0; --slab-fg-dim:rgba(244,243,240,.52); --slab-fg-quiet:rgba(244,243,240,.34);
+    --slab-line:rgba(255,255,255,.13);
+    --b-green-bg:#e7f7ec; --b-green-fg:#15795b;
+    --b-coral-bg:#ffefe9; --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb; --b-violet-fg:#8a4fa0;
+    --b-neutral-bg:#eeece7; --b-neutral-fg:#57544c;
+    --badge-ring:rgba(0,0,0,.07);
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --green-text:#7fd9b8; --inset-bg:#1c1d22;
+    --easy-bg:#10241d; --warn:#e3b341; --err:#ff7b7b; --err-bg:#2c1a1a;
+    --edit-ring:rgba(255,138,112,.5);
+    --code-bg:#efe7d6; --code-line:rgba(0,0,0,.1); --code-fg-dim:rgba(23,23,28,.5); --code-accent:#c34a30;
+    --code-txt:#17171c;
+    --slab:#efece5; --slab-fg:#17171c; --slab-fg-dim:rgba(23,23,28,.55); --slab-fg-quiet:rgba(23,23,28,.36);
+    --slab-line:rgba(0,0,0,.13);
+    --b-green-bg:#13332a; --b-green-fg:#6fd6ad;
+    --b-coral-bg:#3a241e; --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138; --b-violet-fg:#cba0dc;
+    --b-neutral-bg:#23242a; --b-neutral-fg:#b6b6c0;
+    --badge-ring:rgba(255,255,255,.09);
+  }
+  body { background:var(--canvas) !important; color:var(--ink-2) !important; font-family:Inter,Arial,system-ui,sans-serif !important; -webkit-font-smoothing:antialiased; }
+  ::selection { background:#ffad9b; color:#17171c; }
+  /* highlight.js token overrides — panel background handled by CSS vars */
+  code.hljs { background:transparent !important; color:inherit !important; padding:0 !important; }
+  .hljs-keyword,.hljs-meta { color:#c792ea; }
+  .hljs-built_in,.hljs-title.function_ { color:#86b0ff; }
+  .hljs-number,.hljs-literal { color:#7fd9b8; }
+  .hljs-comment { color:#7c7c88; font-style:italic; }
+  .hljs-string { color:#c3e88d; }
+  [data-theme="dark"] .hljs-keyword,[data-theme="dark"] .hljs-meta { color:#9b60aa; }
+  [data-theme="dark"] .hljs-built_in,[data-theme="dark"] .hljs-title.function_ { color:#1863dc; }
+  [data-theme="dark"] .hljs-number,[data-theme="dark"] .hljs-literal { color:#15795b; }
+  [data-theme="dark"] .hljs-comment { color:#93939f; }
+  [data-theme="dark"] .hljs-string { color:#6a8c3c; }
+  /* Check cards */
+  .check-card { display:flex; align-items:center; gap:14px; padding:15px 17px; border-radius:13px; cursor:default; border:1px solid var(--err); background:var(--err-bg); }
+  .check-card.on { border-color:var(--green-text); background:var(--easy-bg); }
+  .check-icon { width:26px; height:26px; border-radius:9999px; display:flex; align-items:center; justify-content:center; line-height:1; font-size:12px; background:transparent; border:1.5px solid var(--err); color:var(--err); flex:none; }
+  .check-card.on .check-icon { font-size:14px; background:var(--green-text); border-color:var(--green-text); color:var(--easy-bg); }
+  /* Edit-mode: cards become clickable */
+  #page-wrap.editing .check-card { cursor:pointer; }
+  /* Segment button for edge cases (edit mode) */
+  .edge-seg { display:block; flex:1; text-align:center; padding:9px 0; font-family:Inter,sans-serif; font-size:13px; font-weight:500; color:var(--slate); cursor:pointer; user-select:none; transition:background .15s, color .15s; }
+  #edge-none:checked + .edge-none { background:#ff6b6b; color:#fff; }
+  #edge-most:checked + .edge-most { background:#ffc24b; color:#17171c; }
+  #edge-all:checked  + .edge-all  { background:#36d399; color:#17171c; }
+  /* Complexity pills (edit mode) */
+  .cx-pill { display:block; font-family:'JetBrains Mono',monospace; font-size:12px; padding:5px 11px; border-radius:9999px; border:1px solid var(--hairline); color:var(--body); cursor:pointer; user-select:none; transition:background .15s, color .15s, border-color .15s; }
+  input[type="radio"].cx-radio:checked + .cx-pill { background:var(--coral); color:#fff; border-color:var(--coral); }
+  /* Mistake pills (edit mode) */
+  .mistake-pill-edit { display:block; font-family:Inter,sans-serif; font-size:13px; font-weight:500; padding:6px 14px; border-radius:8px; border:1px solid var(--b-violet-fg); background:var(--b-violet-bg); color:var(--b-violet-fg); cursor:pointer; user-select:none; transition:background .15s, color .15s; }
+  input[type="checkbox"].mtag:checked + .mistake-pill-edit { background:var(--b-violet-fg); color:#fff; }
+  /* Edit action bar slide-in */
+  @keyframes barIn { from { opacity:0; transform:translateY(120%); } to { opacity:1; transform:translateY(0); } }
+  /* Textarea baseline */
+  textarea { font-family:inherit; resize:vertical; }
+  textarea::placeholder { color:var(--muted); }
+  /* Remove number input spinners */
+  #e-hrs::-webkit-outer-spin-button, #e-hrs::-webkit-inner-spin-button,
+  #e-mins::-webkit-outer-spin-button, #e-mins::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+</style>
+{% endblock %}
 
 {% block content %}
+{# ── Pre-compute section split ────────────────────────────────────────────── #}
+{% set text_sections = sections | selectattr('visible') | rejectattr('input_type', 'equalto', 'code') | list %}
+{% set code_sections = sections | selectattr('visible') | selectattr('input_type', 'equalto', 'code') | list %}
+{% set code_sec = code_sections[0] if code_sections else none %}
+{% set code_content = existing_notes.get(code_sec.id, '') if code_sec else '' %}
+{% set complexity_opts = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2ⁿ)', 'O(n!)'] %}
+{% set umpire_guidance = {
+  'Understand': 'What are you trying to solve, in plain terms?',
+  'Match':      'What pattern did you use, and why?',
+  'Plan':       'How did you plan it out? Any edge cases to address?',
+  'Review':     'Walk through your solution. Does it handle all edge cases?',
+  'Evaluate':   'How did the solve go? Did anything trip you up?',
+} %}
 
-<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
-  <div class="px-6 pb-6 pt-6">
+{# ── Inline edit form (wraps whole page; only editable inputs submit) ─────── #}
+<form id="edit-form" method="POST" action="{{ url_for('tracker.edit_attempt', attempt_id=attempt.id) }}">
+  {# Preserved fields (not editable inline) #}
+  <input type="hidden" name="date" value="{{ attempt.date }}" />
+  <input type="hidden" name="mistake_notes" value="{{ attempt.mistake_notes or '' }}" />
+  {# JS-managed fields for toggle cards + time #}
+  <input type="hidden" name="syntax_hint_used"  id="fld-syntax"  value="{{ 'on' if attempt.syntax_hint_used else '' }}" />
+  <input type="hidden" name="solution_hint_used" id="fld-soln"   value="{{ 'on' if attempt.solution_hint_used else '' }}" />
+  <input type="hidden" name="runtime_ideal"      id="fld-runtime" value="{{ 'on' if attempt.runtime_ideal else '' }}" />
+  <input type="hidden" name="space_ideal"        id="fld-space"   value="{{ 'on' if attempt.space_ideal else '' }}" />
+  <input type="hidden" name="time_taken_minutes" id="fld-time"    value="{{ attempt.time_taken_minutes }}" />
 
-    {% call page_header([
-      ('Overview', url_for('tracker.index')),
-      (problem.title, url_for('tracker.view_problem', problem_id=problem.id)),
-      (attempt.date, none)
-    ]) %}
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold text-zinc-100">{{ attempt.date }}</h1>
-          <div class="flex items-center gap-2 mt-2">
-            {{ grade_badge(attempt.grade) }}
-          </div>
+  <div id="page-wrap" style="max-width:1180px;margin:0 auto;padding:0 32px 140px;">
+
+    {# ── Breadcrumb ────────────────────────────────────────────────────────── #}
+    <div style="display:flex;align-items:center;gap:9px;padding:28px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);flex-wrap:wrap;">
+      <a href="{{ url_for('tracker.index') }}" style="color:var(--slate);text-decoration:none;">Problems</a>
+      <span>&rsaquo;</span>
+      <a href="{{ url_for('tracker.view_problem', problem_id=problem.id) }}" style="color:var(--slate);text-decoration:none;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ problem.title }}</a>
+      <span>&rsaquo;</span>
+      <span style="color:var(--ink);">Attempt &middot; {{ date_short }}</span>
+    </div>
+
+    {# ── Hero ──────────────────────────────────────────────────────────────── #}
+    <section style="padding:30px 0 8px;display:flex;align-items:flex-start;justify-content:space-between;gap:40px;flex-wrap:wrap;">
+      <div style="max-width:620px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Attempt record</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--green-text);background:var(--easy-bg);border-radius:9999px;padding:3px 10px;">{{ attempt_index_label }}</span>
         </div>
-        <a href="{{ url_for('tracker.edit_attempt', attempt_id=attempt.id) }}"
-           class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
-          Edit
-        </a>
+        <h1 style="font-family:'Space Grotesk',Inter;font-size:54px;font-weight:400;line-height:1;letter-spacing:-1.1px;color:var(--ink);margin:0;">{{ date_long }}</h1>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
+          <span style="font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:3px 10px;background:var(--b-coral-bg);color:var(--b-coral-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">{{ problem.title }}</span>
+          {% if problem.number %}<span style="font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:3px 10px;background:var(--b-neutral-bg);color:var(--b-neutral-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">Problem #{{ problem.number }}</span>{% endif %}
+          <span style="font-family:Inter;font-size:12px;font-weight:500;border-radius:9999px;padding:3px 10px;background:var(--b-neutral-bg);color:var(--b-neutral-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">{{ problem.official_difficulty }}</span>
+        </div>
       </div>
-    {% endcall %}
+      {# View: edit button | Edit: "Editing" pill #}
+      <button type="button" id="btn-edit" onclick="enterEdit()"
+              style="display:inline-flex;align-items:center;gap:9px;font-family:Inter;font-size:14px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:11px 22px;cursor:pointer;flex:none;transition:border-color .15s;"
+              onmouseover="this.style.borderColor='var(--slate)'" onmouseout="this.style.borderColor='var(--hairline)'">
+        Edit attempt
+      </button>
+      <span id="editing-pill" hidden
+            style="display:none;align-items:center;gap:9px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);border:1px solid var(--edit-ring);border-radius:9999px;padding:9px 18px;flex:none;">
+        <span style="width:7px;height:7px;border-radius:9999px;background:var(--coral);flex:none;"></span>Editing
+      </span>
+    </section>
 
-    <div class="space-y-6 mt-6">
-
-      {# ── Solve Info ─────────────────────────────────────────────────────── #}
-      <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5">
-        <h2 class="text-base font-semibold text-zinc-200">Solve Info</h2>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <p class="text-xs text-zinc-400 mb-1">Date</p>
-            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm">
-              {{ attempt.date }}
+    {# ── Grade Slab ────────────────────────────────────────────────────────── #}
+    <section style="margin-top:26px;background:var(--slab);border-radius:22px;padding:30px 34px;">
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:38px;align-items:center;">
+        <div style="display:flex;align-items:center;gap:24px;">
+          <div style="position:relative;width:104px;height:104px;flex:none;">
+            <div style="position:absolute;inset:0;border-radius:9999px;background:repeating-conic-gradient(var(--slab-line) 0deg 3deg, transparent 3deg 8deg);"></div>
+            <div id="ring-fill" style="position:absolute;inset:0;border-radius:9999px;background:conic-gradient({{ grade_color }} {{ ring_deg }}deg, transparent {{ ring_deg }}deg);transition:background .35s ease;"></div>
+            <div style="position:absolute;inset:9px;border-radius:9999px;background:var(--slab);display:flex;align-items:center;justify-content:center;">
+              <span id="ring-letter" style="font-family:'Space Grotesk',Inter;font-size:42px;font-weight:500;line-height:1;color:{{ grade_color }};">{{ grade_letter }}</span>
             </div>
           </div>
           <div>
-            <p class="text-xs text-zinc-400 mb-1">Time (minutes)</p>
-            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm">
-              {{ attempt.time_taken_minutes }}
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:10px;">Grade</div>
+            <div id="score-pts" style="font-family:'Space Grotesk',Inter;font-size:30px;font-weight:400;letter-spacing:-0.5px;line-height:1;color:var(--slab-fg);">{{ grade_letter }}&nbsp;&nbsp;&middot;&nbsp;&nbsp;{{ pts }}/{{ max_pts }}</div>
+            <div id="verdict" style="font-family:Inter;font-size:13px;color:var(--slab-fg-dim);margin-top:9px;max-width:240px;line-height:1.45;">
+              {% if met_count == 4 and attempt.edge_cases_met == 'all' and attempt.mistake_tags | length == 0 %}Clean recall &mdash; every requirement met, no mistakes.
+              {% elif attempt.mistake_tags | length == 0 %}{{ met_count }} of 4 requirements met, no mistakes tagged.
+              {% else %}{{ met_count }} of 4 met &middot; {{ attempt.mistake_tags | length }} mistake{{ 's' if attempt.mistake_tags | length != 1 else '' }} tagged.{% endif %}
             </div>
           </div>
         </div>
+        {% set edge_labels = {'all': 'All', 'most': 'Most', 'none': 'None'} %}
+        {% set mistake_count = attempt.mistake_tags | length %}
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);border-left:1px solid var(--slab-line);">
+          <div style="padding:2px 26px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:16px;">Requirements</div>
+            <div id="cell-requirements" style="font-family:'Space Grotesk',Inter;font-size:32px;font-weight:400;line-height:.95;letter-spacing:-0.6px;color:{{ '#36d399' if met_count == 4 else 'var(--slab-fg)' }};">{{ met_count }}/4</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2px;color:var(--slab-fg-quiet);margin-top:11px;">recall checks passed</div>
+          </div>
+          <div style="padding:2px 26px;border-left:1px solid var(--slab-line);">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:16px;">Edge cases</div>
+            <div id="cell-edge" style="font-family:'Space Grotesk',Inter;font-size:32px;font-weight:400;line-height:.95;letter-spacing:-0.6px;color:{{ '#36d399' if attempt.edge_cases_met == 'all' else ('#ffc24b' if attempt.edge_cases_met == 'most' else 'var(--slab-fg)') }};">{{ edge_labels.get(attempt.edge_cases_met, 'None') }}</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2px;color:var(--slab-fg-quiet);margin-top:11px;">cases handled</div>
+          </div>
+          <div style="padding:2px 26px;border-left:1px solid var(--slab-line);">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slab-fg-quiet);margin-bottom:16px;">Mistakes</div>
+            <div id="cell-mistakes" style="font-family:'Space Grotesk',Inter;font-size:32px;font-weight:400;line-height:.95;letter-spacing:-0.6px;color:{{ '#36d399' if mistake_count == 0 else '#ffc24b' }};">{{ mistake_count }}</div>
+            <div id="cell-mistakes-sub" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.2px;color:var(--slab-fg-quiet);margin-top:11px;">{{ 'clean solve' if mistake_count == 0 else 'tags logged' }}</div>
+          </div>
+        </div>
+      </div>
+    </section>
 
+    {# ── Recall Card ───────────────────────────────────────────────────────── #}
+    <section style="margin-top:24px;border:1px solid var(--hairline);border-radius:18px;background:var(--card);padding:28px 30px 30px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Recall</span>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">how the recall went</span>
+      </div>
+
+      {# Time taken #}
+      <div style="max-width:340px;margin-bottom:26px;">
+        <label style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Time taken</label>
+        <div id="time-view" style="font-family:'JetBrains Mono',monospace;font-size:18px;color:var(--ink);display:flex;align-items:center;gap:9px;">
+          <span style="width:7px;height:7px;border-radius:9999px;background:var(--green-text);flex:none;"></span>{{ time_display }}
+        </div>
+        <div id="time-edit" hidden style="display:none;align-items:center;gap:6px;border:1px solid var(--hairline);border-radius:10px;padding:8px 14px;background:var(--surface);">
+          <input type="number" id="e-hrs" min="0" max="23" value="{{ attempt.time_taken_minutes // 60 if attempt.time_taken_minutes else 0 }}" placeholder="0"
+                 style="width:32px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink);border:none;outline:none;text-align:center;-moz-appearance:textfield;" />
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);">hr</span>
+          <input type="number" id="e-mins" min="0" max="59" value="{{ attempt.time_taken_minutes % 60 if attempt.time_taken_minutes else 0 }}" placeholder="0"
+                 style="width:32px;background:transparent;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink);border:none;outline:none;text-align:center;-moz-appearance:textfield;" />
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);">min</span>
+        </div>
+      </div>
+
+      {# Checklist cards #}
+      <label style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Recall checklist</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px;">
+        {% set card_defs = [
+          ('syntax',  not attempt.syntax_hint_used,   'No syntax hint',    'Recalled the syntax unaided'),
+          ('soln',    not attempt.solution_hint_used, 'No solution hint',  'Found the approach yourself'),
+          ('runtime', attempt.runtime_ideal,          'Optimal runtime',   'Hit the best time complexity'),
+          ('space',   attempt.space_ideal,            'Optimal space',     'Hit the best space complexity'),
+        ] %}
+        {% for key, on, label, hint in card_defs %}
+        <div class="check-card {{ 'on' if on }}" id="check-{{ key }}" onclick="onCheckClick('{{ key }}')">
+          <span class="check-icon">{{ '✓' if on else '✕' }}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:Inter;font-size:15px;color:var(--ink);line-height:1.25;">{{ label }}</div>
+            <div style="font-family:Inter;font-size:12.5px;color:var(--muted);margin-top:2px;">{{ hint }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;">
+
+        {# Edge cases #}
         <div>
-          <p class="text-xs text-zinc-400 mb-2">Hints needed</p>
-          <div class="flex gap-2">
-            {% for value, label in [('none', 'None'), ('syntax', 'Syntax only'), ('solution', 'Solution')] %}
-              <span class="block text-xs px-3 py-1.5 rounded-full border
-                {{ 'border-indigo-500 bg-indigo-900/40 text-indigo-300' if attempt.hint_used == value
-                   else 'border-zinc-700 text-zinc-600' }}">
-                {{ label }}
-              </span>
-            {% endfor %}
+          <label style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">Edge cases handled</label>
+          {# View #}
+          <div id="edge-view">
+            {% if attempt.edge_cases_met == 'all' %}
+              <span style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:6px 14px;background:var(--b-green-bg);color:var(--b-green-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);display:inline-block;">All edge cases handled</span>
+            {% elif attempt.edge_cases_met == 'most' %}
+              <span style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:6px 14px;background:var(--easy-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--badge-ring);display:inline-block;">Most edge cases handled</span>
+            {% else %}
+              <span style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:6px 14px;background:var(--err-bg);color:var(--err);box-shadow:inset 0 0 0 1px var(--badge-ring);display:inline-block;">No edge cases handled</span>
+            {% endif %}
+          </div>
+          {# Edit: segmented radio #}
+          <div id="edge-edit" hidden style="display:none;border:1px solid var(--hairline);border-radius:9999px;overflow:hidden;max-width:320px;">
+            <input type="radio" name="edge_cases_met" value="none" id="edge-none" class="sr-only" {{ 'checked' if attempt.edge_cases_met == 'none' }}>
+            <label for="edge-none" class="edge-seg edge-none">None</label>
+            <input type="radio" name="edge_cases_met" value="most" id="edge-most" class="sr-only" {{ 'checked' if attempt.edge_cases_met == 'most' }}>
+            <label for="edge-most" class="edge-seg edge-most" style="border-left:1px solid var(--hairline);border-right:1px solid var(--hairline);">Most</label>
+            <input type="radio" name="edge_cases_met" value="all" id="edge-all" class="sr-only" {{ 'checked' if attempt.edge_cases_met == 'all' }}>
+            <label for="edge-all" class="edge-seg edge-all">All</label>
           </div>
         </div>
 
+        {# Mistakes #}
         <div>
-          <p class="text-xs text-zinc-400 mb-2">Edge cases handled</p>
-          <div class="flex gap-2">
-            {% for value, label in [('all', 'All'), ('most', 'Most'), ('none', 'None')] %}
-              <span class="block text-xs px-3 py-1.5 rounded-full border
-                {{ 'border-indigo-500 bg-indigo-900/40 text-indigo-300' if attempt.edge_cases_met == value
-                   else 'border-zinc-700 text-zinc-600' }}">
-                {{ label }}
-              </span>
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="flex items-center gap-6">
-          <div class="flex items-center gap-2">
-            <div class="grade-check-display {{ 'checked' if attempt.runtime_ideal }}"></div>
-            <span class="text-sm {{ 'text-zinc-300' if attempt.runtime_ideal else 'text-zinc-600' }}">Ideal runtime achieved</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <div class="grade-check-display {{ 'checked' if attempt.space_ideal }}"></div>
-            <span class="text-sm {{ 'text-zinc-300' if attempt.space_ideal else 'text-zinc-600' }}">Ideal space achieved</span>
-          </div>
-        </div>
-
-        {% if attempt.mistake_tags %}
-          <div>
-            <p class="text-xs text-zinc-400 mb-2">Mistake Tags</p>
-            <div class="flex flex-wrap gap-2">
+          <label style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;">What went wrong</label>
+          {# View #}
+          <div id="mistakes-view" style="display:flex;flex-wrap:wrap;gap:8px;">
+            {% if attempt.mistake_tags %}
               {% for tag in attempt.mistake_tags %}
-                <span class="block text-xs px-2.5 py-1 rounded-full border border-amber-600 bg-amber-800 text-amber-200">
-                  {{ tag.name }}
-                </span>
+                <span style="font-family:Inter;font-size:13px;font-weight:500;border-radius:8px;padding:6px 14px;background:var(--b-violet-bg);color:var(--b-violet-fg);border:1px solid var(--b-violet-fg);">{{ tag.name }}</span>
               {% endfor %}
-            </div>
+            {% else %}
+              <span style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:6px 14px;background:var(--b-green-bg);color:var(--b-green-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">Clean &mdash; no mistakes tagged</span>
+            {% endif %}
           </div>
-        {% endif %}
-
-        <div>
-          <p class="text-xs text-zinc-400 mb-1">Mistake Notes</p>
-          {% if attempt.mistake_notes %}
-            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm whitespace-pre-wrap">{{ attempt.mistake_notes }}</div>
-          {% else %}
-            <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-600 text-sm italic">None</div>
+          {# Edit: all tags as checkbox pills #}
+          {% if mistake_tags %}
+          <div id="mistakes-edit" hidden style="display:none;flex-wrap:wrap;gap:8px;">
+            {% for tag in mistake_tags %}
+              <label style="cursor:pointer;">
+                <input type="checkbox" name="mistake_tag_ids" value="{{ tag.id }}" class="sr-only mtag" {{ 'checked' if tag.id in selected_mistake_ids }}>
+                <span class="mistake-pill-edit">{{ tag.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
           {% endif %}
         </div>
-      </section>
 
-      {# ── UMPIRE Notes ───────────────────────────────────────────────────── #}
-      {% set visible_sections = sections | selectattr('visible') | list %}
-      {% if visible_sections %}
-        <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-5">
-          <h2 class="text-base font-semibold text-zinc-200">UMPIRE Notes</h2>
-          {% for sec in visible_sections %}
-            <div>
-              <p class="text-xs text-zinc-400 mb-1">{{ sec.label }}</p>
-              {% set content = existing_notes.get(sec.id, '') %}
-              {% if content %}
-                <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm whitespace-pre-wrap{{ ' font-mono' if sec.input_type == 'code' }}">{{ content }}</div>
-              {% else %}
-                <div class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-600 text-sm italic">None</div>
-              {% endif %}
+      </div>
+    </section>
+
+    {# ── Write-up Spread ───────────────────────────────────────────────────── #}
+    {% if text_sections or code_content or code_sec %}
+    <section style="margin-top:24px;border:1px solid var(--hairline);border-radius:18px;background:var(--card);padding:28px 30px 32px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:26px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--green-text);"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">The write-up</span>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">recall, in your own words</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:{{ '1fr 1fr' if code_sec else '1fr' }};gap:30px;align-items:start;">
+
+        {# Left: Q&A sections #}
+        {% if text_sections %}
+        <div style="display:flex;flex-direction:column;gap:26px;">
+          {% for sec in text_sections %}
+            {% set content = existing_notes.get(sec.id, '') %}
+            <div style="display:flex;gap:16px;">
+              <span style="font-family:'Space Grotesk',Inter;font-size:22px;font-weight:400;color:var(--coral-soft);line-height:1.1;flex:none;width:26px;">{{ loop.index }}</span>
+              <div style="flex:1;min-width:0;">
+                <div style="font-family:Inter;font-size:14px;font-weight:600;color:var(--ink);line-height:1.4;margin-bottom:9px;">{{ umpire_guidance.get(sec.label, sec.label) }}</div>
+                {# View #}
+                <p id="qa-view-{{ sec.id }}" style="font-family:Inter;font-size:15px;line-height:1.6;color:{{ 'var(--body)' if content else 'var(--muted)' }};margin:0;white-space:pre-wrap;{{ 'font-style:italic;' if not content }}">{{ content if content else 'No notes recorded.' }}</p>
+                {# Edit #}
+                <textarea id="qa-edit-{{ sec.id }}" name="umpire_{{ sec.id }}" hidden rows="4"
+                          style="width:100%;font-family:Inter;font-size:15px;line-height:1.6;color:var(--ink);background:var(--surface);border:1px solid var(--hairline);border-radius:11px;padding:12px 14px;outline:none;resize:vertical;min-height:92px;display:none;"
+                          onfocus="this.style.borderColor='var(--coral)';this.style.boxShadow='0 0 0 3px var(--edit-ring)';"
+                          onblur="this.style.borderColor='var(--hairline)';this.style.boxShadow='none';">{{ content }}</textarea>
+              </div>
             </div>
           {% endfor %}
-        </section>
-      {% endif %}
+        </div>
+        {% endif %}
 
+        {# Right: code panel + complexity (sticky) #}
+        {% if code_sec %}
+        <div style="position:sticky;top:84px;display:flex;flex-direction:column;gap:14px;">
+          <div style="background:var(--code-bg);border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);">
+            <div style="display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--code-line);">
+              <span style="display:flex;gap:6px;">
+                <span style="width:10px;height:10px;border-radius:9999px;background:#ff6157;"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#ffbe2e;"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#2aca44;"></span>
+              </span>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--code-fg-dim);margin-left:4px;">solution.py</span>
+              <span style="margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--code-accent);border:1px solid var(--code-line);border-radius:9999px;padding:3px 10px;">Python</span>
+            </div>
+            {# View: highlighted code #}
+            <pre id="code-view" style="margin:0;padding:20px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.7;color:var(--code-txt);overflow:auto;max-height:480px;"><code class="language-python">{{ code_content | e }}</code></pre>
+            {# Edit: raw textarea #}
+            <textarea id="code-edit" name="umpire_{{ code_sec.id }}" hidden
+                      style="display:none;width:100%;min-height:300px;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.7;color:var(--code-txt);background:transparent;border:none;outline:none;resize:vertical;padding:20px;tab-size:4;"
+                      spellcheck="false">{{ code_content }}</textarea>
+          </div>
+
+          {# Complexity #}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+              <label style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Runtime</label>
+              {# View #}
+              <div id="rcx-view">
+                {% if attempt.runtime_complexity %}
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;border-radius:9999px;padding:6px 14px;color:var(--b-green-fg);background:var(--b-green-bg);box-shadow:inset 0 0 0 1px var(--badge-ring);display:inline-block;">{{ attempt.runtime_complexity }}</span>
+                {% else %}
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);">—</span>
+                {% endif %}
+              </div>
+              {# Edit #}
+              <div id="rcx-edit" hidden style="display:none;flex-wrap:wrap;gap:6px;">
+                {% for opt in complexity_opts %}
+                  <label style="cursor:pointer;">
+                    <input type="radio" name="runtime_complexity" value="{{ opt }}" class="sr-only cx-radio" {{ 'checked' if attempt.runtime_complexity == opt }}>
+                    <span class="cx-pill">{{ opt }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Space</label>
+              {# View #}
+              <div id="scx-view">
+                {% if attempt.space_complexity %}
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:500;border-radius:9999px;padding:6px 14px;color:var(--b-green-fg);background:var(--b-green-bg);box-shadow:inset 0 0 0 1px var(--badge-ring);display:inline-block;">{{ attempt.space_complexity }}</span>
+                {% else %}
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted);">—</span>
+                {% endif %}
+              </div>
+              {# Edit #}
+              <div id="scx-edit" hidden style="display:none;flex-wrap:wrap;gap:6px;">
+                {% for opt in complexity_opts %}
+                  <label style="cursor:pointer;">
+                    <input type="radio" name="space_complexity" value="{{ opt }}" class="sr-only cx-radio" {{ 'checked' if attempt.space_complexity == opt }}>
+                    <span class="cx-pill">{{ opt }}</span>
+                  </label>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </section>
+    {% endif %}
+
+  </div>{# end #page-wrap #}
+
+  {# ── Edit action bar (fixed bottom, shown in edit mode) ────────────────── #}
+  <div id="action-bar" hidden
+       style="position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--nav-bg);backdrop-filter:blur(10px);border-top:1px solid var(--hairline);animation:barIn .34s cubic-bezier(.3,1.3,.5,1) both;display:none;">
+    <div style="max-width:1180px;margin:0 auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+      <div id="bar-summary" style="font-family:Inter;font-size:13px;color:var(--muted);"></div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" onclick="cancelEdit()"
+                style="font-family:Inter;font-size:14px;color:var(--body);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:10px 22px;cursor:pointer;transition:color .15s,border-color .15s;"
+                onmouseover="this.style.color='var(--ink)';this.style.borderColor='var(--slate)'"
+                onmouseout="this.style.color='var(--body)';this.style.borderColor='var(--hairline)'">Cancel</button>
+        <button type="submit"
+                style="font-family:Inter;font-size:14px;font-weight:600;color:#17171c;background:var(--coral);border:none;border-radius:9999px;padding:10px 26px;cursor:pointer;transition:filter .15s;"
+                onmouseover="this.style.filter='brightness(1.06)'" onmouseout="this.style.filter=''">Save changes</button>
+      </div>
     </div>
   </div>
-</div>
 
-<style>
-  .grade-check-display {
-    width: 1rem;
-    height: 1rem;
-    border-radius: 0.25rem;
-    background-color: #3f3f46;
-    flex-shrink: 0;
-    position: relative;
-  }
-  .grade-check-display.checked {
-    background-color: #71717a;
-  }
-  .grade-check-display.checked::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 45%;
-    width: 5px;
-    height: 9px;
-    border: 2px solid white;
-    border-top: none;
-    border-left: none;
-    transform: translate(-50%, -50%) rotate(45deg);
-  }
-</style>
+</form>
+{% endblock %}
 
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>hljs.highlightAll();</script>
+<script>
+  // ── Initial state (from server render — used to reset on cancel) ───────────
+  const INIT = {
+    syntax:  {{ 'true' if not attempt.syntax_hint_used else 'false' }},
+    soln:    {{ 'true' if not attempt.solution_hint_used else 'false' }},
+    runtime: {{ 'true' if attempt.runtime_ideal else 'false' }},
+    space:   {{ 'true' if attempt.space_ideal else 'false' }},
+    edge:    {{ attempt.edge_cases_met | tojson }},
+    rcx:     {{ (attempt.runtime_complexity or '') | tojson }},
+    scx:     {{ (attempt.space_complexity or '') | tojson }},
+    selectedMistakes: new Set({{ (attempt.mistake_tags | map(attribute='id') | list) | tojson }}),
+    timeHrs: {{ attempt.time_taken_minutes // 60 }},
+    timeMins: {{ attempt.time_taken_minutes % 60 }},
+    umpireNotes: {
+      {% for sec in sections %}{% if sec.visible %}
+        {{ sec.id }}: {{ existing_notes.get(sec.id, '') | tojson }},
+      {% endif %}{% endfor %}
+    },
+  };
+
+  let isEditing = false;
+
+  // ── Computed grade ring update ─────────────────────────────────────────────
+  const GRADES = [
+    { g:'A', thr:0.9, c:'#36d399' }, { g:'B', thr:0.7, c:'#5b9dff' },
+    { g:'C', thr:0.5, c:'#ffc24b' }, { g:'D', thr:0.3, c:'#ff9f45' },
+    { g:'F', thr:0.0, c:'#ff6b6b' },
+  ];
+  function computeState() {
+    const syntax  = document.getElementById('check-syntax').classList.contains('on');
+    const soln    = document.getElementById('check-soln').classList.contains('on');
+    const runtime = document.getElementById('check-runtime').classList.contains('on');
+    const space   = document.getElementById('check-space').classList.contains('on');
+    const edge    = (document.querySelector('input[name="edge_cases_met"]:checked') || {}).value || '';
+    const mistakes = document.querySelectorAll('input.mtag:checked').length;
+    const pts = (syntax ? 2 : 0) + (soln ? 3 : 0) + (runtime ? 2 : 0) + (space ? 2 : 0)
+      + (edge === 'all' ? 3 : edge === 'most' ? 2 : 0);
+    const pct = Math.max(0, Math.min(1, pts / 12));
+    const gd = GRADES.find(x => pct >= x.thr) || GRADES[GRADES.length - 1];
+    const metCount = [syntax, soln, runtime, space].filter(Boolean).length;
+    return { pts, pct, gd, metCount, edge, mistakes };
+  }
+
+  function updateRing() {
+    const { pts, gd, metCount, edge, mistakes } = computeState();
+    const deg = (pts / 12 * 360).toFixed(1);
+    document.getElementById('ring-fill').style.background =
+      `conic-gradient(${gd.c} ${deg}deg, transparent ${deg}deg)`;
+    document.getElementById('ring-letter').textContent = gd.g;
+    document.getElementById('ring-letter').style.color = gd.c;
+    document.getElementById('score-pts').textContent = `${gd.g}  ·  ${pts}/12`;
+    const edgeMap = { all:'All', most:'Most', none:'None', '':'None' };
+    const edgeCel = document.getElementById('cell-edge');
+    edgeCel.textContent = edgeMap[edge] || 'None';
+    edgeCel.style.color = edge === 'all' ? '#36d399' : edge === 'most' ? '#ffc24b' : 'var(--slab-fg)';
+    const reqCel = document.getElementById('cell-requirements');
+    reqCel.textContent = `${metCount}/4`;
+    reqCel.style.color = metCount === 4 ? '#36d399' : 'var(--slab-fg)';
+    const misCel = document.getElementById('cell-mistakes');
+    misCel.textContent = mistakes;
+    misCel.style.color = mistakes === 0 ? '#36d399' : '#ffc24b';
+    document.getElementById('cell-mistakes-sub').textContent = mistakes === 0 ? 'clean solve' : 'tags logged';
+    const verdict = document.getElementById('verdict');
+    if (metCount === 4 && edge === 'all' && mistakes === 0) verdict.textContent = 'Clean recall — every requirement met, no mistakes.';
+    else if (mistakes === 0) verdict.textContent = `${metCount} of 4 requirements met, no mistakes tagged.`;
+    else verdict.textContent = `${metCount} of 4 met · ${mistakes} mistake${mistakes === 1 ? '' : 's'} tagged.`;
+    document.getElementById('bar-summary').textContent =
+      `Grade ${gd.g} · ${pts}/12 pts · ${metCount}/4 checks · ${mistakes} mistake${mistakes === 1 ? '' : 's'}`;
+  }
+
+  // ── Check card toggle ──────────────────────────────────────────────────────
+  const CARD_FIELD = { syntax:'fld-syntax', soln:'fld-soln', runtime:'fld-runtime', space:'fld-space' };
+  const HINT_KEYS = new Set(['syntax', 'soln']); // on = NO hint (field should be '' not 'on')
+
+  function onCheckClick(key) {
+    if (!isEditing) return;
+    const card = document.getElementById('check-' + key);
+    const nowOn = !card.classList.contains('on');
+    card.classList.toggle('on', nowOn);
+    // Update icon text via CSS (::before content) — using a child span instead
+    const icon = card.querySelector('.check-icon');
+    icon.textContent = nowOn ? '✓' : '✕';
+    // Sync hidden field: for hint-keys, 'on' means selected (no hint) → field = ''
+    const fld = document.getElementById(CARD_FIELD[key]);
+    if (HINT_KEYS.has(key)) {
+      fld.value = nowOn ? '' : 'on'; // selected = no hint used
+    } else {
+      fld.value = nowOn ? 'on' : ''; // selected = ideal achieved
+    }
+    updateRing();
+  }
+
+  // ── Edit mode enter / cancel ───────────────────────────────────────────────
+  function showEl(id, displayVal) {
+    const el = document.getElementById(id);
+    el.removeAttribute('hidden');
+    el.style.display = displayVal || 'block';
+  }
+  function hideEl(id) {
+    const el = document.getElementById(id);
+    el.setAttribute('hidden', '');
+    el.style.display = 'none';
+  }
+
+  function enterEdit() {
+    isEditing = true;
+    document.getElementById('btn-edit').setAttribute('hidden', '');
+    document.getElementById('btn-edit').style.display = 'none';
+    showEl('editing-pill', 'inline-flex');
+    hideEl('time-view');
+    showEl('time-edit', 'inline-flex');
+    hideEl('edge-view');
+    showEl('edge-edit', 'flex');
+    hideEl('mistakes-view');
+    const mistakesEdit = document.getElementById('mistakes-edit');
+    if (mistakesEdit) showEl('mistakes-edit', 'flex');
+    {% for sec in text_sections %}
+      document.getElementById('qa-view-{{ sec.id }}').style.display = 'none';
+      document.getElementById('qa-edit-{{ sec.id }}').removeAttribute('hidden');
+      document.getElementById('qa-edit-{{ sec.id }}').style.display = 'block';
+    {% endfor %}
+    {% if code_sec %}
+      hideEl('code-view');
+      const ce = document.getElementById('code-edit');
+      ce.removeAttribute('hidden');
+      ce.style.display = 'block';
+      showEl('rcx-edit', 'flex');
+      hideEl('rcx-view');
+      showEl('scx-edit', 'flex');
+      hideEl('scx-view');
+    {% endif %}
+    showEl('action-bar', 'block');
+    updateRing();
+  }
+
+  function cancelEdit() {
+    isEditing = false;
+    // Reset check cards to INIT
+    ['syntax','soln','runtime','space'].forEach(k => {
+      const on = INIT[k];
+      const card = document.getElementById('check-' + k);
+      card.classList.toggle('on', on);
+      card.querySelector('.check-icon').textContent = on ? '✓' : '✕';
+      const fld = document.getElementById(CARD_FIELD[k]);
+      if (HINT_KEYS.has(k)) fld.value = on ? '' : 'on';
+      else fld.value = on ? 'on' : '';
+    });
+    // Reset edge radios
+    document.querySelectorAll('input[name="edge_cases_met"]').forEach(r => {
+      r.checked = r.value === INIT.edge;
+    });
+    // Reset mistake checkboxes
+    document.querySelectorAll('input.mtag').forEach(cb => {
+      cb.checked = INIT.selectedMistakes.has(parseInt(cb.value));
+    });
+    // Reset complexity radios
+    document.querySelectorAll('input[name="runtime_complexity"]').forEach(r => {
+      r.checked = r.value === INIT.rcx;
+    });
+    document.querySelectorAll('input[name="space_complexity"]').forEach(r => {
+      r.checked = r.value === INIT.scx;
+    });
+    // Reset time inputs
+    document.getElementById('e-hrs').value = INIT.timeHrs;
+    document.getElementById('e-mins').value = INIT.timeMins;
+    document.getElementById('fld-time').value = INIT.timeHrs * 60 + INIT.timeMins;
+    // Reset UMPIRE textareas
+    {% for sec in sections %}{% if sec.visible %}
+    const ta{{ sec.id }} = document.getElementById('qa-edit-{{ sec.id }}');
+    if (ta{{ sec.id }}) ta{{ sec.id }}.value = INIT.umpireNotes[{{ sec.id }}] || '';
+    {% endif %}{% endfor %}
+    {% if code_sec %}
+    document.getElementById('code-edit').value = INIT.umpireNotes[{{ code_sec.id }}] || '';
+    {% endif %}
+    // Restore view/edit visibility
+    document.getElementById('btn-edit').removeAttribute('hidden');
+    document.getElementById('btn-edit').style.display = '';
+    hideEl('editing-pill');
+    showEl('time-view');
+    hideEl('time-edit');
+    showEl('edge-view');
+    hideEl('edge-edit');
+    showEl('mistakes-view');
+    const mistakesEdit = document.getElementById('mistakes-edit');
+    if (mistakesEdit) hideEl('mistakes-edit');
+    {% for sec in text_sections %}
+      document.getElementById('qa-view-{{ sec.id }}').style.display = '';
+      document.getElementById('qa-edit-{{ sec.id }}').setAttribute('hidden', '');
+      document.getElementById('qa-edit-{{ sec.id }}').style.display = 'none';
+    {% endfor %}
+    {% if code_sec %}
+      showEl('code-view');
+      document.getElementById('code-edit').setAttribute('hidden', '');
+      document.getElementById('code-edit').style.display = 'none';
+      showEl('rcx-view');
+      hideEl('rcx-edit');
+      showEl('scx-view');
+      hideEl('scx-edit');
+    {% endif %}
+    hideEl('action-bar');
+    updateRing();
+  }
+
+  // ── Sync time hidden field on form submit ──────────────────────────────────
+  document.getElementById('edit-form').addEventListener('submit', function () {
+    const h = parseInt(document.getElementById('e-hrs').value || '0', 10);
+    const m = parseInt(document.getElementById('e-mins').value || '0', 10);
+    document.getElementById('fld-time').value = h * 60 + m;
+  });
+
+  // ── Live ring updates ──────────────────────────────────────────────────────
+  document.querySelectorAll('input[name="edge_cases_met"]').forEach(r => r.addEventListener('change', updateRing));
+  document.querySelectorAll('input.mtag').forEach(cb => cb.addEventListener('change', updateRing));
+  document.getElementById('e-hrs').addEventListener('input', updateRing);
+  document.getElementById('e-mins').addEventListener('input', updateRing);
+</script>
 {% endblock %}

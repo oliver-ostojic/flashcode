@@ -2,13 +2,17 @@
 {% from "tracker/_macros.html" import page_header %}
 {% block title %}Add Problem — Tracker{% endblock %}
 
-{% block flash_width %}w-[85%] mx-auto{% endblock %}
-{% block main_class %}py-8{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-6{% endblock %}
 
 {% block content %}
+<div class="flex gap-5 items-start">
 
-<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
-  <div class="px-6 pb-6 pt-6">
+  {% include "tracker/_sidebar.html" %}
+
+  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
+    <div class="px-6 pb-6 pt-6">
 
     {% call page_header([
       ('Overview', url_for('tracker.index')),
@@ -99,8 +103,12 @@
 
     </form>
 
-  </div>
-</div>
+    </div>
+  </div>{# end main card #}
+
+  <div class="w-44 shrink-0"></div>
+
+</div>{# end flex layout #}
 
 <script>
   const dotTitle = document.getElementById('dot-title');

@@ -1,0 +1,154 @@
+/* ─── Progress page design tokens ────────────────────────────────────────────
+   Extends the patterns token set with progress-specific tokens.
+   The progress page sets data-theme on <html> via progress.js.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  --canvas: #ffffff;
+  --nav-bg: rgba(255, 255, 255, .88);
+  --ink: #17171c;
+  --ink-2: #212121;
+  --body: #616161;
+  --muted: #93939f;
+  --slate: #75758a;
+  --hairline: #d9d9dd;
+  --card: #ffffff;
+  --surface: #f7f6f3;
+  --coral: #ff7759;
+  --coral-soft: #ffad9b;
+  --green-text: #15795b;
+  --good: #15795b;
+  --over: #d6543a;
+  --band-bg: #003c33;
+  --band-dot: rgba(255, 255, 255, .09);
+  --on-band: #ffffff;
+  --on-band-dim: rgba(255, 255, 255, .62);
+  --band-line: rgba(255, 255, 255, .15);
+  --inset-bg: #eeece7;
+  --accent-blue: #1863dc;
+  --bar: #003c33;
+  --bar-track: #e4e1d8;
+  --warn: #b8860b;
+  --err: #b30000;
+  --b-blue-fg: #1863dc;
+  --b-green-fg: #15795b;
+  --b-violet-fg: #8a4fa0;
+}
+
+[data-theme="dark"] {
+  --canvas: #0d0e11;
+  --nav-bg: rgba(13, 14, 17, .85);
+  --ink: #f3f3f6;
+  --ink-2: #e4e4ea;
+  --body: #a9a9b4;
+  --muted: #8a8a96;
+  --slate: #9a9aa6;
+  --hairline: #2b2c32;
+  --card: #15161a;
+  --surface: #1a1b20;
+  --coral: #ff8a70;
+  --coral-soft: #c2705e;
+  --green-text: #6fd6ad;
+  --good: #5bbf9b;
+  --over: #ff9d85;
+  --band-bg: #06352d;
+  --band-dot: rgba(255, 255, 255, .08);
+  --on-band: #eafff6;
+  --on-band-dim: rgba(234, 255, 246, .6);
+  --band-line: rgba(180, 255, 225, .13);
+  --inset-bg: #1c1d22;
+  --accent-blue: #79a8ff;
+  --bar: #5bbf9b;
+  --bar-track: #23242a;
+  --warn: #e3b341;
+  --err: #ff7b7b;
+  --b-blue-fg: #86b0ff;
+  --b-green-fg: #6fd6ad;
+  --b-violet-fg: #cba0dc;
+}
+
+/* ─── Page shell ─────────────────────────────────────────────────────────── */
+
+.pg-page {
+  min-height: 100vh;
+  background: var(--canvas);
+  color: var(--ink-2);
+  font-family: Inter, Arial, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.pg-page * {
+  box-sizing: border-box;
+  transition: background-color .22s ease, border-color .22s ease, color .15s ease;
+}
+
+.pg-page ::selection {
+  background: #ffad9b;
+  color: #17171c;
+}
+
+/* ─── Entrance animations ────────────────────────────────────────────────── */
+
+@keyframes dotIn {
+  from { opacity: 0; transform: scale(.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes growX {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@keyframes growY {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+
+@keyframes lineIn {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ─── Topic table ────────────────────────────────────────────────────────── */
+
+.pg-topic-row {
+  display: grid;
+  grid-template-columns: 1.5fr 0.7fr 2.3fr 0.85fr 0.7fr;
+  gap: 16px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--hairline);
+  align-items: center;
+}
+
+.pg-topic-row:hover { background: var(--surface); }
+.pg-topic-row:last-child { border-bottom: none; }
+
+.pg-sort-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pg-sort-btn:hover { color: var(--ink); }
+.pg-sort-btn.active { color: var(--ink); }
+
+.pg-sort-caret {
+  color: var(--coral);
+  font-size: 10px;
+}

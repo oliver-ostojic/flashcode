@@ -2,13 +2,17 @@
 {% from "tracker/_macros.html" import page_header %}
 {% block title %}Edit Attempt — {{ problem.title }}{% endblock %}
 
-{% block flash_width %}w-[85%] mx-auto{% endblock %}
-{% block main_class %}py-8{% endblock %}
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-6{% endblock %}
 
 {% block content %}
+<div class="flex gap-5 items-start">
 
-<div class="w-[85%] mx-auto border border-zinc-800 rounded-2xl">
-  <div class="px-6 pb-6 pt-6">
+  {% include "tracker/_sidebar.html" %}
+
+  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
+    <div class="px-6 pb-6 pt-6">
 
     {% call page_header([
       ('Overview', url_for('tracker.index')),
@@ -61,21 +65,22 @@
 
         </div>
 
-        {# Row 2 — Hint Used #}
+        {# Row 2 — Hints #}
         <div class="bg-zinc-800/40 px-5 py-4 border-t border-zinc-800">
-          <p class="text-xs text-zinc-500 mb-2.5">Hints needed</p>
-          <div class="flex gap-2">
-            {% for value, label in [('none', 'None'), ('syntax', 'Syntax only'), ('solution', 'Solution')] %}
-              <label class="cursor-pointer">
-                <input type="radio" name="hint_used" value="{{ value }}" class="sr-only peer"
-                       {{ 'checked' if attempt.hint_used == value }} required />
-                <span class="block text-xs px-3 py-1.5 rounded-full border border-zinc-700
-                             peer-checked:border-indigo-500 peer-checked:bg-indigo-900/40 peer-checked:text-indigo-300
-                             text-zinc-400 hover:border-zinc-500 transition-colors">
-                  {{ label }}
-                </span>
-              </label>
-            {% endfor %}
+          <p class="text-xs text-zinc-500 mb-2.5">Hints used (check all that apply)</p>
+          <div class="flex gap-4">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="syntax_hint_used" id="syntax_hint_used"
+                     {{ 'checked' if attempt.syntax_hint_used }}
+                     class="grade-check shrink-0" />
+              <span class="text-sm text-zinc-300">Syntax hint</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" name="solution_hint_used" id="solution_hint_used"
+                     {{ 'checked' if attempt.solution_hint_used }}
+                     class="grade-check shrink-0" />
+              <span class="text-sm text-zinc-300">Solution hint <span class="text-xs text-zinc-500">(auto-fails)</span></span>
+            </label>
           </div>
         </div>
 
@@ -225,7 +230,11 @@
       });
     </script>
 
-  </div>
-</div>
+    </div>
+  </div>{# end main card #}
+
+  <div class="w-44 shrink-0"></div>
+
+</div>{# end flex layout #}
 
 {% endblock %}

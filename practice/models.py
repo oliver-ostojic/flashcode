@@ -44,13 +44,28 @@ class Question(Base):
     )
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
     answer: Mapped[str] = mapped_column(Text, nullable=False)
+    # "standard" = normal free-text; "cloze" = authored fill-blanks
+    card_type: Mapped[str] = mapped_column(String(16), nullable=False, default="standard")
+    # JSON list of blankable token indices, e.g. "[3,7,11]". Only set when card_type="cloze".
+    cloze_blanks: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
 
+    # SM-2 schedule fields — defaults represent "never scheduled" state
+    schedule_n: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    schedule_ease: Mapped[float] = mapped_column(Float, nullable=False, default=2.5)
+    schedule_interval: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    schedule_next_review: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    schedule_status: Mapped[str] = mapped_column(String(16), nullable=False, default="new")
+    schedule_overridden: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
     topic: Mapped["Topic"] = relationship("Topic", back_populates="questions")
     attempts: Mapped[List["QuestionAttempt"]] = relationship(
         "QuestionAttempt", back_populates="question", cascade="all, delete-orphan"
+    )
+    card_tags: Mapped[List["CardTag"]] = relationship(
+        "CardTag", secondary="question_card_tag", back_populates="questions"
     )
 
 
@@ -144,10 +159,39 @@ class QuestionAttempt(Base):
     answered_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
+    # SM-2 grade set by self-grade (Again/Hard/Good/Easy) or cloze auto-grade.
+    # Empty string means ungraded (pre-Phase-2 attempts).
+    grade: Mapped[str] = mapped_column(String(16), nullable=False, default="")
 
     session: Mapped["PracticeSession"] = relationship(
         "PracticeSession", back_populates="attempts"
     )
     question: Mapped["Question"] = relationship(
         "Question", back_populates="attempts"
+    )
+
+
+class CardTag(Base):
+    """Topic tags specific to flashcards (separate from tracker TopicTag)."""
+
+    __tablename__ = "card_tag"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+
+    questions: Mapped[List["Question"]] = relationship(
+        "Question", secondary="question_card_tag", back_populates="card_tags"
+    )
+
+
+class QuestionCardTag(Base):
+    """Association table linking Question ↔ CardTag."""
+
+    __tablename__ = "question_card_tag"
+
+    question_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("question.id"), primary_key=True
+    )
+    card_tag_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("card_tag.id"), primary_key=True
     )

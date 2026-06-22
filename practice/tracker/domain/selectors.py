@@ -8,7 +8,7 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from practice.tracker.domain.dates import is_on_or_before
+from practice.scheduling.dates import is_on_or_before
 from practice.tracker.models import Attempt, Problem
 
 _DIFFICULTY_RANK: dict[str, int] = {"Hard": 0, "Medium": 1, "Easy": 2}
@@ -111,6 +111,42 @@ def review_dates_in_window(s: Session, start: str, end: str) -> set[str]:
         .where(Problem.schedule_next_review <= end)
     ).scalars()
     return set(rows)
+
+
+def attempts_per_day(s: Session, start: str, end: str) -> dict[str, int]:
+    """Return {YYYY-MM-DD: attempt_count} for each day in [start, end] with attempts."""
+    rows = s.execute(
+        select(Attempt.date, func.count().label("cnt"))
+        .where(Attempt.date >= start)
+        .where(Attempt.date <= end)
+        .group_by(Attempt.date)
+    ).all()
+    return {row.date: row.cnt for row in rows}
+
+
+def problems_due_on(s: Session, date: str) -> list[Problem]:
+    """Return problems scheduled for exactly this date, most overdue-ordered first.
+
+    Unlike due_queue, this does NOT accumulate cards from earlier dates.
+    Used for future calendar dates where accumulation is not desired.
+    """
+    problems = s.execute(
+        select(Problem)
+        .where(Problem.schedule_status != "mastered")
+        .where(Problem.schedule_next_review == date)
+        .options(
+            selectinload(Problem.topic_tags),
+            selectinload(Problem.attempts),
+        )
+    ).scalars().all()
+
+    return sorted(
+        problems,
+        key=lambda p: (
+            _DIFFICULTY_RANK.get(p.official_difficulty, 3),
+            p.title,
+        ),
+    )
 
 
 def due_queue(s: Session, today: str) -> list[Problem]:

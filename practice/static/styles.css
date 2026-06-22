@@ -16,14 +16,17 @@ body {
 .scroll-fade-right {
   scrollbar-width: none;        /* Firefox */
   -ms-overflow-style: none;     /* IE / Edge */
+  /* Fade on by default — JS removes it once the carousel is fully scrolled */
+  -webkit-mask-image: linear-gradient(to right, black 0%, black 78%, transparent 100%);
+  mask-image: linear-gradient(to right, black 0%, black 78%, transparent 100%);
 }
 .scroll-fade-right::-webkit-scrollbar {
   display: none;                /* Chrome / Safari */
 }
-/* Only apply the fade mask when JS confirms there is hidden content to the right */
-.scroll-fade-right.can-scroll-right {
-  -webkit-mask-image: linear-gradient(to right, black 0%, black 78%, transparent 100%);
-  mask-image: linear-gradient(to right, black 0%, black 78%, transparent 100%);
+/* JS adds this class when nothing is hidden to the right */
+.scroll-fade-right.at-scroll-end {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* Range slider — fully custom to remove all browser chrome */
@@ -75,28 +78,29 @@ pre {
   overflow-x: auto;
 }
 
-/* Fill-blanks inline inputs — match the "x cards" badge style */
+/* Fill-blanks inline inputs — grey bubbles, white text, baseline-aligned */
 input.fill-blank {
   display: inline-block;
   min-width: 4ch;
-  background-color: #27272a !important;  /* zinc-800, override browser default white */
+  background-color: #52525b !important;   /* zinc-600, lighter than the answer panel */
   border: none;
-  border-radius: 9999px;                 /* rounded-full */
+  border-radius: 9999px;                  /* rounded-full */
   padding: 0.1rem 0.5rem;
-  color: #e4e4e7 !important;            /* zinc-200, visible against dark bg */
+  color: #ffffff !important;              /* white text */
   font: inherit;
-  font-size: 0.75rem;                    /* text-xs like the badge */
-  line-height: 1.2;                      /* don't inherit the pre's loose line-height */
+  font-size: 0.75rem;                     /* text-xs like the badge */
+  line-height: 1.2;                       /* don't inherit the pre's loose line-height */
+  margin: 0 0.15rem;                      /* minimum gap so adjacent bubbles never touch */
   text-align: center;
-  vertical-align: middle;
+  vertical-align: baseline;              /* sit on the same baseline as the answer text */
   outline: none;
   box-shadow: none;
   -webkit-appearance: none;
   appearance: none;
 }
 input.fill-blank:focus {
-  background-color: #3f3f46 !important;  /* zinc-700, slightly lighter on focus */
-  box-shadow: 0 0 0 2px rgba(99,102,241,0.5);
+  background-color: #71717a !important;   /* zinc-500 on focus */
+  box-shadow: 0 0 0 2px rgba(99,102,241,0.7);
 }
 
 /* ── Definitions feature disabled ──────────────────────────────────────────── */

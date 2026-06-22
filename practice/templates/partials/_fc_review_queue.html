@@ -1,0 +1,44 @@
+{% set label = review.selected_label if review.selected_label else 'Today' %}
+
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px;">
+  <div>
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;">
+      <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--on-band);">Due for review</span>
+    </div>
+    <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:60px;font-weight:400;line-height:.9;letter-spacing:-1.4px;color:var(--on-band);">{{ review.due_total }}</span>
+  </div>
+  <span style="font-family:Inter;font-size:13px;color:var(--on-band-dim);text-align:right;max-width:130px;padding-top:30px;">{{ label }}</span>
+</div>
+
+<div style="display:flex;flex-direction:column;margin:18px 0 20px;border-top:1px solid var(--band-line);">
+  {% for card in review.card_rows[:3] %}
+  <div class="queue-row">
+    <span style="width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;flex:none;
+      {% if card.schedule_status == 'learning' %}color:#ffd479;{% elif card.schedule_status == 'mastered' %}color:#a8e6cf;{% else %}color:var(--on-band-dim);{% endif %}">
+      {{ card.schedule_status[0] | upper }}
+    </span>
+    <span style="font-family:Inter;font-size:14px;color:var(--on-band);flex:1;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ card.prompt_preview }}">{{ card.prompt_preview }}</span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--on-band-dim);flex:none;">{{ card.topic_name }}</span>
+  </div>
+  {% endfor %}
+
+  {% if review.card_rows | length > 3 %}
+  <div style="padding:11px 0;border-bottom:1px solid var(--band-line);font-family:Inter;font-size:13px;color:var(--on-band-dim);">+ {{ (review.card_rows | length) - 3 }} more queued</div>
+  {% elif review.card_rows | length == 0 %}
+  <div style="padding:18px 0;font-family:Inter;font-size:14px;color:var(--on-band-dim);">All caught up ✓</div>
+  {% endif %}
+</div>
+
+{% if review.card_rows and review.is_today %}
+<form method="POST" action="{{ url_for('practice.start_review') }}" style="margin-top:auto;align-self:flex-start;">
+  <button type="submit"
+          style="font-family:Inter;font-size:14px;font-weight:500;color:#17171c;background:var(--coral);border:none;border-radius:9999px;padding:11px 22px;cursor:pointer;white-space:nowrap;">
+    Start review →
+  </button>
+</form>
+{% else %}
+<span style="margin-top:auto;align-self:flex-start;font-family:Inter;font-size:14px;font-weight:500;color:#17171c;background:var(--coral);border-radius:9999px;padding:11px 22px;opacity:.4;cursor:default;white-space:nowrap;">
+  Start review →
+</span>
+{% endif %}

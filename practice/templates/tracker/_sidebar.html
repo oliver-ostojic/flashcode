@@ -1,0 +1,74 @@
+<aside class="w-44 shrink-0 sticky top-6 h-[calc(100vh-3rem)]">
+  <div class="h-full rounded-2xl border border-zinc-800 bg-zinc-900 flex flex-col">
+
+    {# Logo #}
+    <div class="px-4 pt-5 pb-4 border-b border-zinc-800">
+      <a href="{{ url_for('import_.index') }}"
+         class="text-base font-semibold tracking-tight text-indigo-400 hover:text-indigo-300 transition-colors">
+        flashcode
+      </a>
+    </div>
+
+    {# Nav mini-cards #}
+    <nav class="flex flex-col gap-2 p-3 flex-1">
+
+      {# Leetcode #}
+      {% set lc_active = request.endpoint and request.endpoint.startswith('tracker.') %}
+      {% set lc_count = lc_due_count if lc_due_count is defined else 0 %}
+      <a href="{{ url_for('tracker.index') }}"
+         class="block rounded-xl p-3 transition-colors
+                {% if lc_active %}bg-zinc-800 border border-zinc-700{% endif %}">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="size-2 rounded-full shrink-0 {{ 'bg-red-500' if lc_count > 0 else 'bg-emerald-500' }}"></span>
+          <span class="text-xs font-light uppercase tracking-widest {{ 'text-zinc-100' if lc_active else 'text-zinc-400' }}">Leetcode</span>
+          <span class="text-xs tabular-nums {{ 'text-zinc-400' if lc_active else 'text-zinc-600' }}">{{ lc_count }}</span>
+        </div>
+        <p class="text-[11px] leading-tight pl-4 {{ 'text-zinc-400' if lc_active else 'text-zinc-600' }}">
+          {{ 'Review problems' if lc_count > 0 else 'All caught up' }}
+        </p>
+      </a>
+
+      {# Flashcards #}
+      {% set fc_active = request.endpoint and ((request.endpoint.startswith('import_.') and request.endpoint != 'import_.settings') or request.endpoint.startswith('practice.')) %}
+      {% set fc_count = fc_due_count if fc_due_count is defined else None %}
+      <a href="{{ url_for('import_.index') }}"
+         class="block rounded-xl p-3 transition-colors
+                {% if fc_active %}bg-zinc-800 border border-zinc-700{% endif %}">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="size-2 rounded-full shrink-0 {{ 'bg-red-500' if fc_count else 'bg-emerald-500' }}"></span>
+          <span class="text-xs font-light uppercase tracking-widest {{ 'text-zinc-100' if fc_active else 'text-zinc-400' }}">Flashcards</span>
+          <span class="text-xs tabular-nums {{ 'text-zinc-400' if fc_active else 'text-zinc-600' }}">{{ fc_count if fc_count is not none else '—' }}</span>
+        </div>
+        <p class="text-[11px] leading-tight pl-4 {{ 'text-zinc-400' if fc_active else 'text-zinc-600' }}">
+          {{ 'Review cards' if fc_count else 'All caught up' }}
+        </p>
+      </a>
+
+      {# Progress #}
+      {% set prog_active = request.endpoint == 'tracker.progress' %}
+      <a href="{{ url_for('tracker.progress') }}"
+         class="block rounded-xl p-3 transition-colors
+                {% if prog_active %}bg-zinc-800 border border-zinc-700{% endif %}">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="size-2 rounded-full shrink-0 bg-zinc-600"></span>
+          <span class="text-xs font-light uppercase tracking-widest {{ 'text-zinc-100' if prog_active else 'text-zinc-400' }}">Progress</span>
+        </div>
+        <p class="text-[11px] leading-tight pl-4 {{ 'text-zinc-400' if prog_active else 'text-zinc-600' }}">See your best topics</p>
+      </a>
+
+      {# Settings #}
+      {% set set_active = request.endpoint == 'import_.settings' %}
+      <a href="{{ url_for('import_.settings') }}"
+         class="block rounded-xl p-3 transition-colors
+                {% if set_active %}bg-zinc-800 border border-zinc-700{% endif %}">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="size-2 rounded-full shrink-0 bg-zinc-600"></span>
+          <span class="text-xs font-light uppercase tracking-widest {{ 'text-zinc-100' if set_active else 'text-zinc-400' }}">Settings</span>
+        </div>
+        <p class="text-[11px] leading-tight pl-4 {{ 'text-zinc-400' if set_active else 'text-zinc-600' }}">Fine-tune your setup</p>
+      </a>
+
+    </nav>
+
+  </div>
+</aside>

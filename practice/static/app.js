@@ -23,8 +23,34 @@ function calNav(dir) {
 function calSetSelected(btn) {
   document.querySelectorAll('[data-cal-month] button[data-date]').forEach(function (b) {
     delete b.dataset.isSelected;
+    if (b.dataset.today) {
+      b.style.background = 'var(--coral)';
+      b.style.color = 'white';
+      b.style.fontWeight = '500';
+      b.style.border = 'none';
+      b.style.animation = 'todayPulse 2.4s ease-out infinite';
+    } else {
+      b.style.background = 'transparent';
+      b.style.color = 'var(--ink)';
+      b.style.fontWeight = '';
+      b.style.border = '1px solid var(--coral)';
+      b.style.animation = '';
+    }
   });
   btn.dataset.isSelected = '';
+  if (btn.dataset.today) {
+    btn.style.background = 'var(--coral)';
+    btn.style.color = 'white';
+    btn.style.fontWeight = '500';
+    btn.style.border = 'none';
+    btn.style.animation = 'todayPulse 2.4s ease-out infinite';
+  } else {
+    btn.style.background = 'var(--ink)';
+    btn.style.color = 'var(--btn-fg)';
+    btn.style.fontWeight = '500';
+    btn.style.border = 'none';
+    btn.style.animation = '';
+  }
 }
 
 function _calUpdateNavButtons(months) {
@@ -49,7 +75,7 @@ document.addEventListener('htmx:afterSwap', function (e) {
 
 function _updateQueueFade(el) {
   var atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
-  el.classList.toggle('can-scroll-right', !atEnd);
+  el.classList.toggle('at-scroll-end', atEnd);
 }
 
 function initQueueFades() {

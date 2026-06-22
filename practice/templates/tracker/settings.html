@@ -1,26 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Tracker Settings{% endblock %}
 
+{% block header %}{% endblock %}
+{% block flash_width %}w-full{% endblock %}
+{% block main_class %}p-6{% endblock %}
+
 {% block content %}
+<div class="flex gap-5 items-start">
 
-<div class="flex items-center justify-between mb-6">
-  <h1 class="text-2xl font-semibold text-zinc-100">Tracker Settings</h1>
-  <a href="{{ url_for('tracker.index') }}"
-     class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">← Back</a>
-</div>
+  {% include "tracker/_sidebar.html" %}
 
-<div class="space-y-8">
+  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
+    <div class="px-6 pb-6 pt-6">
+
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-semibold text-zinc-100">Tracker Settings</h1>
+      </div>
+
+      <div class="space-y-8">
 
   {# ── Topic Tags ─────────────────────────────────────────────────────────── #}
   <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
-    <h2 class="text-base font-semibold text-zinc-200 mb-4">Topic Tags</h2>
+    <h2 class="text-base font-semibold text-zinc-200 mb-1">Topic Tags</h2>
+    <p class="text-xs text-zinc-500 mb-4">Color sets the badge style on problem pages: coral or green.</p>
     <div class="flex flex-wrap gap-2 mb-4">
       {% for tag in topic_tags %}
-        <div class="flex items-center gap-1 bg-zinc-800 rounded-full px-3 py-1">
+        {% set dot = '#ff7759' if tag.color_category == 'coral' else '#15795b' %}
+        {% set next_color = 'green' if tag.color_category == 'coral' else 'coral' %}
+        <div class="flex items-center gap-1.5 bg-zinc-800 rounded-full px-2.5 py-1">
+          <span style="width:7px;height:7px;border-radius:9999px;background:{{ dot }};flex:none;display:inline-block;"></span>
           <span class="text-xs text-zinc-300">{{ tag.name }}</span>
-          <form method="POST" action="{{ url_for('tracker.delete_topic_tag', tag_id=tag.id) }}"
+          <form method="POST" action="{{ url_for('tracker.update_topic_tag_color', tag_id=tag.id) }}" class="inline">
+            <input type="hidden" name="color_category" value="{{ next_color }}" />
+            <button type="submit" title="Switch to {{ next_color }}" class="text-zinc-600 hover:text-zinc-300 transition-colors text-xs ml-0.5">⇄</button>
+          </form>
+          <form method="POST" action="{{ url_for('tracker.delete_topic_tag', tag_id=tag.id) }}" class="inline"
                 onsubmit="return confirm('Remove topic tag \'{{ tag.name }}\'?')">
-            <button type="submit" class="text-zinc-600 hover:text-red-400 transition-colors text-xs ml-1">×</button>
+            <button type="submit" class="text-zinc-600 hover:text-red-400 transition-colors text-xs">×</button>
           </form>
         </div>
       {% else %}
@@ -30,6 +46,11 @@
     <form method="POST" action="{{ url_for('tracker.add_topic_tag') }}" class="flex gap-2">
       <input type="text" name="name" placeholder="New tag name" required
              class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <select name="color_category"
+              class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <option value="coral">Coral</option>
+        <option value="green">Green</option>
+      </select>
       <button type="submit"
               class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
         Add
@@ -182,6 +203,42 @@
     </form>
   </section>
 
-</div>
+  {# ── Personal Goal ───────────────────────────────────────────────────────────── #}
+  <section class="bg-zinc-900 border border-zinc-800 rounded-xl p-6">
+    <h2 class="text-base font-semibold text-zinc-200 mb-1">Personal Goal</h2>
+    <p class="text-xs text-zinc-500 mb-4">Target problem counts shown on the Progress page. Total = Easy + Medium + Hard.</p>
+    <form method="POST" action="{{ url_for('tracker.update_goal_targets') }}" class="space-y-6">
+      <div class="grid grid-cols-3 gap-4">
+        {% for label, field, val in [('Easy', 'goal_easy', config.goal_easy),
+                                      ('Medium', 'goal_medium', config.goal_medium),
+                                      ('Hard', 'goal_hard', config.goal_hard)] %}
+          <div>
+            <label class="block text-xs mb-1
+              {{ 'text-emerald-400' if label == 'Easy' else 'text-amber-400' if label == 'Medium' else 'text-red-400' }}">
+              {{ label }} problems
+            </label>
+            <input type="number" name="{{ field }}" value="{{ val }}" min="0" required
+                   class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        {% endfor %}
+      </div>
+      <div class="text-xs text-zinc-500">
+        Current total: <span class="text-zinc-300 font-mono">{{ config.goal_easy + config.goal_medium + config.goal_hard }}</span>
+      </div>
+      <button type="submit"
+              class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
+        Save
+      </button>
+    </form>
+  </section>
+
+      </div>
+
+    </div>
+  </div>{# end main card #}
+
+  <div class="w-44 shrink-0"></div>
+
+</div>{# end flex layout #}
 
 {% endblock %}
