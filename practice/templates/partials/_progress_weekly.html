@@ -1,0 +1,172 @@
+<!-- Weekly section partial — rendered standalone for HTMX swaps -->
+<section id="weekly-section" style="margin-bottom:24px;">
+
+  <!-- Section header -->
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="display:flex;align-items:center;gap:9px;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Weekly</span>
+      </span>
+      {% if week_range_label %}
+      <span style="font-family:Inter,sans-serif;font-size:14px;color:var(--muted);">{{ week_range_label }}</span>
+      {% endif %}
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      {% if can_go_back %}
+      <button hx-get="{{ url_for('tracker.progress_weekly', week_offset=week_offset - 1) }}"
+              hx-target="#weekly-section" hx-swap="outerHTML"
+              style="width:28px;height:28px;border-radius:9999px;border:1px solid var(--hairline);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink);">&lsaquo;</button>
+      {% else %}
+      <span style="width:28px;height:28px;border-radius:9999px;border:1px solid var(--hairline);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted);opacity:0.35;">&lsaquo;</span>
+      {% endif %}
+      {% if can_go_forward %}
+      <button hx-get="{{ url_for('tracker.progress_weekly', week_offset=week_offset + 1) }}"
+              hx-target="#weekly-section" hx-swap="outerHTML"
+              style="width:28px;height:28px;border-radius:9999px;border:1px solid var(--hairline);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--ink);">&rsaquo;</button>
+      {% else %}
+      <span style="width:28px;height:28px;border-radius:9999px;border:1px solid var(--hairline);display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted);opacity:0.35;">&rsaquo;</span>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if current_week %}
+
+  <!-- Stat strip -->
+  <div class="pg-weekly-stat-strip" style="display:grid;grid-template-columns:repeat(4,1fr);border-radius:16px;overflow:hidden;margin-bottom:20px;">
+
+    <!-- Cell 1: Solved / day -->
+    <div style="padding:20px 22px;display:flex;flex-direction:column;justify-content:center;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+        <span style="width:6px;height:6px;border-radius:9999px;background:var(--coral);flex:none;"></span>Solved / day
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+        <span style="display:flex;align-items:baseline;gap:6px;flex:none;">
+          <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);">{{ current_week.avg_problems_per_day }}</span>
+          {% if week_per_day_delta %}<span style="font-family:'JetBrains Mono',monospace;font-size:18px;color:{{ week_per_day_delta_color }};">{{ week_per_day_delta }}</span>{% endif %}
+        </span>
+        {% if sparkline_path %}
+        <svg viewBox="0 0 130 56" style="width:130px;height:56px;flex:none;overflow:visible;">
+          <defs>
+            <linearGradient id="sdStroke" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="var(--bar)" stop-opacity="0.22"/>
+              <stop offset="1" stop-color="var(--bar)" stop-opacity="1"/>
+            </linearGradient>
+          </defs>
+          {% if daily_counts | length > 1 %}
+          <line x1="7" y1="{{ sparkline_med_y | round(1) }}" x2="123" y2="{{ sparkline_med_y | round(1) }}"
+                stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"
+                style="opacity:0;animation:fadeIn .3s .9s both;"></line>
+          {% endif %}
+          <path d="{{ sparkline_path }}" fill="none" stroke="url(#sdStroke)" stroke-width="2.6"
+                stroke-linecap="round" stroke-linejoin="round"
+                pathLength="100" stroke-dasharray="100"
+                style="stroke-dashoffset:100;animation:lineIn 1.2s cubic-bezier(.2,.8,.2,1) both;"></path>
+          <circle cx="{{ sparkline_last_x | round(1) }}" cy="{{ sparkline_last_y | round(1) }}" r="3.2"
+                  fill="var(--coral)"
+                  style="opacity:0;animation:fadeIn .3s .9s both;"></circle>
+        </svg>
+        {% endif %}
+      </div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:12px;">
+        {% if daily_counts | length > 1 %}median {{ sparkline_median | int }}/day{% else %}this week{% endif %}
+      </div>
+    </div>
+
+    <!-- Cell 2: Avg grade -->
+    <div style="padding:20px 22px;border-left:1px solid var(--hairline);display:flex;flex-direction:column;justify-content:center;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+        <span style="width:6px;height:6px;border-radius:9999px;background:var(--accent-blue);flex:none;"></span>Avg grade
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+        <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--accent-blue);flex:none;">{{ current_week.avg_grade_label or '&mdash;' }}</span>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:56px;width:86px;flex:none;">
+          {% for g in week_grade_mix %}
+          <div style="flex:1;height:56px;display:flex;align-items:flex-end;">
+            <div style="width:100%;border-radius:3px;background:{{ g.fill }};height:{{ g.h }};transform-origin:bottom;animation:growY .8s cubic-bezier(.2,.8,.2,1) both;"></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:12px;">{{ week_total_graded }} solves graded</div>
+    </div>
+
+    <!-- Cell 3: Solved in time -->
+    <div style="padding:20px 22px;border-left:1px solid var(--hairline);display:flex;flex-direction:column;justify-content:center;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+        <span style="width:6px;height:6px;border-radius:9999px;background:var(--good);flex:none;"></span>Solved in time
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+        <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);flex:none;">{{ week_on_pct }}%</span>
+        <svg viewBox="0 0 72 44" style="width:96px;height:56px;flex:none;overflow:visible;">
+          <defs>
+            <pattern id="hatchOT" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line x1="2.5" y1="0" x2="2.5" y2="5" stroke="var(--bar-track)" stroke-width="2.6"/>
+            </pattern>
+          </defs>
+          <path d="M6 40 A30 30 0 0 1 66 40" fill="none" stroke="url(#hatchOT)" stroke-width="8" stroke-linecap="round"/>
+          <path id="pg-gauge-arc"
+                d="M6 40 A30 30 0 0 1 66 40" fill="none" stroke="var(--good)" stroke-width="8"
+                stroke-linecap="round" pathLength="100" stroke-dasharray="100"
+                data-gauge-target="{{ week_ot_gauge_off }}"
+                style="stroke-dashoffset:100;"></path>
+        </svg>
+      </div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:12px;">
+        <span style="color:var(--good);">{{ current_week.under_at_count }}</span> under &middot; <span style="color:var(--over);">{{ current_week.over_count }}</span> over
+      </div>
+    </div>
+
+    <!-- Cell 4: Avg solve time -->
+    <div style="padding:20px 22px;border-left:1px solid var(--hairline);display:flex;flex-direction:column;justify-content:center;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+        <span style="width:6px;height:6px;border-radius:9999px;background:var(--muted);flex:none;"></span>Avg solve time
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;">
+        {% if week_easy_time %}
+        <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);flex:none;">{{ week_easy_time | int }}<span style="font-size:18px;color:var(--muted);">m</span></span>
+        {% else %}
+        <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:40px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--muted);flex:none;">&mdash;</span>
+        {% endif %}
+        <div style="display:flex;align-items:flex-end;gap:6px;height:56px;width:86px;flex:none;">
+          {% for t in time_bars %}
+          <div style="flex:1;height:56px;display:flex;align-items:flex-end;">
+            <div style="width:100%;border-radius:3px;background:{{ t.fill }};height:{{ t.h }};transform-origin:bottom;animation:growY .8s cubic-bezier(.2,.8,.2,1) both;"></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:12px;">easy &middot; med/hard &mdash;</div>
+    </div>
+
+  </div>
+
+  <!-- Previous week comparison -->
+  {% if prev_comparison %}
+  <div style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:18px 24px;">
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span style="display:flex;align-items:center;gap:9px;flex:none;">
+        <span style="width:8px;height:8px;border-radius:9999px;background:var(--muted);flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--slate);">Previous</span>
+      </span>
+      <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);flex:none;">{{ prev_week_label }}</span>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;flex:1;margin-left:8px;">
+        {% for p in prev_comparison %}
+        <div style="display:flex;align-items:baseline;gap:8px;border-left:1px solid var(--hairline);padding-left:16px;">
+          <span style="font-family:Inter,sans-serif;font-size:12px;color:var(--muted);flex:none;">{{ p.label }}</span>
+          <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:18px;font-weight:400;letter-spacing:-.4px;color:var(--ink);margin-left:auto;">{{ p.val }}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:{{ p.delta_color }};flex:none;">{{ p.delta }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:56px 24px;text-align:center;">
+    <p style="font-family:Inter,sans-serif;font-size:14px;color:var(--muted);margin:0;">No attempts yet &mdash; start solving to see your weekly stats.</p>
+  </div>
+  {% endif %}
+
+</section>

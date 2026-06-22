@@ -115,6 +115,35 @@
   to   { opacity: 1; }
 }
 
+/* ─── Weekly stat strip (inverted) ──────────────────────────────────────── */
+
+.pg-weekly-stat-strip {
+  background: #17171c;
+  /* redefine tokens so all inline var() refs auto-update */
+  --ink: #f3f3f6;
+  --muted: rgba(243, 243, 246, 0.45);
+  --body: rgba(243, 243, 246, 0.55);
+  --hairline: rgba(255, 255, 255, 0.1);
+  --bar: rgba(255, 255, 255, 0.75);
+  --bar-track: rgba(255, 255, 255, 0.14);
+  --accent-blue: #79a8ff;
+  --good: #5bbf9b;
+  --over: #ff9d85;
+}
+
+[data-theme="dark"] .pg-weekly-stat-strip {
+  background: #f2ede4;
+  --ink: #17171c;
+  --muted: rgba(23, 23, 28, 0.5);
+  --body: rgba(23, 23, 28, 0.6);
+  --hairline: rgba(23, 23, 28, 0.12);
+  --bar: #003c33;
+  --bar-track: rgba(23, 23, 28, 0.12);
+  --accent-blue: #1863dc;
+  --good: #15795b;
+  --over: #d6543a;
+}
+
 /* ─── Topic table ────────────────────────────────────────────────────────── */
 
 .pg-topic-row {

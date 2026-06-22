@@ -125,32 +125,17 @@ def index():
     )
 
 
-@bp.route("/progress")
-def progress():
-    today = str(date_type.today())
-    with db_session() as s:
-        config = config_domain.get_config(s)
-        goal_easy = config.goal_easy
-        goal_medium = config.goal_medium
-        goal_hard = config.goal_hard
-        week_blocks = stats_domain.get_weekly_stat_blocks(s)
-        diff_solved = stats_domain.get_all_diff_stats(s)
-        tag_rows = stats_domain.get_all_time_tag_stats(s)
-        weekly_bars = _build_weekly_bars(s, today)
+def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -> dict:
+    """Return the template context dict for the weekly section."""
+    max_back = max(0, len(week_blocks) - 1)
+    week_offset = max(-max_back, min(0, raw_offset))
+    week_index = len(week_blocks) - 1 + week_offset
 
-    goal_total = goal_easy + goal_medium + goal_hard
-    neet_diff = [
-        {"label": diff, "solved": diff_solved.get(diff, 0), "total": total, "color": color}
-        for diff, total, color in [
-            ("Easy", goal_easy, "#a8e6cf"),
-            ("Medium", goal_medium, "#ffd479"),
-            ("Hard", goal_hard, "#ff9b8a"),
-        ]
-    ]
-    goal_solved_count = min(sum(d["solved"] for d in neet_diff), goal_total)
+    current_week = week_blocks[week_index] if week_blocks else None
+    prev_week_block = week_blocks[week_index - 1] if week_index > 0 else None
 
-    current_week = week_blocks[-1] if week_blocks else None
-    prev_week_block = week_blocks[-2] if len(week_blocks) >= 2 else None
+    can_go_back = week_offset > -max_back
+    can_go_forward = week_offset < 0
 
     week_range_label = _week_range_str(current_week.week_start, current_week.week_end) if current_week else ""
     prev_week_label = prev_week_block.week_label if prev_week_block else ""
@@ -203,20 +188,7 @@ def progress():
         if current_week and prev_week_block else []
     )
 
-    agg_under = sum(r.under_at_count for r in tag_rows)
-    agg_over = sum(r.over_count for r in tag_rows)
-    agg_total = agg_under + agg_over
-    agg_pct = round(agg_under / agg_total * 100) if agg_total else 0
-
-    max_topic_total = max((r.under_at_count + r.over_count for r in tag_rows), default=1) or 1
-    tag_rows_enriched = _enrich_tag_rows(tag_rows, max_topic_total)
-
-    return render_template(
-        "tracker/progress.html",
-        goal_solved_count=goal_solved_count,
-        goal_total=goal_total,
-        neet_diff=neet_diff,
-        neetcode_range=range(1, goal_total + 1),
+    return dict(
         current_week=current_week,
         week_range_label=week_range_label,
         daily_counts=daily_counts,
@@ -235,9 +207,70 @@ def progress():
         week_per_day_delta_color=week_per_day_delta_color,
         prev_comparison=prev_comparison,
         prev_week_label=prev_week_label,
+        week_offset=week_offset,
+        can_go_back=can_go_back,
+        can_go_forward=can_go_forward,
+    )
+
+
+@bp.route("/progress")
+def progress():
+    today = str(date_type.today())
+    raw_offset = request.args.get("week_offset", 0, type=int)
+    with db_session() as s:
+        config = config_domain.get_config(s)
+        goal_easy = config.goal_easy
+        goal_medium = config.goal_medium
+        goal_hard = config.goal_hard
+        week_blocks = stats_domain.get_weekly_stat_blocks(s)
+        diff_solved = stats_domain.get_all_diff_stats(s)
+        tag_rows = stats_domain.get_all_time_tag_stats(s)
+        weekly_bars = _build_weekly_bars(s, today)
+
+    goal_total = goal_easy + goal_medium + goal_hard
+    neet_diff = [
+        {"label": diff, "solved": diff_solved.get(diff, 0), "total": total, "color": color}
+        for diff, total, color in [
+            ("Easy", goal_easy, "#a8e6cf"),
+            ("Medium", goal_medium, "#ffd479"),
+            ("Hard", goal_hard, "#ff9b8a"),
+        ]
+    ]
+    goal_solved_count = min(sum(d["solved"] for d in neet_diff), goal_total)
+
+    agg_under = sum(r.under_at_count for r in tag_rows)
+    agg_over = sum(r.over_count for r in tag_rows)
+    agg_total = agg_under + agg_over
+    agg_pct = round(agg_under / agg_total * 100) if agg_total else 0
+
+    max_topic_total = max((r.under_at_count + r.over_count for r in tag_rows), default=1) or 1
+    tag_rows_enriched = _enrich_tag_rows(tag_rows, max_topic_total)
+
+    weekly_ctx = _compute_weekly_ctx(week_blocks, weekly_bars, raw_offset)
+
+    return render_template(
+        "tracker/progress.html",
+        goal_solved_count=goal_solved_count,
+        goal_total=goal_total,
+        neet_diff=neet_diff,
+        neetcode_range=range(1, goal_total + 1),
         tag_rows_enriched=tag_rows_enriched,
         agg_pct=agg_pct,
+        **weekly_ctx,
     )
+
+
+@bp.route("/progress/weekly")
+def progress_weekly():
+    """HTMX partial: weekly stats section only, for in-place navigation."""
+    today = str(date_type.today())
+    raw_offset = request.args.get("week_offset", 0, type=int)
+    with db_session() as s:
+        week_blocks = stats_domain.get_weekly_stat_blocks(s)
+        weekly_bars = _build_weekly_bars(s, today)
+
+    weekly_ctx = _compute_weekly_ctx(week_blocks, weekly_bars, raw_offset)
+    return render_template("partials/_progress_weekly.html", **weekly_ctx)
 
 
 @bp.route("/reviews-for-date")

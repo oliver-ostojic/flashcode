@@ -91,4 +91,11 @@
     animateGauge();
     initSort();
   });
+
+  // Re-run gauge after HTMX swaps the weekly section in place
+  document.addEventListener('htmx:afterSwap', function (evt) {
+    if (evt.detail.target && evt.detail.target.id === 'weekly-section') {
+      animateGauge();
+    }
+  });
 }());
