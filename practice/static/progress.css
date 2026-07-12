@@ -69,6 +69,11 @@
 
 /* ─── Page shell ─────────────────────────────────────────────────────────── */
 
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
 .pg-page {
   min-height: 100vh;
   background: var(--canvas);

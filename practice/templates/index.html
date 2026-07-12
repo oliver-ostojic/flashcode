@@ -70,6 +70,11 @@
   #nc-queue::-webkit-scrollbar { width: 3px; }
   #nc-queue::-webkit-scrollbar-track { background: transparent; }
   #nc-queue::-webkit-scrollbar-thumb { background: var(--slab-fg-quiet); border-radius: 3px; }
+  /* Weak topics queue scrollbar */
+  #weak-queue { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+  #weak-queue::-webkit-scrollbar { width: 3px; }
+  #weak-queue::-webkit-scrollbar-track { background: transparent; }
+  #weak-queue::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 3px; }
 
   body {
     background: var(--canvas) !important;
@@ -260,7 +265,7 @@
           <span style="font-family:Inter;font-size:13px;color:var(--on-band-dim);text-align:right;max-width:130px;padding-top:30px;">30-day window</span>
         </div>
 
-        <div style="display:flex;flex-direction:column;margin:18px 0 20px;border-top:1px solid var(--band-line);">
+        <div id="weak-queue" style="display:flex;flex-direction:column;margin:18px 0 20px;border-top:1px solid var(--band-line);max-height:176px;overflow-y:auto;">
           {% if weak_rows %}
             {% for row in weak_rows %}
             <div class="weak-row" onclick="selectWeak(this, {{ row.tag_id }})">
@@ -452,7 +457,7 @@
         </div>
         <button id="deck-delete-btn" onclick="deckDelete()"
                 style="font-family:Inter;font-size:13px;font-weight:500;border-radius:9999px;padding:8px 16px;cursor:default;border:1px solid var(--hairline);background:transparent;color:var(--muted);">Delete</button>
-        <a href="{{ url_for('import_.import_chooser') }}"
+        <a href="{{ url_for('import_.topics_form') }}"
            style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border-radius:9999px;padding:8px 18px;text-decoration:none;display:inline-block;">Add deck</a>
       </div>
     </div>
@@ -560,10 +565,11 @@
     return d;
   }
 
-  var wk = WEEKLY.map(function (b) { return b.count; });
+  var wkBars = WEEKLY.filter(function (b) { return !b.is_future; });
+  var wk = wkBars.map(function (b) { return b.count; });
   var W = 86, H = 46, pad = 7, mxW = Math.max.apply(null, wk.concat([1]));
   var wpts = wk.map(function (v, i) {
-    return { x: pad + i * (W - 2*pad) / (wk.length - 1), y: H - pad - (v / mxW) * (H - 2*pad) };
+    return { x: pad + i * (W - 2*pad) / Math.max(wk.length - 1, 1), y: H - pad - (v / mxW) * (H - 2*pad) };
   });
   var wlast = wpts[wpts.length - 1];
   var lineEl = document.getElementById('week-line-path');
@@ -865,7 +871,7 @@
     var tagHtml = d.tag_label
       ? '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:0.3px;text-transform:uppercase;color:var(--coral);margin-top:2px;">' + d.tag_label + '</div>'
       : '';
-    return '<div onclick="window.location.href=\'' + deckUrl + '\'"' +
+    return '<div onclick="ncSelect(' + d.topic_id + ')"' +
       ' onmouseover="this.style.background=\'var(--slab-inset-hover)\';"' +
       ' onmouseout="this.style.background=\'\';"' +
       ' style="display:flex;align-items:center;gap:11px;padding:11px 8px;border-top:1px solid var(--slab-line);cursor:pointer;border-radius:7px;transition:background .15s;">' +

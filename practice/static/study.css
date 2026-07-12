@@ -1,0 +1,241 @@
+/* study.css — design tokens + keyframes + hover states for the Study dashboard.
+   Values ported verbatim from design_handoff_study_dashboard/Today.dc.html (lines 17-63),
+   which is authoritative per the design handoff (Setup.dc.html uses the same values,
+   minus the band/inset tokens it doesn't need).
+   This is a standalone document (like patterns.css / tracker/index.html), so tokens
+   are redefined fresh here rather than shared with progress.css. */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --canvas: #ffffff;
+  --app-bg: #ffffff;
+  --page-bg: #f4f1ea;
+  --page-bg-2: #efe9e0;
+  --ink: #17171c;
+  --ink-2: #212121;
+  --body: #616161;
+  --muted: #93939f;
+  --slate: #75758a;
+  --hairline: #e3e0d8;
+  --card: #ffffff;
+  --card-border: #efece6;
+  --surface: #f7f5f0;
+  --col-bg: #f7f5ef;
+  --coral: #ff7759;
+  --coral-soft: #ffad9b;
+  --coral-tint: #fff0eb;
+  --band-bg: #003c33;
+  --inset-bg: #eeece7;
+  --btn-bg: #17171c;
+  --btn-fg: #ffffff;
+  --accent-blue: #1863dc;
+  --bar-track: #e7e3da;
+  --warn: #946612;
+  --err: #b30000;
+  --good: #15795b;
+  --green-text: #15795b;
+  --on-band: #ffffff;
+  --on-band-dim: rgba(255, 255, 255, .66);
+  --band-line: rgba(255, 255, 255, .16);
+  --band-fill: rgba(255, 255, 255, .06);
+  --band-dot: rgba(255, 255, 255, .14);
+  --b-green-bg: #e7f7ec;
+  --b-green-fg: #15795b;
+  --b-blue-bg: #eef3ff;
+  --b-blue-fg: #1863dc;
+  --b-coral-bg: #ffefe9;
+  --b-coral-fg: #d6543a;
+  --b-violet-bg: #f5eefb;
+  --b-violet-fg: #8a4fa0;
+  --b-amber-bg: #fbf2df;
+  --b-amber-fg: #946612;
+  --b-neutral-bg: #eeece7;
+  --b-neutral-fg: #57544c;
+  --badge-ring: rgba(0, 0, 0, .07);
+  --lift: 0 6px 22px rgba(23, 23, 28, .05);
+  --lift-sm: 0 2px 10px rgba(23, 23, 28, .04);
+}
+
+[data-theme="dark"] {
+  --canvas: #0d0e11;
+  --app-bg: #111216;
+  --page-bg: #08090b;
+  --page-bg-2: #0d0e11;
+  --ink: #f3f3f6;
+  --ink-2: #e4e4ea;
+  --body: #a9a9b4;
+  --muted: #8a8a96;
+  --slate: #9a9aa6;
+  --hairline: #2b2c32;
+  --card: #181a1f;
+  --card-border: #26272e;
+  --surface: #1c1d22;
+  --col-bg: #141519;
+  --coral: #ff8a70;
+  --coral-soft: #c2705e;
+  --coral-tint: #2c1d18;
+  --band-bg: #06352d;
+  --inset-bg: #1c1d22;
+  --btn-bg: #f3f3f6;
+  --btn-fg: #0d0e11;
+  --accent-blue: #79a8ff;
+  --bar-track: #26272e;
+  --warn: #e3b341;
+  --err: #ff7b7b;
+  --good: #5bbf9b;
+  --green-text: #6fd6ad;
+  --on-band: #eafff6;
+  --on-band-dim: rgba(234, 255, 246, .62);
+  --band-line: rgba(180, 255, 225, .16);
+  --band-fill: rgba(255, 255, 255, .05);
+  --band-dot: rgba(255, 255, 255, .14);
+  --b-green-bg: #13332a;
+  --b-green-fg: #6fd6ad;
+  --b-blue-bg: #16243f;
+  --b-blue-fg: #86b0ff;
+  --b-coral-bg: #3a241e;
+  --b-coral-fg: #ff9d85;
+  --b-violet-bg: #2c2138;
+  --b-violet-fg: #cba0dc;
+  --b-amber-bg: #332a16;
+  --b-amber-fg: #e3b341;
+  --b-neutral-bg: #23242a;
+  --b-neutral-fg: #b6b6c0;
+  --badge-ring: rgba(255, 255, 255, .09);
+  --lift: 0 8px 26px rgba(0, 0, 0, .4);
+  --lift-sm: 0 2px 12px rgba(0, 0, 0, .32);
+}
+
+body {
+  background: var(--page-bg);
+  color: var(--ink-2);
+  font-family: Inter, Arial, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body * {
+  transition: background-color .2s ease, border-color .2s ease, color .15s ease, box-shadow .2s ease;
+}
+
+::selection {
+  background: #ffad9b;
+  color: #17171c;
+}
+
+input, textarea, select {
+  font-family: Inter;
+}
+
+textarea {
+  resize: vertical;
+}
+
+a {
+  color: var(--coral);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--coral-soft);
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pulseRing {
+  0% { transform: scale(0.85); opacity: 0.55; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes spinHand {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes blinkDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* ── Hover states (the prototype's non-standard style-hover="..." attribute) ── */
+
+.sd-nav-row:hover {
+  background: var(--surface);
+}
+
+.sd-icon-circle:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.sd-icon-btn:hover {
+  color: var(--ink);
+}
+
+.sd-behav-card:hover {
+  border-color: var(--coral);
+  box-shadow: var(--lift);
+  transform: scale(1.035);
+}
+
+.sd-queue-row:hover {
+  background: var(--surface);
+}
+
+.sd-done-row:hover {
+  background: var(--surface);
+  opacity: 1;
+}
+
+.sd-remove-x:hover {
+  color: var(--err);
+}
+
+.sd-behav-row-header:hover {
+  background: var(--surface);
+}
+
+/* ── Structural bits that inline styles can't express ── */
+
+.sd-reading-bar {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.sd-tab-panel {
+  animation: fadeIn .25s ease both;
+}
+
+.sd-modal-card {
+  animation: fadeUp .28s ease both;
+}
+
+.sd-clock-hand-running {
+  animation: spinHand 8s linear infinite;
+}
+
+.sd-clock-dot-running {
+  animation: blinkDot 1.1s ease-in-out infinite;
+}
+
+/* Suppress native <select> chevron so the custom SVG overlay in Setup shows instead */
+.sd-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}

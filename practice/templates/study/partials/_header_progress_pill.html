@@ -1,0 +1,12 @@
+{# Header progress pill (top-right of the Today page). Included plain by index.html;
+   included with oob=true by _summary_oob.html so mutations refresh it in place. #}
+<div id="header-progress-pill" {% if oob %}hx-swap-oob="true"{% endif %} style="display:flex;align-items:center;gap:11px;background:var(--surface);border:1px solid var(--hairline);border-radius:9999px;padding:8px 8px 8px 16px;">
+  <span style="font-family:Inter;font-size:13px;color:var(--body);">{{ progress.done_units }} of {{ progress.total_units }} done</span>
+  <div style="position:relative;width:34px;height:34px;">
+    <svg viewBox="0 0 34 34" style="width:34px;height:34px;transform:rotate(-90deg);">
+      <circle cx="17" cy="17" r="13.5" fill="none" stroke="var(--bar-track)" stroke-width="5"></circle>
+      <circle cx="17" cy="17" r="13.5" fill="none" stroke="var(--coral)" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ progress.pct }} {{ 100 - progress.pct }}"></circle>
+    </svg>
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--ink);">{{ progress.pct }}%</div>
+  </div>
+</div>

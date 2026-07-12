@@ -1,0 +1,191 @@
+{% extends "study/_shell.html" %}
+{% from "study/_macros.html" import cat_chip_style %}
+
+{% block title %}Today — Study — flashcode{% endblock %}
+
+{% block header_left %}
+<div style="font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);">{{ today_label }}</div>
+{% endblock %}
+
+{% block sidebar_extra %}
+{% include "study/partials/_sidebar_today_work.html" %}
+
+<div>
+  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);padding:0 12px;margin-bottom:10px;">Job prep clock</div>
+  {% include "study/partials/_clock_card.html" %}
+</div>
+
+{% include "study/partials/_daily_progress_card.html" %}
+{% endblock %}
+
+{% block content %}
+<div style="padding:28px 30px 40px;">
+
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:24px;flex-wrap:wrap;">
+    <div>
+      <h1 style="font-family:'Space Grotesk',Inter;font-size:42px;font-weight:400;line-height:1;letter-spacing:-1.1px;color:var(--ink);margin:0;">Today</h1>
+      <p style="font-family:Inter;font-size:15px;color:var(--body);margin:12px 0 0;max-width:520px;">Everything you're studying for the interview loop, in one place. Checks save automatically.</p>
+    </div>
+    {% include "study/partials/_header_progress_pill.html" %}
+  </div>
+
+  <div style="display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--hairline);margin-bottom:24px;">
+    {% for key, label in [('today','Today'), ('week','This week'), ('month','This month'), ('year','This year')] %}
+    <div class="sd-tab" data-tab="{{ key }}" style="display:flex;align-items:center;gap:9px;padding:0 2px 14px;margin-bottom:-1px;cursor:pointer;font-family:Inter;font-size:15px;font-weight:{{ '600' if key == 'today' else '400' }};color:{{ 'var(--ink)' if key == 'today' else 'var(--muted)' }};border-bottom:2px solid {{ 'var(--coral)' if key == 'today' else 'transparent' }};">
+      <span class="sd-tab-dot" style="width:7px;height:7px;border-radius:9999px;background:{{ 'var(--coral)' if key == 'today' else 'var(--muted)' }};"></span>
+      <span>{{ label }}</span>
+    </div>
+    {% endfor %}
+    <a href="{{ url_for('study.setup') }}" style="display:flex;align-items:center;gap:9px;padding:0 2px 14px;margin-bottom:-1px;margin-left:auto;cursor:pointer;font-family:Inter;font-size:15px;font-weight:400;color:var(--muted);border-bottom:2px solid transparent;text-decoration:none;">
+      <span style="width:7px;height:7px;border-radius:9999px;background:var(--muted);"></span>
+      <span>Setup</span>
+    </a>
+  </div>
+
+  <!-- ===== TODAY TAB : BOARD ===== -->
+  <div id="tab-panel-today" style="display:block;">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;align-items:start;">
+
+      <!-- COLUMN 1 : PRACTICE -->
+      <div style="background:var(--col-bg);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0;">
+          <span style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--accent-blue);"></span><span style="font-family:Inter;font-size:15px;font-weight:600;color:var(--ink);">Practice</span></span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff;background:var(--accent-blue);border-radius:9999px;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0 7px;">{{ (progress.leet_total - progress.leet_done) + (progress.tasks_total - progress.tasks_done) }}</span>
+        </div>
+        {% include "study/partials/_leet_card.html" %}
+        {% include "study/partials/_tasks_card.html" %}
+      </div>
+
+      <!-- COLUMN 2 : BEHAVIORAL -->
+      {% include "study/partials/_behavioral_column.html" %}
+
+      <!-- COLUMN 3 : READING & PROJECTS -->
+      <div style="background:var(--col-bg);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0;">
+          <span style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--good);"></span><span style="font-family:Inter;font-size:15px;font-weight:600;color:var(--ink);">Reading &amp; projects</span></span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff;background:var(--good);border-radius:9999px;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0 7px;">{{ books|length + projects|length }}</span>
+        </div>
+        {% include "study/partials/_reading_card.html" %}
+        {% include "study/partials/_projects_card.html" %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WEEK TAB ===== -->
+  <div id="tab-panel-week" class="sd-tab-panel" style="display:none;">
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--lift-sm);padding:28px 30px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);"></span><span style="font-family:Inter;font-size:16px;font-weight:600;color:var(--ink);">This week</span></div>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">Completion per day &middot; today updates live</span>
+      </div>
+      <div style="display:flex;gap:12px;justify-content:space-between;">
+        {% for d in week %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:12px;background:{{ d.cell_bg }};border:1px solid {{ d.cell_border }};border-radius:16px;padding:18px 8px;">
+          <div style="position:relative;width:56px;height:56px;">
+            <svg viewBox="0 0 56 56" style="width:56px;height:56px;transform:rotate(-90deg);">
+              <circle cx="28" cy="28" r="23" fill="none" stroke="var(--bar-track)" stroke-width="6"></circle>
+              <circle cx="28" cy="28" r="23" fill="none" stroke="{{ d.stroke }}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ d.dash }}"></circle>
+            </svg>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink);">{{ d.big }}</div>
+          </div>
+          <span style="font-family:Inter;font-size:13px;font-weight:{{ d.weight }};color:{{ d.label_color }};">{{ d.label }}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--slate);">{{ d.time_label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--lift-sm);padding:24px 30px;margin-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);"></span><span style="font-family:Inter;font-size:16px;font-weight:600;color:var(--ink);">Time by day</span></div>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">Job prep time logged each day</span>
+      </div>
+      <div style="position:relative;width:100%;">
+        <svg viewBox="0 0 700 120" style="width:100%;height:auto;overflow:visible;display:block;">
+          <polyline points="{{ week_time_chart.points }}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+          {% for pt in week_time_chart.dots %}
+          <circle cx="{{ pt.cx }}" cy="{{ pt.cy }}" r="{{ pt.r }}" fill="{{ pt.fill }}"></circle>
+          {% endfor %}
+        </svg>
+        {% for pt in week_time_chart.dots %}
+        <div style="position:absolute;transform:translate(-50%,-100%);white-space:nowrap;left:{{ pt.left_pct }}%;top:{{ pt.value_top_pct }}%;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--slate);">{{ pt.value_label }}</div>
+        {% endfor %}
+        {% for pt in week_time_chart.dots %}
+        <div style="position:absolute;transform:translate(-50%,0);white-space:nowrap;left:{{ pt.left_pct }}%;top:{{ pt.label_top_pct }}%;font-family:Inter;font-size:12px;font-weight:{{ pt.weight }};color:{{ pt.label_color }};">{{ pt.label }}</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MONTH TAB ===== -->
+  <div id="tab-panel-month" class="sd-tab-panel" style="display:none;">
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--lift-sm);padding:28px 30px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);"></span><span style="font-family:Inter;font-size:16px;font-weight:600;color:var(--ink);">{{ month.month_label }}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-family:Inter;font-size:12px;color:var(--muted);">Less</span>
+          <span style="width:14px;height:14px;border-radius:4px;background:var(--surface);"></span>
+          <span style="width:14px;height:14px;border-radius:4px;background:#a7ddc7;"></span>
+          <span style="width:14px;height:14px;border-radius:4px;background:#5cbd97;"></span>
+          <span style="width:14px;height:14px;border-radius:4px;background:var(--good);"></span>
+          <span style="font-family:Inter;font-size:12px;color:var(--muted);">More</span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;">
+        {% for st in month.stats %}
+        <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:16px 18px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:9px;">{{ st.label }}</div>
+          <div style="font-family:'Space Grotesk',Inter;font-size:26px;color:var(--ink);line-height:1;">{{ st.value }}</div>
+          <div style="font-family:Inter;font-size:12px;color:var(--muted);margin-top:6px;">{{ st.sub }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px;">
+        {% for w in month.weekday_heads %}
+        <div style="text-align:center;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">{{ w }}</div>
+        {% endfor %}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;">
+        {% for c in month.cells %}
+          {% if c.kind == 'blank' %}
+          <div style="aspect-ratio:1;"></div>
+          {% elif c.kind == 'upcoming' %}
+          <div title="{{ c.title }}" style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;border:{{ c.border }};">
+            <span style="position:relative;z-index:1;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:{{ c.day_weight }};color:{{ c.day_color }};">{{ c.day }}</span>
+          </div>
+          {% else %}
+          <div title="{{ c.title }}" style="aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;position:relative;overflow:hidden;background:var(--surface);border:{{ c.border }};">
+            <div style="position:absolute;left:0;right:0;bottom:0;height:{{ c.bar_height_pct }}%;background:{{ c.bar_color }};border-radius:10px;"></div>
+            <span style="position:relative;z-index:1;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:{{ c.day_weight }};color:{{ c.day_color }};">{{ c.day }}</span>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== YEAR TAB ===== -->
+  <div id="tab-panel-year" class="sd-tab-panel" style="display:none;">
+    <div style="background:var(--card);border:1px solid var(--card-border);border-radius:22px;box-shadow:var(--lift-sm);padding:28px 30px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);"></span><span style="font-family:Inter;font-size:16px;font-weight:600;color:var(--ink);">{{ year.year_label }}</span></div>
+        <span style="font-family:Inter;font-size:13px;color:var(--muted);">Average completion per month &middot; {{ year.year_avg_label }}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px;">
+        {% for m in year.months %}
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;background:{{ m.cell_bg }};border:1px solid {{ m.cell_border }};border-radius:16px;padding:18px 8px;">
+          <div style="position:relative;width:56px;height:56px;">
+            <svg viewBox="0 0 56 56" style="width:56px;height:56px;transform:rotate(-90deg);">
+              <circle cx="28" cy="28" r="23" fill="none" stroke="var(--bar-track)" stroke-width="6"></circle>
+              <circle cx="28" cy="28" r="23" fill="none" stroke="{{ m.stroke }}" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ m.dash }}"></circle>
+            </svg>
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:{{ m.pct_color }};">{{ m.big }}</div>
+          </div>
+          <span style="font-family:Inter;font-size:13px;font-weight:{{ m.weight }};color:{{ m.label_color }};">{{ m.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

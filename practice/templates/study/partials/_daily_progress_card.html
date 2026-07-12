@@ -1,0 +1,18 @@
+{# Dark-green daily-progress band card, pinned to sidebar bottom. Included plain by
+   index.html; included with oob=true by _summary_oob.html to refresh after mutations. #}
+<div id="sidebar-daily-progress" {% if oob %}hx-swap-oob="true"{% endif %} style="margin-top:auto;background:var(--band-bg);border-radius:20px;padding:20px;">
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+    <div style="position:relative;width:52px;height:52px;flex:none;">
+      <svg viewBox="0 0 52 52" style="width:52px;height:52px;transform:rotate(-90deg);">
+        <circle cx="26" cy="26" r="22" fill="none" stroke="var(--band-dot)" stroke-width="5.5"></circle>
+        <circle cx="26" cy="26" r="22" fill="none" stroke="var(--coral)" stroke-width="5.5" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ progress.pct }} {{ 100 - progress.pct }}"></circle>
+      </svg>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',Inter;font-size:14px;color:var(--on-band);">{{ progress.pct }}%</div>
+    </div>
+    <div>
+      <div style="font-family:Inter;font-size:14px;font-weight:600;color:var(--on-band);line-height:1.2;">Daily progress</div>
+      <div style="font-family:Inter;font-size:12px;color:var(--on-band-dim);margin-top:3px;">{{ progress.done_units }} of {{ progress.total_units }} done</div>
+    </div>
+  </div>
+  <div style="font-family:Inter;font-size:12.5px;line-height:1.45;color:var(--on-band-dim);">{{ 'Everything is done — nice work today.' if progress.all_done else 'Keep going — pick up any block on the board.' }}</div>
+</div>

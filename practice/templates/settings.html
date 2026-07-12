@@ -1,304 +1,636 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import page_header %}
 
 {% block title %}Settings — flashcode{% endblock %}
-{% block header %}{% endblock %}
-{% block flash_width %}w-full{% endblock %}
-{% block main_class %}p-6{% endblock %}
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1040px] mx-auto{% endblock %}
+{% block main_class %}{% endblock %}
+
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas: #ffffff; --nav-bg: rgba(255,255,255,.88);
+    --ink: #17171c; --ink-2: #212121; --body: #616161; --muted: #93939f; --slate: #75758a;
+    --hairline: #d9d9dd; --card: #ffffff; --surface: #f7f6f3;
+    --coral: #ff7759; --coral-soft: #ffad9b;
+    --green-text: #003c33; --band-bg: #003c33;
+    --inset-bg: #eeece7; --btn-bg: #17171c; --btn-fg: #ffffff;
+    --warn: #b8860b; --err: #b30000;
+  }
+  [data-theme="dark"] {
+    --canvas: #0d0e11; --nav-bg: rgba(13,14,17,.85);
+    --ink: #f3f3f6; --ink-2: #e4e4ea; --body: #a9a9b4; --muted: #8a8a96; --slate: #9a9aa6;
+    --hairline: #2b2c32; --card: #15161a; --surface: #1a1b20;
+    --coral: #ff8a70; --coral-soft: #c2705e;
+    --green-text: #7fd9b8; --band-bg: #06352d;
+    --inset-bg: #1c1d22; --btn-bg: #f3f3f6; --btn-fg: #0d0e11;
+    --warn: #e3b341; --err: #ff7b7b;
+  }
+  body {
+    background: var(--canvas) !important;
+    color: var(--ink-2) !important;
+    font-family: Inter, Arial, system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+  }
+  body * { transition: background-color .22s ease, border-color .22s ease, color .15s ease; }
+
+  /* ── Page shell ───────────────────────────────────────── */
+  .settings-canvas {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 36px 32px 140px;
+  }
+
+  /* ── Section dots ─────────────────────────────────────── */
+  .dot-coral  { background: #ff7759; }
+  .dot-green  { background: #15795b; }
+  .dot-good   { background: #15795b; }
+  .dot-warn   { background: #b8860b; }
+  .dot-over   { background: #d6543a; }
+
+  /* ── Cards ────────────────────────────────────────────── */
+  .settings-card {
+    border: 1px solid rgb(39 39 42);      /* zinc-800 */
+    border-radius: 16px;
+    background: rgb(9 9 11);              /* zinc-950 */
+    padding: 24px;
+  }
+
+  /* ── Tag pills ────────────────────────────────────────── */
+  .pill-coral {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 500 13px/1.2 'Inter', sans-serif;
+    border-radius: 9999px; padding: 5px 8px 5px 13px;
+    background: rgb(69 10 10);
+    color: rgb(252 165 165);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .pill-green {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 500 13px/1.2 'Inter', sans-serif;
+    border-radius: 9999px; padding: 5px 8px 5px 13px;
+    background: rgb(5 46 22);
+    color: rgb(134 239 172);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+  }
+  .pill-mistake {
+    display: inline-flex; align-items: center; gap: 6px;
+    font: 500 13px/1.2 'Inter', sans-serif;
+    border-radius: 8px; padding: 5px 8px 5px 13px;
+    background: rgb(46 16 101);
+    color: rgb(216 180 254);
+    box-shadow: inset 0 0 0 1px rgba(216,180,254,.3);
+  }
+  .pill-remove {
+    width: 15px; height: 15px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 9999px; font-size: 13px; opacity: .6;
+    cursor: pointer; background: transparent; border: none;
+    color: inherit; line-height: 1; padding: 0;
+    transition: opacity .15s ease;
+  }
+  .pill-remove:hover { opacity: 1; }
+
+  /* ── Color swatches ───────────────────────────────────── */
+  .swatch-row { display: flex; gap: 7px; margin-bottom: 10px; }
+  .swatch {
+    width: 20px; height: 20px; border-radius: 9999px;
+    cursor: pointer; border: none; padding: 0;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+    transition: box-shadow .15s ease;
+  }
+  .swatch[data-color="coral"] { background: #ff7759; }
+  .swatch[data-color="green"] { background: #15795b; }
+  .swatch.selected[data-color="coral"] {
+    box-shadow: inset 0 0 0 2px #ff7759, 0 0 0 2px rgb(9 9 11), 0 0 0 3.5px #ff7759;
+  }
+  .swatch.selected[data-color="green"] {
+    box-shadow: inset 0 0 0 2px #15795b, 0 0 0 2px rgb(9 9 11), 0 0 0 3.5px #15795b;
+  }
+
+  /* ── SM-2 number inputs ───────────────────────────────── */
+  .sm2-input-wrap { position: relative; }
+  .sm2-input {
+    width: 100%; font: 400 20px/1 'Inter', sans-serif;
+    color: rgb(244 244 245);
+    background: rgb(24 24 27);
+    border: 1px solid rgb(39 39 42);
+    border-radius: 10px; padding: 11px 52px 11px 14px;
+    outline: none;
+    -moz-appearance: textfield;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .sm2-input::-webkit-inner-spin-button,
+  .sm2-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .sm2-input:focus {
+    border-color: #9b60aa;
+    background: rgb(9 9 11);
+  }
+  .sm2-unit {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font: 400 12px/1 'JetBrains Mono', monospace;
+    color: rgb(113 113 122);
+    pointer-events: none;
+  }
+  .sm2-label {
+    font: 400 11px/1 'JetBrains Mono', monospace;
+    letter-spacing: .3px; text-transform: uppercase;
+    color: rgb(113 113 122); margin-bottom: 9px;
+  }
+  .sm2-helper {
+    font: 400 12.5px/1.4 'Inter', sans-serif;
+    color: rgb(113 113 122); margin-top: 9px;
+  }
+
+  /* ── Grade threshold cells ────────────────────────────── */
+  .grade-cell {
+    border: 1px solid rgb(39 39 42);
+    border-radius: 12px;
+    background: rgb(24 24 27);
+    padding: 16px 18px;
+  }
+  .grade-input {
+    width: 64px; font: 400 26px/1 'Inter', sans-serif;
+    color: rgb(244 244 245);
+    background: transparent; border: none;
+    border-bottom: 1.5px solid rgb(63 63 70);
+    padding: 2px 0; outline: none;
+    -moz-appearance: textfield;
+    transition: border-color .15s ease;
+  }
+  .grade-input::-webkit-inner-spin-button,
+  .grade-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .grade-input:focus { border-bottom-color: #9b60aa; }
+
+  /* ── Mastery input ────────────────────────────────────── */
+  .mastery-input {
+    width: 120px; font: 400 44px/1 'Inter', sans-serif;
+    letter-spacing: -1px; color: #ff7759;
+    background: transparent;
+    border: none; border-bottom: 2px solid rgb(63 63 70);
+    padding: 2px 0; outline: none;
+    -moz-appearance: textfield;
+    transition: border-color .15s ease;
+  }
+  .mastery-input::-webkit-inner-spin-button,
+  .mastery-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .mastery-input:focus { border-bottom-color: #ff7759; }
+
+  /* ── Interval ladder ──────────────────────────────────── */
+  .ladder-chip {
+    font: 400 12.5px/1 'JetBrains Mono', monospace;
+    border-radius: 8px; padding: 6px 11px; white-space: nowrap;
+    background: rgb(24 24 27);
+    color: rgb(244 244 245);
+    border: 1px solid rgb(39 39 42);
+  }
+  .ladder-chip.mastered {
+    background: rgb(69 10 10);
+    color: rgb(252 165 165);
+    border: none;
+    box-shadow: inset 0 0 0 1px rgb(252 165 165);
+  }
+  .ladder-sep {
+    font: 400 13px/1 'JetBrains Mono', monospace;
+    color: rgb(63 63 70);
+  }
+
+  /* ── Floating save bar ────────────────────────────────── */
+  #save-bar {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(14px);
+    z-index: 60;
+    display: flex; align-items: center; gap: 12px;
+    background: rgb(24 24 27);
+    border: 1px solid rgb(39 39 42);
+    border-radius: 9999px;
+    padding: 10px 12px 10px 22px;
+    box-shadow: 0 10px 34px rgba(0,0,0,.4);
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s cubic-bezier(.2,.8,.2,1),
+                transform .28s cubic-bezier(.2,.8,.2,1);
+  }
+  #save-bar.visible {
+    opacity: 1; pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+  #saved-toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(14px);
+    z-index: 60;
+    display: flex; align-items: center; gap: 10px;
+    background: rgb(0 60 51);
+    border-radius: 9999px; padding: 11px 24px;
+    box-shadow: 0 10px 34px rgba(0,0,0,.4);
+    font: 400 14px/1 'Inter', sans-serif;
+    color: white;
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s cubic-bezier(.2,.8,.2,1),
+                transform .28s cubic-bezier(.2,.8,.2,1);
+  }
+  #saved-toast.visible {
+    opacity: 1; transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── Add-tag inputs ───────────────────────────────────── */
+  .tag-input {
+    flex: 1;
+    font: 400 14px/1 'Inter', sans-serif;
+    background: rgb(24 24 27);
+    border: 1px solid rgb(39 39 42);
+    border-radius: 9999px; padding: 9px 16px; outline: none;
+    color: rgb(244 244 245);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .tag-input::placeholder { color: rgb(82 82 91); }
+  .tag-input:focus { border-color: #9b60aa; background: rgb(9 9 11); }
+  .tag-btn {
+    font: 500 13px/1 'Inter', sans-serif;
+    color: rgb(244 244 245);
+    background: rgb(39 39 42);
+    border: none; border-radius: 9999px; padding: 9px 20px;
+    cursor: pointer; white-space: nowrap;
+    transition: filter .15s ease;
+  }
+  .tag-btn:hover { filter: brightness(1.15); }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="grid gap-5 items-start" style="grid-template-columns: 11rem minmax(0, 1fr) 11rem;">
+<div class="settings-canvas">
 
-  {% include "tracker/_sidebar.html" %}
-
-  {# ── Main content card ─────────────────────────────────────────────────────── #}
-  <div class="min-w-0 border border-zinc-800 rounded-2xl">
-    <div class="px-6 pb-6 pt-6 space-y-8">
-
-      {% call page_header([('Settings', none)]) %}
-        <h1 class="text-2xl font-semibold text-zinc-100">Settings</h1>
-      {% endcall %}
-
-      {# ── Flashcard Practice ──────────────────────────────────────────────────── #}
-      <section class="space-y-4">
-        <h2 class="text-xs font-light uppercase tracking-widest text-zinc-500">Flashcard Practice</h2>
-
-        {# Practice mode #}
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-indigo-500 shrink-0"></span>
-            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Practice mode</h3>
-          </div>
-          <div class="p-5">
-            <p class="text-sm text-zinc-600 mb-4">Choose how answers are presented during a session.</p>
-
-            <div class="flex items-center justify-between mb-4">
-              {# Segmented toggle #}
-              <div class="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5 text-xs font-medium select-none">
-                <button type="button" id="mode-normal-btn"
-                        onclick="setMode('normal')"
-                        class="px-3 py-1.5 rounded-md transition-colors">
-                  Normal
-                </button>
-                <button type="button" id="mode-fill-btn"
-                        onclick="setMode('fill')"
-                        class="px-3 py-1.5 rounded-md transition-colors">
-                  Fill blanks
-                </button>
-              </div>
-
-              <span id="fill-pct-label" class="hidden text-sm text-zinc-400">
-                Blank <span id="fill-pct-value">50</span>% of words
-              </span>
-            </div>
-
-            <div id="fill-slider-row" class="hidden">
-              <input id="fill-pct-slider" type="range"
-                     min="10" max="100" step="10" value="50"
-                     oninput="updateFillPct(this.value)"
-                     class="w-full" />
-              <div class="relative text-xs text-zinc-600 mt-1 select-none" style="height:1rem">
-                <span class="absolute left-0">10%</span>
-                <span class="absolute" style="left:44.4%;transform:translateX(-50%)">50%</span>
-                <span class="absolute right-0">100%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {# Definition hints #}
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-violet-500 shrink-0"></span>
-            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Definition hints</h3>
-          </div>
-          <div class="p-5">
-            <div class="flex items-center justify-between">
-              <p class="text-sm text-zinc-600">
-                Bold defined terms in question prompts and show their definition on hover.
-                <a href="{{ url_for('import_.definitions_form') }}"
-                   class="text-violet-400 hover:text-violet-300 transition-colors ml-1">Manage definitions &rarr;</a>
-              </p>
-
-              {# Toggle switch #}
-              <button type="button"
-                      id="defs-toggle"
-                      onclick="toggleDefinitionsEnabled()"
-                      class="relative shrink-0 ml-6 w-11 h-6 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2 focus:ring-offset-zinc-900"
-                      role="switch">
-                <span id="defs-toggle-thumb"
-                      class="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform"></span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {# ── Tracker ─────────────────────────────────────────────────────────────── #}
-      <section class="space-y-4">
-        <h2 class="text-xs font-light uppercase tracking-widest text-zinc-500">Tracker</h2>
-
-        {# Topic Tags #}
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-zinc-600 shrink-0"></span>
-            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Topic Tags</h3>
-            <span class="text-xs tabular-nums text-zinc-600 ml-1">{{ topic_tags | length }}</span>
-          </div>
-          <div class="p-5">
-            <p class="text-sm text-zinc-600 mb-4">Labels for categorising problems.</p>
-            <div class="flex flex-wrap gap-2 mb-4">
-              {% for tag in topic_tags %}
-                <div class="flex items-center gap-1 bg-zinc-800 rounded-full px-3 py-1">
-                  <span class="text-xs text-zinc-300">{{ tag.name }}</span>
-                  <form method="POST" action="{{ url_for('tracker.delete_topic_tag', tag_id=tag.id) }}"
-                        onsubmit="return confirm('Remove topic tag \'{{ tag.name }}\'?')"
-                        class="flex items-center">
-                    <button type="submit" class="text-zinc-600 hover:text-red-400 transition-colors text-xs ml-1 leading-none">×</button>
-                  </form>
-                </div>
-              {% else %}
-                <p class="text-sm text-zinc-500">No topic tags yet.</p>
-              {% endfor %}
-            </div>
-            <form method="POST" action="{{ url_for('tracker.add_topic_tag') }}" class="flex gap-2">
-              <input type="text" name="name" placeholder="New tag name" required
-                     class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="submit"
-                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                Add
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {# Mistake Tags #}
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-amber-500 shrink-0"></span>
-            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Mistake Tags</h3>
-            <span class="text-xs tabular-nums text-zinc-600 ml-1">{{ mistake_tags | length }}</span>
-          </div>
-          <div class="p-5">
-            <p class="text-sm text-zinc-600 mb-4">Labels for tagging errors in an attempt.</p>
-            <div class="flex flex-wrap gap-2 mb-4">
-              {% for tag in mistake_tags %}
-                <div class="flex items-center gap-1 bg-amber-950 rounded-full px-3 py-1">
-                  <span class="text-xs text-amber-300">{{ tag.name }}</span>
-                  <form method="POST" action="{{ url_for('tracker.delete_mistake_tag', tag_id=tag.id) }}"
-                        onsubmit="return confirm('Remove mistake tag \'{{ tag.name }}\'?')"
-                        class="flex items-center">
-                    <button type="submit" class="text-amber-700 hover:text-red-400 transition-colors text-xs ml-1 leading-none">×</button>
-                  </form>
-                </div>
-              {% else %}
-                <p class="text-sm text-zinc-500">No mistake tags yet.</p>
-              {% endfor %}
-            </div>
-            <form method="POST" action="{{ url_for('tracker.add_mistake_tag') }}" class="flex gap-2">
-              <input type="text" name="name" placeholder="New tag name" required
-                     class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="submit"
-                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                Add
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {# Solution Explanation Sections #}
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-zinc-600 shrink-0"></span>
-            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Solution Explanation</h3>
-            <span class="text-xs tabular-nums text-zinc-600 ml-1">{{ sections | length }}</span>
-          </div>
-          <div class="p-5">
-            <p class="text-sm text-zinc-600 mb-4">Ordered sections shown when logging an attempt.</p>
-            <div class="space-y-2 mb-4">
-              {% for sec in sections %}
-                <div class="flex items-center gap-3 bg-zinc-800 rounded-lg px-4 py-3">
-                  <span class="text-xs text-zinc-500 w-6">{{ sec.order }}</span>
-                  <span class="text-sm text-zinc-200 flex-1">{{ sec.label }}</span>
-                  <span class="text-xs text-zinc-500 font-mono">{{ sec.input_type }}</span>
-                  <span class="text-xs {{ 'text-emerald-400' if sec.visible else 'text-zinc-600' }}">
-                    {{ 'visible' if sec.visible else 'hidden' }}
-                  </span>
-                  <details class="relative">
-                    <summary class="text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer transition-colors select-none">Edit</summary>
-                    <div class="absolute right-0 top-6 z-10 bg-zinc-900 border border-zinc-700 rounded-xl p-4 shadow-lg w-64">
-                      <form method="POST" action="{{ url_for('tracker.edit_umpire_section', section_id=sec.id) }}" class="space-y-3">
-                        <div>
-                          <label class="block text-xs text-zinc-400 mb-1">Label</label>
-                          <input type="text" name="label" value="{{ sec.label }}" required
-                                 class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                        </div>
-                        <div>
-                          <label class="block text-xs text-zinc-400 mb-1">Type</label>
-                          <select name="input_type"
-                                  class="w-full appearance-none bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1.5 text-zinc-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="text" {{ 'selected' if sec.input_type == 'text' }}>text</option>
-                            <option value="code" {{ 'selected' if sec.input_type == 'code' }}>code</option>
-                          </select>
-                        </div>
-                        <div class="flex items-center gap-2">
-                          <input type="checkbox" name="visible" value="1" id="vis_{{ sec.id }}"
-                                 {{ 'checked' if sec.visible }}
-                                 class="w-4 h-4 rounded bg-zinc-700 border-zinc-600" />
-                          <label for="vis_{{ sec.id }}" class="text-xs text-zinc-300">Visible</label>
-                        </div>
-                        <button type="submit"
-                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-                          Save
-                        </button>
-                      </form>
-                      <form method="POST" action="{{ url_for('tracker.delete_umpire_section', section_id=sec.id) }}"
-                            class="mt-2"
-                            onsubmit="return confirm('Delete section \'{{ sec.label }}\'? All notes in this section will be removed.')">
-                        <button type="submit"
-                                class="w-full bg-red-950 hover:bg-red-900 text-red-300 text-xs font-medium px-3 py-1.5 rounded-lg transition-colors">
-                          Delete Section
-                        </button>
-                      </form>
-                    </div>
-                  </details>
-                </div>
-              {% else %}
-                <p class="text-sm text-zinc-500">No UMPIRE sections configured.</p>
-              {% endfor %}
-            </div>
-            <form method="POST" action="{{ url_for('tracker.add_umpire_section') }}" class="flex gap-2">
-              <input type="text" name="label" placeholder="Section label" required
-                     class="flex-1 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <select name="input_type"
-                      class="appearance-none bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="text">text</option>
-                <option value="code">code</option>
-              </select>
-              <button type="submit"
-                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                Add
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {# Scheduling #}
-        <div class="rounded-2xl border border-zinc-800 bg-zinc-900 overflow-hidden">
-          <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-            <span class="size-2 rounded-full bg-indigo-500 shrink-0"></span>
-            <h3 class="text-xs font-light uppercase tracking-widest text-zinc-400">Scheduling</h3>
-          </div>
-          <div class="p-5">
-            <p class="text-sm text-zinc-600 mb-4">SM-2 parameters and grade-inference thresholds.</p>
-            <form method="POST" action="{{ url_for('tracker.update_baselines') }}" class="space-y-6">
-
-              <div>
-                <p class="text-xs font-medium text-zinc-400 mb-3">Time baselines — used to infer grade from time taken</p>
-                <div class="grid grid-cols-3 gap-4">
-                  {% for label, field, val in [('Easy', 'baseline_easy', tracker_config.baseline_easy),
-                                                ('Medium', 'baseline_medium', tracker_config.baseline_medium),
-                                                ('Hard', 'baseline_hard', tracker_config.baseline_hard)] %}
-                    <div>
-                      <label class="block text-xs mb-1
-                        {{ 'text-emerald-400' if label == 'Easy' else 'text-amber-400' if label == 'Medium' else 'text-red-400' }}">
-                        {{ label }} (min)
-                      </label>
-                      <input type="number" name="{{ field }}" value="{{ val }}" min="0" required
-                             class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                    </div>
-                  {% endfor %}
-                </div>
-              </div>
-
-              <div class="border-t border-zinc-800 pt-5">
-                <p class="text-xs font-medium text-zinc-400 mb-3">SM-2 schedule</p>
-                <div class="max-w-xs">
-                  <label class="block text-xs text-zinc-400 mb-1">Mastery threshold (days)</label>
-                  <input type="number" name="mastery_threshold_days"
-                         value="{{ tracker_config.mastery_threshold_days }}" min="1" required
-                         class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                  <p class="text-xs text-zinc-600 mt-1">
-                    When a problem's interval exceeds this value it is marked mastered and removed from the queue.
-                  </p>
-                </div>
-              </div>
-
-              <button type="submit"
-                      class="bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-sm font-medium px-4 py-2 rounded-lg transition-colors">
-                Save
-              </button>
-            </form>
-          </div>
-        </div>
-      </section>
-
-    </div>
+  {# ── Page header ───────────────────────────────────────────────────────────── #}
+  <div style="margin-bottom:40px">
+    <p style="font:400 13px/1 'JetBrains Mono',monospace;letter-spacing:.3px;text-transform:uppercase;color:rgb(113 113 122);margin-bottom:12px">
+      Configuration
+    </p>
+    <h1 style="font:400 46px/1 'Inter',sans-serif;letter-spacing:-1px;color:rgb(244 244 245);margin-bottom:16px">
+      Settings
+    </h1>
+    <p style="font:400 16px/1.5 'Inter',sans-serif;color:rgb(113 113 122);max-width:560px">
+      Manage the tags you attach to attempts and the parameters that drive scheduling and grade inference.
+    </p>
   </div>
 
+  {# ── Section 1 — TAGS ──────────────────────────────────────────────────────── #}
+  <div style="margin-bottom:18px;display:flex;align-items:center;gap:8px">
+    <span class="dot-coral" style="width:8px;height:8px;border-radius:9999px;display:inline-block;flex-shrink:0"></span>
+    <span style="font:400 13px/1 'JetBrains Mono',monospace;letter-spacing:.3px;text-transform:uppercase;color:rgb(244 244 245)">Tags</span>
+    <span style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">
+      {{ topic_tags | length }} topic · {{ mistake_tags | length }} mistake
+    </span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:20px;margin-bottom:48px">
+
+    {# ── Card A: Topic tags ─────────────────────────────────────────────────── #}
+    <div class="settings-card">
+      <p style="font:600 16px/1 'Inter',sans-serif;color:rgb(244 244 245);margin-bottom:6px">Topic tags</p>
+      <p style="font:400 13px/1.45 'Inter',sans-serif;color:rgb(113 113 122);margin-bottom:16px">
+        Categorize problems by concept. Used across Problems, Patterns and Progress.
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;min-height:34px;margin-bottom:16px">
+        {% for tag in topic_tags %}
+          <span class="pill-{{ tag.color_category }}">
+            {{ tag.name }}
+            <form method="POST"
+                  action="{{ url_for('tracker.delete_topic_tag', tag_id=tag.id) }}"
+                  style="display:contents">
+              <button type="submit" class="pill-remove" title="Remove">×</button>
+            </form>
+          </span>
+        {% else %}
+          <em style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">No topic tags yet.</em>
+        {% endfor %}
+      </div>
+
+      <div style="border-top:1px solid rgb(39 39 42);padding-top:16px">
+        <form method="POST" action="{{ url_for('tracker.add_topic_tag') }}"
+              id="topic-tag-form">
+          <input type="hidden" name="color_category" id="topic-color-hidden" value="coral">
+
+          <div class="swatch-row">
+            <button type="button" class="swatch selected" data-color="coral"
+                    onclick="selectSwatch(this)"></button>
+            <button type="button" class="swatch" data-color="green"
+                    onclick="selectSwatch(this)"></button>
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <input type="text" name="name" class="tag-input"
+                   placeholder="Add a topic tag…" autocomplete="off">
+            <button type="submit" class="tag-btn">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {# ── Card B: Mistake tags ───────────────────────────────────────────────── #}
+    <div class="settings-card">
+      <p style="font:600 16px/1 'Inter',sans-serif;color:rgb(244 244 245);margin-bottom:6px">Mistake tags</p>
+      <p style="font:400 13px/1.45 'Inter',sans-serif;color:rgb(113 113 122);margin-bottom:16px">
+        What went wrong on an attempt. Picked from the "What went wrong?" list when logging.
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:8px;min-height:34px;margin-bottom:16px">
+        {% for tag in mistake_tags %}
+          <span class="pill-mistake">
+            {{ tag.name }}
+            <form method="POST"
+                  action="{{ url_for('tracker.delete_mistake_tag', tag_id=tag.id) }}"
+                  style="display:contents">
+              <button type="submit" class="pill-remove" title="Remove">×</button>
+            </form>
+          </span>
+        {% else %}
+          <em style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">No mistake tags yet.</em>
+        {% endfor %}
+      </div>
+
+      <div style="border-top:1px solid rgb(39 39 42);padding-top:16px">
+        <form method="POST" action="{{ url_for('tracker.add_mistake_tag') }}">
+          <div style="display:flex;gap:8px">
+            <input type="text" name="name" class="tag-input"
+                   placeholder="Add a mistake tag…" autocomplete="off">
+            <button type="submit" class="tag-btn">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  {# ── Section 2 — SCHEDULING ────────────────────────────────────────────────── #}
+  <div style="margin-bottom:18px;display:flex;align-items:center;gap:8px">
+    <span class="dot-green" style="width:8px;height:8px;border-radius:9999px;display:inline-block;flex-shrink:0"></span>
+    <span style="font:400 13px/1 'JetBrains Mono',monospace;letter-spacing:.3px;text-transform:uppercase;color:rgb(244 244 245)">Scheduling</span>
+    <span style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">SM-2 · graded recall</span>
+  </div>
+
+  <form id="sched-form" method="POST" action="{{ url_for('tracker.update_scheduling') }}">
+
+    {# ── Card 1: SM-2 parameters ──────────────────────────────────────────── #}
+    <div class="settings-card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:20px">
+        <p style="font:600 16px/1 'Inter',sans-serif;color:rgb(244 244 245)">SM-2 parameters</p>
+        <span style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">Controls how intervals grow after each recall.</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);row-gap:22px;column-gap:28px">
+
+        {% set sm2_fields = [
+          ('sm2_start_ease', 'Starting ease', '×', '0.05', tracker_config.sm2_start_ease, 'New cards begin here. SM-2 default is 2.50.'),
+          ('sm2_min_ease',   'Minimum ease',  '×', '0.05', tracker_config.sm2_min_ease,   'Ease never falls below this floor (1.30).'),
+          ('sm2_easy_bonus', 'Easy bonus',    '×', '0.05', tracker_config.sm2_easy_bonus,  'Extra multiplier when a recall is graded easy.'),
+          ('sm2_first_interval',  'First interval',  'd', '1', tracker_config.sm2_first_interval,  'Days until the first review after learning.'),
+          ('sm2_second_interval', 'Second interval', 'd', '1', tracker_config.sm2_second_interval, 'Days until the second review.'),
+          ('sm2_interval_mod',    'Interval modifier','×', '0.05', tracker_config.sm2_interval_mod, 'Global scaling applied to every interval.'),
+        ] %}
+
+        {% for name, label, unit, step, val, helper in sm2_fields %}
+          <div>
+            <p class="sm2-label">{{ label }}</p>
+            <div class="sm2-input-wrap">
+              <input type="number" name="{{ name }}" value="{{ val }}"
+                     step="{{ step }}" class="sm2-input sched-field">
+              <span class="sm2-unit">{{ unit }}</span>
+            </div>
+            <p class="sm2-helper">{{ helper }}</p>
+          </div>
+        {% endfor %}
+
+      </div>
+    </div>
+
+    {# ── Card 2: Grade inference thresholds ───────────────────────────────── #}
+    <div class="settings-card" style="margin-bottom:20px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px">
+        <p style="font:600 16px/1 'Inter',sans-serif;color:rgb(244 244 245)">Grade inference thresholds</p>
+        <span style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">Time budget per difficulty</span>
+      </div>
+      <p style="font:400 13.5px/1.5 'Inter',sans-serif;color:rgb(161 161 170);max-width:640px;margin-bottom:20px">
+        A solve finished within its difficulty's budget is inferred as
+        <span style="color:#15795b;font-weight:500">on-time</span>;
+        anything slower counts as
+        <span style="color:#d6543a;font-weight:500">over</span>.
+        These minutes feed the grade signal when you log an attempt.
+      </p>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+
+        {% set grade_fields = [
+          ('baseline_easy',   'Easy',   'dot-good', tracker_config.baseline_easy),
+          ('baseline_medium', 'Medium', 'dot-warn', tracker_config.baseline_medium),
+          ('baseline_hard',   'Hard',   'dot-over', tracker_config.baseline_hard),
+        ] %}
+
+        {% for name, label, dot_cls, val in grade_fields %}
+          <div class="grade-cell">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+              <span class="{{ dot_cls }}" style="width:9px;height:9px;border-radius:9999px;display:inline-block;flex-shrink:0"></span>
+              <span style="font:400 11px/1 'JetBrains Mono',monospace;letter-spacing:.3px;text-transform:uppercase;color:rgb(244 244 245)">{{ label }}</span>
+            </div>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <span style="font:400 13px/1 'Inter',sans-serif;color:rgb(113 113 122)">≤</span>
+              <input type="number" name="{{ name }}" value="{{ val }}"
+                     min="1" step="1" class="grade-input sched-field">
+              <span style="font:400 13px/1 'JetBrains Mono',monospace;color:rgb(113 113 122)">min</span>
+            </div>
+          </div>
+        {% endfor %}
+
+      </div>
+    </div>
+
+    {# ── Card 3: Mastery threshold ─────────────────────────────────────────── #}
+    <div class="settings-card">
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:start">
+
+        <div>
+          <p style="font:600 16px/1 'Inter',sans-serif;color:rgb(244 244 245);margin-bottom:6px">Mastery threshold</p>
+          <p style="font:400 13.5px/1.5 'Inter',sans-serif;color:rgb(161 161 170);margin-bottom:18px">
+            Once a problem's scheduled interval grows past this, it's marked
+            <span style="color:#ff7759;font-weight:500">mastered</span>
+            and drops out of the review queue.
+          </p>
+          <div style="display:flex;align-items:flex-end;gap:10px">
+            <input type="number" name="mastery_threshold_days"
+                   id="mastery-input"
+                   value="{{ tracker_config.mastery_threshold_days }}"
+                   min="1" step="1"
+                   class="mastery-input sched-field">
+            <span style="font:400 14px/1 'JetBrains Mono',monospace;color:rgb(113 113 122);padding-bottom:8px">days</span>
+          </div>
+        </div>
+
+        <div>
+          <p style="font:400 11px/1 'JetBrains Mono',monospace;letter-spacing:.3px;text-transform:uppercase;color:rgb(113 113 122);margin-bottom:14px">
+            Projected interval ladder
+          </p>
+          <div id="ladder-chips" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px"></div>
+          <div style="display:flex;align-items:center;gap:18px;margin-top:16px;font:400 12px/1 'Inter',sans-serif;color:rgb(113 113 122)">
+            <span style="display:flex;align-items:center;gap:6px">
+              <span style="width:9px;height:9px;border-radius:2px;background:rgb(24 24 27);border:1px solid rgb(39 39 42);display:inline-block"></span>
+              In queue
+            </span>
+            <span style="display:flex;align-items:center;gap:6px">
+              <span style="width:9px;height:9px;border-radius:2px;background:rgb(69 10 10);border:none;box-shadow:inset 0 0 0 1px rgb(252 165 165);display:inline-block"></span>
+              Mastered · removed
+            </span>
+          </div>
+          <p id="ladder-footnote" style="font:400 12.5px/1 'Inter',sans-serif;color:rgb(113 113 122);margin-top:12px"></p>
+        </div>
+
+      </div>
+    </div>
+
+  </form>{# /sched-form #}
+
+</div>{# /settings-canvas #}
+
+{# ── Floating save bar ─────────────────────────────────────────────────────── #}
+<div id="save-bar">
+  <span class="dot-coral" style="width:7px;height:7px;border-radius:9999px;display:inline-block;flex-shrink:0"></span>
+  <span style="font:400 14px/1 'Inter',sans-serif;color:rgb(244 244 245)">Unsaved changes</span>
+  <button type="button" id="discard-btn"
+          onclick="discardChanges()"
+          style="font:500 13px/1 'Inter',sans-serif;color:rgb(161 161 170);background:transparent;border:1px solid rgb(63 63 70);border-radius:9999px;padding:8px 18px;cursor:pointer;transition:color .15s,border-color .15s">
+    Discard
+  </button>
+  <button type="submit" form="sched-form"
+          style="font:500 13px/1 'Inter',sans-serif;color:rgb(9 9 11);background:rgb(244 244 245);border:none;border-radius:9999px;padding:8px 22px;cursor:pointer;transition:filter .15s">
+    Save changes
+  </button>
 </div>
+
+<div id="saved-toast">
+  <span style="color:#a8e6cf">✓</span>
+  Settings saved
+</div>
+
 {% endblock %}
 
 {% block scripts %}
-<script>initPracticeMode(); initDefinitionsEnabled();</script>
+<script>
+  // ── Color swatch picker ──────────────────────────────────────────────────
+  function selectSwatch(el) {
+    document.querySelectorAll('#topic-tag-form .swatch').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    document.getElementById('topic-color-hidden').value = el.dataset.color;
+  }
+
+  // ── Scheduling dirty state ───────────────────────────────────────────────
+  const savedSnapshot = {};
+
+  function captureSnapshot() {
+    document.querySelectorAll('.sched-field').forEach(el => {
+      savedSnapshot[el.name] = el.value;
+    });
+  }
+
+  function isDirty() {
+    return document.querySelectorAll('.sched-field').some(el => el.value !== savedSnapshot[el.name]);
+  }
+
+  function updateSaveBar() {
+    const bar = document.getElementById('save-bar');
+    if (isDirty()) {
+      bar.classList.add('visible');
+    } else {
+      bar.classList.remove('visible');
+    }
+  }
+
+  function discardChanges() {
+    document.querySelectorAll('.sched-field').forEach(el => {
+      el.value = savedSnapshot[el.name];
+    });
+    document.getElementById('save-bar').classList.remove('visible');
+    renderLadder();
+  }
+
+  document.querySelectorAll('.sched-field').forEach(el => {
+    el.addEventListener('input', () => { updateSaveBar(); renderLadder(); });
+  });
+
+  // ── Interval ladder ──────────────────────────────────────────────────────
+  function getFloat(name, fallback) {
+    const el = document.querySelector(`[name="${name}"]`);
+    if (!el) return fallback;
+    const v = parseFloat(el.value);
+    return isFinite(v) ? v : fallback;
+  }
+  function getInt(name, fallback) {
+    const el = document.querySelector(`[name="${name}"]`);
+    if (!el) return fallback;
+    const v = parseInt(el.value, 10);
+    return isFinite(v) ? v : fallback;
+  }
+
+  function formatDays(d) {
+    if (d < 365) return d + 'd';
+    const y = d / 365;
+    return (Number.isInteger(y) ? y : y.toFixed(1)) + 'y';
+  }
+
+  function renderLadder() {
+    const startEase   = getFloat('sm2_start_ease', 2.5);
+    const intervalMod = getFloat('sm2_interval_mod', 1.0);
+    const first       = getInt('sm2_first_interval', 1);
+    const second      = getInt('sm2_second_interval', 6);
+    const mastery     = getInt('mastery_threshold_days', 90);
+
+    const intervals = [];
+    let prev = 0;
+    for (let i = 0; i < 9; i++) {
+      let interval;
+      if (i === 0)      interval = Math.max(1, Math.round(first));
+      else if (i === 1) interval = Math.max(1, Math.round(second));
+      else              interval = Math.max(prev + 1, Math.round(prev * startEase * intervalMod));
+      intervals.push(interval);
+      prev = interval;
+      if (interval > mastery) break;
+    }
+
+    const container = document.getElementById('ladder-chips');
+    container.innerHTML = '';
+    let masteredRep = null;
+    intervals.forEach((d, i) => {
+      if (i > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'ladder-sep';
+        sep.textContent = '›';
+        container.appendChild(sep);
+      }
+      const chip = document.createElement('span');
+      chip.className = 'ladder-chip' + (d > mastery ? ' mastered' : '');
+      chip.textContent = formatDays(d);
+      container.appendChild(chip);
+      if (d > mastery && masteredRep === null) masteredRep = i + 1;
+    });
+
+    const foot = document.getElementById('ladder-footnote');
+    if (masteredRep !== null) {
+      foot.textContent = `Reps compound by the starting ease (${startEase}×) and interval modifier (${intervalMod}×). A card clears the queue around rep ${masteredRep}.`;
+    } else {
+      foot.textContent = `Reps compound by the starting ease (${startEase}×) and interval modifier (${intervalMod}×). No card reaches mastery within 9 reps with these settings.`;
+    }
+  }
+
+  // ── Init ─────────────────────────────────────────────────────────────────
+  captureSnapshot();
+  renderLadder();
+
+  {% if request.args.get('saved') %}
+  (function() {
+    const toast = document.getElementById('saved-toast');
+    toast.classList.add('visible');
+    setTimeout(() => toast.classList.remove('visible'), 2200);
+  })();
+  {% endif %}
+
+  initPracticeMode();
+  initDefinitionsEnabled();
+</script>
 {% endblock %}

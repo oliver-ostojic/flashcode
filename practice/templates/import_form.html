@@ -1,194 +1,309 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import page_header %}
-{% block title %}New Cards — flashcode{% endblock %}
+{% block title %}Add a deck — flashcode{% endblock %}
 
-{% block header %}{% endblock %}
-{% block flash_width %}w-full{% endblock %}
-{% block main_class %}p-6{% endblock %}
-
-{% block content %}
-<div class="flex gap-5 items-start">
-
-  {% include "tracker/_sidebar.html" %}
-
-  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
-    <div class="px-6 pb-6 pt-6">
-
-    {% call page_header([
-      ('Decks', url_for('import_.index')),
-      ('New Cards', none)
-    ]) %}
-      <h1 class="text-2xl font-semibold text-zinc-100">New Cards</h1>
-    {% endcall %}
-
-    <form method="POST" action="{{ url_for('import_.topics_preview') }}">
-
-      {# ── Deck ──────────────────────────────────────────────────────────────── #}
-      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
-
-        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Deck</h2>
-        </div>
-
-        {# Row 1 — Topic #}
-        <div class="px-5 py-4">
-          <p class="text-xs text-zinc-500 mb-1.5">Topic</p>
-          <input type="text" name="topic_name" id="topic_name" required autocomplete="off"
-                 placeholder="e.g. Python Lists"
-                 class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
-        </div>
-
-        {# Row 2 — Topic Tags (default for every card; manage the list in Settings) #}
-        <div class="bg-zinc-800/40 px-5 py-4 border-t border-zinc-800">
-          <p class="text-xs text-zinc-500 mb-2">Tags <span class="text-zinc-600">(optional — default for every card)</span></p>
-          {% if topic_tags %}
-            <div class="flex flex-wrap gap-2">
-              {% for tag in topic_tags %}
-                <label class="cursor-pointer">
-                  <input type="checkbox" name="tags" value="{{ tag.name }}" class="sr-only peer" />
-                  <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
-                               peer-checked:bg-indigo-600 peer-checked:border-indigo-500 peer-checked:text-white
-                               text-zinc-400 hover:border-zinc-500 transition-colors">
-                    {{ tag.name }}
-                  </span>
-                </label>
-              {% endfor %}
-            </div>
-          {% else %}
-            <p class="text-xs text-zinc-600">
-              No tags yet — add them in
-              <a href="{{ url_for('import_.settings') }}" class="text-indigo-400 hover:text-indigo-300 underline underline-offset-2">Settings</a>.
-            </p>
-          {% endif %}
-        </div>
-
-        {# Row 3 — Separators #}
-        <div class="px-5 py-4 grid grid-cols-2 gap-4 border-t border-zinc-800">
-          <div>
-            <p class="text-xs text-zinc-500 mb-1.5">Card separator</p>
-            <input type="text" name="card_sep" value="\n\n"
-                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
-          </div>
-          <div>
-            <p class="text-xs text-zinc-500 mb-1.5">Q/A separator</p>
-            <input type="text" name="qa_sep" value="\t"
-                   class="w-full bg-zinc-800 rounded-lg px-3 py-1.5 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-zinc-600" />
-          </div>
-        </div>
-
-        {# Row 4 — Cloze options #}
-        <div class="bg-zinc-800/40 px-5 py-4 flex items-center gap-6 border-t border-zinc-800">
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <input type="checkbox" id="cloze-toggle" name="cloze" value="1" class="fc-check" />
-            <span class="text-sm text-zinc-300">Cloze cards</span>
-          </label>
-
-          <div id="cloze-options" class="hidden items-center gap-3">
-            <label class="flex items-center gap-2 cursor-pointer select-none">
-              <input type="checkbox" id="cloze-pct-toggle" class="fc-check" />
-              <span class="text-sm text-zinc-400">Default blank %</span>
-            </label>
-            <div id="cloze-pct-row" class="hidden items-center gap-2">
-              <input type="number" id="cloze_pct" name="cloze_pct" value="0" min="0" max="100"
-                     class="w-16 bg-zinc-800 rounded-lg px-2 py-1 text-zinc-100 text-sm text-center focus:outline-none focus:ring-1 focus:ring-zinc-600" />
-              <span class="text-xs text-zinc-600">pre-selected bubbles; change per card next</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      {# ── Cards ─────────────────────────────────────────────────────────────── #}
-      <div class="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden mb-6">
-
-        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Cards</h2>
-        </div>
-
-        <div class="px-5 py-4">
-          <textarea name="paste" id="paste" rows="18" required
-                    placeholder="What does list.append do?&#9;Adds an element to the end of the list.&#10;&#10;What does list.pop do?&#9;Removes and returns the last element."
-                    class="w-full bg-transparent text-zinc-100 font-mono text-sm focus:outline-none resize-y placeholder:text-zinc-700"></textarea>
-        </div>
-
-      </div>
-
-      {# ── Actions ───────────────────────────────────────────────────────────── #}
-      <div class="flex justify-between">
-        <a href="{{ url_for('import_.index') }}"
-           class="bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium px-5 py-2 rounded-lg transition-colors">
-          Cancel
-        </a>
-        <button type="submit"
-                class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
-          Preview cards &rarr;
-        </button>
-      </div>
-
-    </form>
-
-    </div>
-  </div>{# end main card #}
-
-  <div class="w-44 shrink-0"></div>
-
-</div>{# end flex layout #}
-
-{% endblock %}
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1080px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
 
 {% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  .fc-check {
-    appearance: none;
-    -webkit-appearance: none;
-    width: 1rem;
-    height: 1rem;
-    border-radius: 0.25rem;
-    background-color: #a1a1aa;
-    border: none;
-    cursor: pointer;
-    position: relative;
-    flex-shrink: 0;
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --inset-bg:#eeece7; --btn-bg:#17171c; --btn-fg:#ffffff;
+    --badge-ring:rgba(0,0,0,.07);
+    --b-green-bg:#e7f7ec;  --b-green-fg:#15795b;
+    --b-blue-bg:#eef3ff;   --b-blue-fg:#1863dc;
+    --b-coral-bg:#ffefe9;  --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb; --b-violet-fg:#8a4fa0;
+    --b-amber-bg:#fbf2dd;  --b-amber-fg:#9a7415;
+    --b-neutral-bg:#eeece7;--b-neutral-fg:#57544c;
   }
-  .fc-check:checked::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 45%;
-    width: 5px;
-    height: 9px;
-    border: 2px solid #27272a;
-    border-top: none;
-    border-left: none;
-    transform: translate(-50%, -50%) rotate(45deg);
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --inset-bg:#1c1d22; --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --badge-ring:rgba(255,255,255,.09);
+    --b-green-bg:#13332a;  --b-green-fg:#6fd6ad;
+    --b-blue-bg:#16243f;   --b-blue-fg:#86b0ff;
+    --b-coral-bg:#3a241e;  --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138; --b-violet-fg:#cba0dc;
+    --b-amber-bg:#332a13;  --b-amber-fg:#e3b341;
+    --b-neutral-bg:#23242a;--b-neutral-fg:#b6b6c0;
   }
+  body { background:var(--canvas) !important; color:var(--ink-2) !important; font-family:Inter,Arial,system-ui,sans-serif !important; -webkit-font-smoothing:antialiased; }
+  body * { transition:background-color .2s ease,border-color .2s ease,color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+  #title-input::placeholder { color:var(--muted); opacity:.85; }
+  #title-input:focus { border-color:var(--coral) !important; }
+  #card-sep-input:focus, #qa-sep-input:focus { border-color:var(--coral) !important; outline:none; }
+  #paste-input:focus { border-color:var(--coral) !important; outline:none; }
+  .tag-chip { display:inline-block;font-family:Inter,sans-serif;font-size:13px;font-weight:500;border-radius:9999px;padding:5px 13px;cursor:pointer;line-height:1.2;box-shadow:inset 0 0 0 1px var(--badge-ring);user-select:none; }
+  .tag-chip input[type="checkbox"] { display:none; }
 </style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1080px;margin:0 auto;padding:0 32px 100px;">
+
+  {# Breadcrumb #}
+  <div style="display:flex;align-items:center;gap:9px;padding:26px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+    <a href="{{ url_for('import_.index') }}" style="color:var(--slate);text-decoration:none;">Decks</a>
+    <span>›</span>
+    <span style="color:var(--ink);">New deck</span>
+  </div>
+
+  {# Page header #}
+  <section style="padding:24px 0 4px;">
+    <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:44px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);margin:0;">Add a deck</h1>
+    <p style="font-family:Inter,sans-serif;font-size:16px;line-height:1.5;color:var(--body);margin:14px 0 0;max-width:580px;">Paste your cards, choose how they split, and decide how blanks get made. You'll review every card before it's saved.</p>
+  </section>
+
+  <form method="POST" action="{{ url_for('import_.topics_preview') }}">
+
+  {# ── Form card ──────────────────────────────────────────────────────────────── #}
+  <section style="margin-top:26px;border:1px solid var(--hairline);border-radius:22px;background:var(--card);overflow:hidden;">
+
+    {# 1 · Deck title #}
+    <div style="padding:26px 30px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:12px;">Deck title</div>
+      <input id="title-input" type="text" name="topic_name" required autocomplete="off"
+             placeholder="e.g. Dynamic Programming"
+             style="width:100%;font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:400;letter-spacing:-0.3px;color:var(--ink);background:transparent;border:none;border-bottom:1.5px solid var(--hairline);padding:6px 2px 12px;outline:none;transition:border-color .15s;" />
+    </div>
+
+    {# 2 · Tags #}
+    <div style="padding:24px 30px;border-top:1px solid var(--hairline);">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);">Tags</div>
+        <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--muted);">Applied to every card · tweak per card later</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+        {% if topic_tags %}
+          {% for tag in topic_tags %}
+          <label class="tag-chip" data-tag="{{ tag.name }}">
+            <input type="checkbox" name="tags" value="{{ tag.name }}" />
+            {{ tag.name }}
+          </label>
+          {% endfor %}
+        {% else %}
+          <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);">No tags yet — add them in <a href="{{ url_for('import_.settings') }}" style="color:var(--coral);text-decoration:none;">Settings</a>.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {# 3 · Separators #}
+    <div style="padding:24px 30px;border-top:1px solid var(--hairline);">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:14px;">Separators</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:16px 18px;">
+          <div style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);margin-bottom:3px;">Card separator</div>
+          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--muted);margin-bottom:12px;">Splits the text into separate cards</div>
+          <input id="card-sep-input" type="text" name="card_sep" value="\n\n"
+                 style="width:100%;font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--hairline);border-radius:9px;padding:9px 12px;outline:none;transition:border-color .15s;" />
+          <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--muted);margin-top:8px;">Default <span style="font-family:'JetBrains Mono',monospace;color:var(--slate);">\n\n</span> (blank line)</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:16px 18px;">
+          <div style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);margin-bottom:3px;">Q / A separator</div>
+          <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--muted);margin-bottom:12px;">Splits each card into question &amp; answer</div>
+          <input id="qa-sep-input" type="text" name="qa_sep" value="\t"
+                 style="width:100%;font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--hairline);border-radius:9px;padding:9px 12px;outline:none;transition:border-color .15s;" />
+          <div style="font-family:Inter,sans-serif;font-size:11px;color:var(--muted);margin-top:8px;">Default <span style="font-family:'JetBrains Mono',monospace;color:var(--slate);">\t</span> (tab)</div>
+        </div>
+      </div>
+    </div>
+
+    {# 4 · Cloze #}
+    <div style="padding:24px 30px;border-top:1px solid var(--hairline);">
+
+      <div id="cloze-main-row" onclick="toggleCloze()" style="display:flex;align-items:flex-start;gap:13px;cursor:pointer;user-select:none;">
+        <span id="cloze-box" style="flex:none;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--coral);color:#fff;border:1.5px solid var(--coral);">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div>
+          <div style="font-family:Inter,sans-serif;font-size:15px;font-weight:500;color:var(--ink);line-height:1.3;">Make these Cloze cards</div>
+          <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:2px;">Blank out words in each answer to recall.</div>
+        </div>
+      </div>
+
+      <div id="cloze-subopts" style="margin-top:18px;margin-left:33px;display:flex;flex-direction:column;gap:10px;">
+
+        {# Option A — Auto % #}
+        <div id="opt-auto" onclick="pickMode('auto')"
+             style="border:1px solid var(--hairline);background:var(--surface);border-radius:14px;padding:14px 16px;cursor:pointer;user-select:none;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span id="auto-box" style="flex:none;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--card);color:transparent;border:1.5px solid var(--hairline);"></span>
+            <div style="flex:1;">
+              <div style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);">Auto-blank a default percentage</div>
+              <div style="font-family:Inter,sans-serif;font-size:12.5px;color:var(--body);margin-top:1px;">Each answer gets a share of its words blanked automatically.</div>
+            </div>
+          </div>
+          <div id="pct-row" style="display:none;margin-top:14px;margin-left:34px;align-items:center;gap:12px;">
+            <div style="display:inline-flex;align-items:center;background:var(--card);border:1.5px solid var(--coral);border-radius:11px;padding:8px 6px 8px 14px;gap:4px;">
+              <input type="text" id="pct-display" value="50"
+                     onclick="event.stopPropagation()"
+                     oninput="syncPct(this.value)"
+                     style="width:44px;font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;color:var(--ink);background:transparent;border:none;outline:none;text-align:right;padding:0;" />
+              <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:500;color:var(--coral);">%</span>
+            </div>
+            <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);">of the words in each answer will be blanked.</span>
+          </div>
+        </div>
+
+        {# Option B — Manual (default) #}
+        <div id="opt-manual" onclick="pickMode('manual')"
+             style="border:1px solid var(--coral);background:var(--b-coral-bg);border-radius:14px;padding:14px 16px;cursor:pointer;user-select:none;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span id="manual-box" style="flex:none;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;background:var(--coral);color:#fff;border:1.5px solid var(--coral);">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <div style="flex:1;">
+              <div style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);">Choose blanks manually</div>
+              <div style="font-family:Inter,sans-serif;font-size:12.5px;color:var(--body);margin-top:1px;">Pick the exact words to blank on each card in the next step.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {# Hidden inputs for form submission — driven by JS above #}
+      <input type="checkbox" name="cloze" value="1" id="cloze-hidden" checked style="display:none;" />
+      <input type="number" name="cloze_pct" id="cloze-pct-hidden" value="0" min="0" max="100" style="display:none;" />
+
+    </div>
+
+    {# 5 · Card text #}
+    <div style="padding:24px 30px 28px;border-top:1px solid var(--hairline);">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);">Card text</div>
+      </div>
+      <textarea id="paste-input" name="paste" required
+                placeholder="optimal substructure&#9;A problem has optimal substructure when an optimal solution is built from optimal subsolutions.&#10;&#10;memoization&#9;Caching results of subproblems so each is solved once."
+                style="width:100%;min-height:210px;resize:vertical;font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.7;color:var(--ink);background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:16px 18px;outline:none;transition:border-color .15s;"></textarea>
+    </div>
+
+  </section>
+
+  {# Footer actions #}
+  <div style="margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;">
+    <a href="{{ url_for('import_.index') }}"
+       style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:11px 22px;cursor:pointer;text-decoration:none;transition:border-color .15s;"
+       onmouseover="this.style.borderColor='var(--coral)'" onmouseout="this.style.borderColor='var(--hairline)'">Cancel</a>
+    <button type="submit"
+            style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 28px;cursor:pointer;transition:filter .15s;"
+            onmouseover="this.style.filter='brightness(1.12)'" onmouseout="this.style.filter=''">Generate cards &#9654;</button>
+  </div>
+
+  </form>
+
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
 (function () {
-  var toggle = document.getElementById('cloze-toggle');
-  var options = document.getElementById('cloze-options');
-  var pctToggle = document.getElementById('cloze-pct-toggle');
-  var pctRow = document.getElementById('cloze-pct-row');
-  var pctInput = document.getElementById('cloze_pct');
+  var CAT_ORDER = ['blue','coral','violet','green','amber','neutral'];
+  function tagColor(name) {
+    var s = 0;
+    for (var i = 0; i < name.length; i++) s += name.toLowerCase().charCodeAt(i);
+    return CAT_ORDER[s % CAT_ORDER.length];
+  }
 
-  function syncCloze() {
-    var on = toggle.checked;
-    options.classList.toggle('hidden', !on);
-    options.classList.toggle('flex', on);
+  // ── Tag chips ──────────────────────────────────────────────────────────────
+  document.querySelectorAll('.tag-chip').forEach(function (chip) {
+    var name = chip.dataset.tag || chip.textContent.trim();
+    var color = tagColor(name);
+    var input = chip.querySelector('input[type="checkbox"]');
+
+    function updateStyle() {
+      var on = input && input.checked;
+      chip.style.background = on ? 'var(--b-' + color + '-fg)' : 'var(--b-' + color + '-bg)';
+      chip.style.color = on ? 'var(--card)' : 'var(--b-' + color + '-fg)';
+    }
+    updateStyle();
+    chip.addEventListener('click', function () { setTimeout(updateStyle, 0); });
+  });
+
+  // ── Cloze state ────────────────────────────────────────────────────────────
+  var clozeOn = true;
+  var clozeMode = 'manual'; // 'auto' | 'manual' | null
+
+  var SVG_CHECK_13 = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SVG_CHECK_12 = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function setBox(el, on, svgHtml) {
+    if (on) {
+      el.style.background = 'var(--coral)';
+      el.style.color = '#fff';
+      el.style.borderColor = 'var(--coral)';
+      el.innerHTML = svgHtml;
+    } else {
+      el.style.background = 'var(--card)';
+      el.style.color = 'transparent';
+      el.style.borderColor = 'var(--hairline)';
+      el.innerHTML = '';
+    }
   }
-  function syncPct() {
-    var on = pctToggle.checked;
-    pctRow.classList.toggle('hidden', !on);
-    pctRow.classList.toggle('flex', on);
-    pctInput.value = on ? '50' : '0';
+
+  function renderCloze() {
+    var isAuto   = clozeOn && clozeMode === 'auto';
+    var isManual = clozeOn && clozeMode === 'manual';
+
+    // Main toggle
+    setBox(document.getElementById('cloze-box'), clozeOn, SVG_CHECK_13);
+    document.getElementById('cloze-subopts').style.display = clozeOn ? 'flex' : 'none';
+    document.getElementById('cloze-hidden').checked = clozeOn;
+
+    // Auto option
+    var optAuto = document.getElementById('opt-auto');
+    optAuto.style.borderColor = isAuto ? 'var(--coral)' : 'var(--hairline)';
+    optAuto.style.background  = isAuto ? 'var(--b-coral-bg)' : 'var(--surface)';
+    setBox(document.getElementById('auto-box'), isAuto, SVG_CHECK_12);
+    var pctRow = document.getElementById('pct-row');
+    pctRow.style.display = isAuto ? 'flex' : 'none';
+
+    // Manual option
+    var optManual = document.getElementById('opt-manual');
+    optManual.style.borderColor = isManual ? 'var(--coral)' : 'var(--hairline)';
+    optManual.style.background  = isManual ? 'var(--b-coral-bg)' : 'var(--surface)';
+    setBox(document.getElementById('manual-box'), isManual, SVG_CHECK_12);
+
+    // Sync hidden pct input
+    var pctHidden = document.getElementById('cloze-pct-hidden');
+    if (isAuto) {
+      var v = parseInt(document.getElementById('pct-display').value, 10);
+      pctHidden.value = isNaN(v) ? 50 : Math.min(100, Math.max(0, v));
+    } else {
+      pctHidden.value = 0;
+    }
   }
-  toggle.addEventListener('change', syncCloze);
-  pctToggle.addEventListener('change', syncPct);
-  syncCloze();
-  syncPct();
+
+  window.toggleCloze = function () {
+    clozeOn = !clozeOn;
+    if (!clozeOn) clozeMode = null;
+    else if (!clozeMode) clozeMode = 'manual';
+    renderCloze();
+  };
+
+  window.pickMode = function (mode) {
+    if (!clozeOn) return;
+    clozeMode = (clozeMode === mode) ? null : mode;
+    renderCloze();
+  };
+
+  window.syncPct = function (val) {
+    var n = parseInt(val, 10);
+    document.getElementById('cloze-pct-hidden').value = isNaN(n) ? 0 : Math.min(100, Math.max(0, n));
+  };
+
+  renderCloze();
 })();
 </script>
 {% endblock %}

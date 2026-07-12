@@ -1,271 +1,381 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import page_header %}
+{% block title %}{{ topic_name }} — Practice — flashcode{% endblock %}
 
-{% block title %}Practice — flashcode{% endblock %}
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1080px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
 
-{% block header %}{% endblock %}
-{% block flash_width %}w-full{% endblock %}
-{% block main_class %}p-6{% endblock %}
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --inset-bg:#eeece7; --btn-bg:#17171c; --btn-fg:#ffffff;
+    --accent-blue:#1863dc;
+    --badge-ring:rgba(0,0,0,.07);
+    --err:#b30000; --err-bg:#fbecec;
+    --b-green-bg:#e7f7ec; --b-green-fg:#15795b;
+    --b-blue-bg:#eef3ff;  --b-blue-fg:#1863dc;
+    --b-coral-bg:#ffefe9; --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb;--b-violet-fg:#8a4fa0;
+    --b-amber-bg:#fbf2dd; --b-amber-fg:#9a7415;
+    --b-neutral-bg:#eeece7;--b-neutral-fg:#57544c;
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --inset-bg:#1c1d22; --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --accent-blue:#79a8ff;
+    --badge-ring:rgba(255,255,255,.09);
+    --err:#ff7b7b; --err-bg:#2c1a1a;
+    --b-green-bg:#13332a; --b-green-fg:#6fd6ad;
+    --b-blue-bg:#16243f;  --b-blue-fg:#86b0ff;
+    --b-coral-bg:#3a241e; --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138;--b-violet-fg:#cba0dc;
+    --b-amber-bg:#332a13; --b-amber-fg:#e3b341;
+    --b-neutral-bg:#23242a;--b-neutral-fg:#b6b6c0;
+  }
+  /* Cardface inversion: light page → dark card, dark page → cream card */
+  [data-theme="light"] [data-cardface] {
+    --card:#15161a; --surface:#1f2025; --hairline:#2f3036;
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --badge-ring:rgba(255,255,255,.10);
+    --err:#ff7b7b; --err-bg:#2c1a1a;
+    --b-green-bg:#13332a; --b-green-fg:#6fd6ad;
+    --b-blue-bg:#16243f;  --b-blue-fg:#86b0ff;
+    --b-coral-bg:#3a241e; --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138;--b-violet-fg:#cba0dc;
+    --b-amber-bg:#332a13; --b-amber-fg:#e3b341;
+    --b-neutral-bg:#23242a;--b-neutral-fg:#b6b6c0;
+    --btn-bg:#ffffff; --btn-fg:#17171c;
+  }
+  [data-theme="dark"] [data-cardface] {
+    --card:#f4f0e7; --surface:#eae5d9; --hairline:#dcd5c6;
+    --ink:#17171c; --ink-2:#212121; --body:#5c5a52; --muted:#8f8b7e; --slate:#75736a;
+    --coral:#e0512f; --coral-soft:#ffad9b;
+    --badge-ring:rgba(0,0,0,.08);
+    --err:#b30000; --err-bg:#fbecec;
+    --b-green-bg:#e7f7ec; --b-green-fg:#15795b;
+    --b-blue-bg:#eef3ff;  --b-blue-fg:#1863dc;
+    --b-coral-bg:#ffefe9; --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb;--b-violet-fg:#8a4fa0;
+    --b-amber-bg:#fbf2dd; --b-amber-fg:#9a7415;
+    --b-neutral-bg:#eeece7;--b-neutral-fg:#57544c;
+    --btn-bg:#17171c; --btn-fg:#ffffff;
+  }
+  body { background:var(--canvas) !important; color:var(--ink-2) !important; font-family:Inter,Arial,system-ui,sans-serif !important; -webkit-font-smoothing:antialiased; }
+  body * { transition:background-color .22s ease, border-color .22s ease, color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+  .fill-blank:focus {
+    border-color:var(--coral) !important;
+    background:var(--card) !important;
+    box-shadow:0 0 0 3px rgba(255,119,89,.12);
+  }
+  .fill-blank-retype:focus {
+    border-color:var(--coral) !important;
+    box-shadow:0 0 0 3px rgba(255,119,89,.12);
+  }
+  .fill-blank::placeholder { color:var(--coral-soft); opacity:.75; }
+  #answer-textarea {
+    width:100%; background:var(--surface); border:1.5px solid var(--hairline);
+    border-radius:12px; padding:14px 16px; color:var(--ink);
+    font-family:'JetBrains Mono',monospace; font-size:14px; line-height:1.6;
+    resize:vertical; outline:none;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  #answer-textarea:focus { border-color:var(--coral); background:var(--card); }
+  #answer-textarea::placeholder { color:var(--muted); }
+  #retype-textarea {
+    width:100%; background:var(--surface); border:1.5px solid var(--coral);
+    border-radius:12px; padding:14px 16px; color:var(--ink);
+    font-family:'JetBrains Mono',monospace; font-size:14px; line-height:1.6;
+    resize:vertical; outline:none;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  #retype-textarea:focus { border-color:var(--coral); background:var(--card); box-shadow:0 0 0 3px rgba(255,119,89,.12); }
+</style>
+{% endblock %}
 
 {% block content %}
+<div style="max-width:1080px;margin:0 auto;padding:0 32px 90px;">
 
-<div class="flex gap-5 items-start">
-
-  {% include "tracker/_sidebar.html" %}
-
-  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
-    <div class="px-6 pb-6 pt-6">
-
-      {% call page_header([('Flashcards', url_for('import_.index')), ('Practice', none)]) %}
-        <h1 class="text-2xl font-semibold text-zinc-100">Practice</h1>
-      {% endcall %}
-
-      {# ── Timer card ───────────────────────────────────────────────────────── #}
-      <div class="rounded-2xl bg-[#0d0d10] border border-zinc-900 overflow-hidden mb-6">
-        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-          <span class="size-2 rounded-full bg-indigo-500 shrink-0"></span>
-          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Question {{ position }}</h2>
-        </div>
-        <div class="grid grid-cols-2 divide-x divide-zinc-800">
-          <div class="px-5 py-6">
-            <p class="text-xs font-medium text-zinc-500 mb-2">Question time</p>
-            <p id="question-timer" class="text-xl font-semibold tracking-tight tabular-nums text-zinc-100">00:00</p>
-          </div>
-          <div class="px-5 py-6">
-            <p class="text-xs font-medium text-zinc-500 mb-2">Total time</p>
-            <p id="session-timer" class="text-xl font-semibold tracking-tight tabular-nums text-zinc-300">00:00</p>
-          </div>
-        </div>
-      </div>
-
-      {# ── Progress strip ───────────────────────────────────────────────────── #}
-      <div class="flex items-center gap-4 mb-6">
-        <span class="shrink-0 font-sans text-xs uppercase tracking-widest tabular-nums text-zinc-500">
-          {{ position }} <span class="text-zinc-700">/</span> {{ total }}
-        </span>
-        <div class="flex-1 h-1 bg-zinc-800 rounded-full overflow-hidden">
-          <div class="h-full bg-indigo-500 rounded-full transition-all"
-               style="width: {{ ((position - 1) / total * 100) | int }}%"></div>
-        </div>
-      </div>
-
-      {# ── Card: prompt (left) + answer (right) ─────────────────────────────── #}
-      <div class="rounded-2xl bg-zinc-900 border border-zinc-800">
-        <div class="flex items-center gap-2 px-5 py-4 border-b border-zinc-800">
-          <span class="size-2 rounded-full bg-indigo-500 shrink-0"></span>
-          <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">
-            {{ 'Fill the blanks' if is_fill else 'Recall' }}
-          </h2>
-        </div>
-
-        <div class="flex flex-col lg:flex-row">
-
-          {# Left: question #}
-          <div class="lg:flex-[3] border-b lg:border-b-0 lg:border-r border-zinc-800">
-            <div class="px-5 py-4">
-              <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2">Question</p>
-              <div class="text-base text-zinc-100 leading-relaxed whitespace-pre-wrap">{{ prompt_html | safe }}</div>
-            </div>
-          </div>
-
-          {# Right: answer / input #}
-          <div class="lg:flex-[7] p-4">
-            <div id="practice-area">
-              {% if is_fill %}
-              {# Fill-blanks form (cloze card or random-fill session) #}
-              <form id="answer-form" hx-post="{{ url_for('practice.submit') }}"
-                    hx-target="#practice-area"
-                    hx-swap="innerHTML">
-                <input type="hidden" name="question_id" value="{{ question.id }}" />
-                <input type="hidden" name="time_seconds" id="time-seconds" value="0" />
-
-                <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-3 px-1">Answer</p>
-                <pre id="fill-zone" class="bg-zinc-800 border border-zinc-700 rounded-xl px-5 py-4 font-mono text-sm text-zinc-100
-                            leading-loose">{{ fill_html }}</pre>
-
-                {# Word bank (random-fill mode only; suppressed for authored cloze cards) #}
-                {% if show_word_bank %}
-                <div class="mt-3 px-1">
-                  <button type="button" id="word-bank-btn" onclick="toggleWordBank()"
-                          class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors select-none">
-                    Word bank ▸
-                  </button>
-                  <div id="word-bank" class="hidden mt-2 flex flex-wrap gap-2">
-                    {% for idx, word in blank_map.items() %}
-                    <span class="word-chip" data-idx="{{ idx }}">{{ word | trim }}</span>
-                    {% endfor %}
-                  </div>
-                </div>
-                {% endif %}
-              </form>
-              {% else %}
-              {# Normal answer form #}
-              <form id="answer-form" hx-post="{{ url_for('practice.submit') }}"
-                    hx-target="#practice-area"
-                    hx-swap="innerHTML">
-                <input type="hidden" name="question_id" value="{{ question.id }}" />
-                <input type="hidden" name="time_seconds" id="time-seconds" value="0" />
-
-                <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-3 px-1">Answer</p>
-                <textarea
-                  id="answer-textarea"
-                  name="user_answer"
-                  rows="10"
-                  autofocus
-                  placeholder="Type your answer here…"
-                  class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-zinc-100 font-mono text-sm
-                         placeholder-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
-                         resize-y"
-                ></textarea>
-              </form>
-              {% endif %}
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      {# ── Actions (under the card) ─────────────────────────────────────────── #}
-      <div id="answer-actions" class="flex items-center justify-between gap-4 mt-4">
-        <p class="text-xs text-zinc-700">
-          {% if not is_fill %}Enter → newline &nbsp;·&nbsp; Enter Enter → submit &nbsp;·&nbsp; ⌘↵ → submit &nbsp;·&nbsp; Tab → indent{% endif %}
-        </p>
-        <button type="submit" form="answer-form"
-                class="bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
-          Submit
-        </button>
-      </div>
-
-    </div>
+  {# ── Breadcrumb ── #}
+  <div style="display:flex;align-items:center;gap:9px;padding:26px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);flex-wrap:wrap;">
+    <a href="{{ url_for('import_.index') }}" style="color:var(--slate);text-decoration:none;">Flashcards</a>
+    <span>&rsaquo;</span>
+    <span style="color:var(--slate);">{{ topic_name }}</span>
+    <span>&rsaquo;</span>
+    <span style="color:var(--ink);">Practice</span>
   </div>
 
-  <div class="w-44 shrink-0"></div>
+  {# ── Session header ── #}
+  <section style="padding:24px 0 0;">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Practice session</span>
+          {% if is_fill %}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--b-blue-fg);background:var(--b-blue-bg);border-radius:9999px;padding:3px 10px;">Fill the blanks</span>
+          {% else %}
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--b-neutral-fg);background:var(--b-neutral-bg);border-radius:9999px;padding:3px 10px;">Free recall</span>
+          {% endif %}
+        </div>
+        <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:42px;font-weight:400;line-height:1;letter-spacing:-0.9px;color:var(--ink);margin:0;">{{ topic_name }}</h1>
+      </div>
+
+      {# Timer chips #}
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div id="card-timer-chip" style="display:flex;flex-direction:column;align-items:flex-start;gap:1px;border-radius:12px;padding:7px 14px;background:var(--b-coral-bg);border:1px solid var(--coral-soft);color:var(--b-coral-fg);">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;opacity:.7;">this card</span>
+          <span id="question-timer" style="font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;">0:00</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:1px;background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:7px 14px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);">session</span>
+          <span id="session-timer" style="font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:500;color:var(--ink);">0:00</span>
+        </div>
+      </div>
+    </div>
+
+    {# Progress bar #}
+    <div style="display:flex;align-items:center;gap:16px;margin-top:22px;">
+      <div style="flex:1;height:10px;border-radius:9999px;background:var(--surface);border:1px solid var(--hairline);overflow:hidden;">
+        <div style="height:100%;width:{{ ((position - 1) / total * 100) | int }}%;background:var(--coral);border-radius:9999px;transition:width .5s cubic-bezier(0.34,1.56,0.64,1);"></div>
+      </div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.2px;color:var(--body);white-space:nowrap;">
+        <span style="color:var(--ink);font-weight:500;">{{ position - 1 }}</span> / {{ total }} solved
+      </span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);white-space:nowrap;">Card {{ position }} of {{ total }}</span>
+    </div>
+  </section>
+
+  {# ── The Card ── #}
+  <section data-cardface="1" style="position:relative;margin-top:24px;border:1px solid var(--hairline);border-radius:22px;background:var(--card);overflow:hidden;">
+    <div id="card-strip" style="height:5px;background:var(--coral);transition:background .3s ease;"></div>
+
+    <div style="padding:34px 40px 30px;">
+
+      {# Card meta row #}
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">{{ card_id }}</span>
+          <span style="display:inline-flex;align-items:center;font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 11px;background:var(--b-{{ topic_color }}-bg);color:var(--b-{{ topic_color }}-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">{{ topic_name }}</span>
+        </div>
+        <span id="phase-badge" style="display:inline-flex;align-items:center;gap:7px;font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:5px 13px;background:var(--b-blue-bg);color:var(--b-blue-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">
+          <span id="phase-badge-dot" style="width:7px;height:7px;border-radius:9999px;background:currentColor;flex:none;"></span>
+          <span id="phase-badge-text">Recall</span>
+        </span>
+      </div>
+
+      {# Question section #}
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:14px;">Question</div>
+      <div style="font-family:'Space Grotesk',Inter,sans-serif;font-size:32px;font-weight:400;line-height:1.18;letter-spacing:-0.5px;color:var(--ink);text-wrap:pretty;">{{ prompt_html | safe }}</div>
+
+      {# Answer section — HTMX swap zone #}
+      <div id="practice-area">
+        <div style="margin-top:30px;padding-top:28px;border-top:1px solid var(--hairline);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);">
+              {% if is_fill %}Answer &middot; fill every blank{% else %}Answer{% endif %}
+            </div>
+            {% if is_fill %}
+            <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--muted);">{{ blank_count }} blank{{ 's' if blank_count != 1 }}</div>
+            {% endif %}
+          </div>
+
+          {% if is_fill %}
+          <form id="answer-form"
+                hx-post="{{ url_for('practice.submit') }}"
+                hx-target="#practice-area"
+                hx-swap="innerHTML">
+            <input type="hidden" name="question_id" value="{{ question.id }}">
+            <input type="hidden" name="time_seconds" id="time-seconds" value="0">
+
+            <div style="font-family:Inter,sans-serif;font-size:21px;line-height:2.45;color:var(--ink-2);text-wrap:pretty;">
+              {{ fill_html | safe }}
+            </div>
+
+            <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);">
+                Press Enter to submit &nbsp;&middot;&nbsp; <span id="fill-count">0</span>/{{ blank_count }} filled
+              </span>
+              <button type="submit"
+                      style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 26px;cursor:pointer;">
+                Submit answer
+              </button>
+            </div>
+          </form>
+
+          {% else %}
+          <form id="answer-form"
+                hx-post="{{ url_for('practice.submit') }}"
+                hx-target="#practice-area"
+                hx-swap="innerHTML">
+            <input type="hidden" name="question_id" value="{{ question.id }}">
+            <input type="hidden" name="time_seconds" id="time-seconds" value="0">
+
+            <textarea id="answer-textarea"
+                      name="user_answer"
+                      rows="8"
+                      autofocus
+                      placeholder="Type your answer here…"></textarea>
+
+            <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+              <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);">Enter ↵ Enter → submit &nbsp;&middot;&nbsp; ⌘↵ → submit &nbsp;&middot;&nbsp; Tab → indent</span>
+              <button type="submit"
+                      style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 26px;cursor:pointer;">
+                Submit answer
+              </button>
+            </div>
+          </form>
+          {% endif %}
+        </div>
+      </div>{# end #practice-area #}
+
+    </div>
+  </section>
+
+  {# ── Session controls (outside data-cardface) ── #}
+  <div style="margin-top:20px;display:flex;align-items:center;gap:9px;">
+    <a href="{{ url_for('import_.index') }}"
+       style="font-family:Inter,sans-serif;font-size:13px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-block;">
+      Pause &amp; save
+    </a>
+    <a href="{{ url_for('practice.done') }}"
+       style="font-family:Inter,sans-serif;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:11px 20px;cursor:pointer;text-decoration:none;display:inline-block;">
+      Finish
+    </a>
+  </div>
+
 </div>
 
-{# ── Pause overlay ──────────────────────────────────────────────────────────── #}
+{# ── Idle-pause overlay ── #}
 <div id="pause-overlay"
-     class="hidden fixed inset-0 z-50 flex items-center justify-center"
-     style="background: rgba(9,9,11,0.85); backdrop-filter: blur(4px);">
-  <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-8 w-full max-w-xs mx-4 text-center shadow-2xl">
-    <p class="text-3xl mb-3">⏸</p>
-    <h2 class="text-lg font-semibold text-zinc-100 mb-1">Paused</h2>
-    <p class="text-sm text-zinc-500 mb-6">No activity for 60 seconds</p>
-    <div class="flex flex-col gap-3">
+     class="hidden"
+     style="position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(9,9,11,0.82);backdrop-filter:blur(6px);">
+  <div style="background:var(--card);border:1px solid var(--hairline);border-radius:22px;padding:36px 32px;width:100%;max-width:320px;margin:0 16px;text-align:center;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:28px;color:var(--muted);margin-bottom:16px;">⏸</div>
+    <div style="font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:400;color:var(--ink);margin-bottom:6px;">Paused</div>
+    <div style="font-family:Inter,sans-serif;font-size:14px;color:var(--body);margin-bottom:24px;">No activity for 60 seconds</div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
       <button onclick="resumePractice()"
-              class="w-full bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-medium py-2.5 rounded-lg transition">
+              style="width:100%;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px;cursor:pointer;">
         Resume
       </button>
       <a href="{{ url_for('import_.index') }}"
-         class="block w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium py-2.5 rounded-lg transition-colors">
+         style="display:block;width:100%;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--body);background:var(--surface);border:1px solid var(--hairline);border-radius:9999px;padding:11px;text-decoration:none;text-align:center;">
         Exit
       </a>
     </div>
   </div>
 </div>
 
-{% endblock %}
+{# ── Resume-session modal (shown when an unfinished session was detected) ── #}
+{% if resume_modal %}
+<div style="position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(9,9,11,0.82);backdrop-filter:blur(6px);">
+  <div style="background:var(--card);border:1px solid var(--hairline);border-radius:22px;padding:36px 32px;width:100%;max-width:360px;margin:0 16px;">
+    <h2 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;font-weight:500;letter-spacing:-0.3px;color:var(--ink);margin:0 0 8px;">{{ resume_modal.title }}</h2>
+    <p style="font-family:Inter,sans-serif;font-size:14px;color:var(--body);margin:0 0 22px;line-height:1.5;">{{ resume_modal.description }}</p>
 
-{% block styles %}
-<style>
-.word-chip {
-  display: inline-block;
-  font-family: ui-monospace, monospace;
-  font-size: 0.75rem;
-  background: rgb(39 39 42);
-  border: 1px solid rgb(63 63 70);
-  color: rgb(212 212 216);
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  cursor: default;
-  user-select: none;
-}
-@keyframes chipPop {
-  0%   { transform: scale(1);    background-color: rgb(39 39 42);  opacity: 1; }
-  40%  { transform: scale(1.18); background-color: rgb(22 163 74); border-color: rgb(22 163 74); color: #fff; opacity: 1; }
-  100% { transform: scale(0);    background-color: rgb(22 163 74); opacity: 0; }
-}
-.chip-popping { animation: chipPop 0.35s ease forwards; pointer-events: none; }
+    <div style="margin-bottom:24px;">
+      <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;">
+        <span>Progress</span>
+        <span>{{ resume_modal.answered }} / {{ resume_modal.total }}</span>
+      </div>
+      <div style="height:6px;background:var(--surface);border:1px solid var(--hairline);border-radius:9999px;overflow:hidden;">
+        <div style="height:100%;width:{{ (resume_modal.answered / resume_modal.total * 100) | int if resume_modal.total else 0 }}%;background:var(--coral);border-radius:9999px;"></div>
+      </div>
+    </div>
 
-/* Input blanks — grey bubbles, white text, baseline-aligned with the answer text */
-#fill-zone .fill-blank {
-  display: inline-block;
-  vertical-align: baseline;
-  height: 1.5rem;
-  width: 1.5rem;
-  min-width: 1.5rem;
-  padding: 0;
-  border-radius: 9999px;
-  background-color: #52525b;
-  border: none;
-  color: #ffffff;
-  font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.5rem;
-  margin: 0 0.15rem;
-  text-align: center;
-  outline: none;
-  overflow: hidden;
-  transition: width 0.15s ease-out, padding 0.15s ease-out, box-shadow 0.15s ease-out;
-  -webkit-appearance: none;
-  appearance: none;
-}
-#fill-zone .fill-blank:focus {
-  background-color: #71717a;
-  box-shadow: 0 0 0 2px rgba(99,102,241,0.7);
-}
-</style>
+    <form method="POST" action="{{ resume_modal.action_url }}" style="display:flex;flex-direction:column;gap:10px;">
+      <button type="submit" name="action" value="continue"
+              style="width:100%;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px;cursor:pointer;">
+        {{ resume_modal.continue_label }}
+      </button>
+      <button type="submit" name="action" value="{{ resume_modal.new_value }}"
+              style="width:100%;font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--body);background:var(--surface);border:1px solid var(--hairline);border-radius:9999px;padding:11px;cursor:pointer;">
+        {{ resume_modal.new_label }}
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
 <script>
   startPracticeTimers({{ session_id }});
 
-  document.addEventListener('keydown', function (e) {
-    var overlay = document.getElementById('pause-overlay');
-    if (overlay && !overlay.classList.contains('hidden')) {
-      if (e.code === 'Space' || e.key === 'Enter' || e.key === 'Escape') {
-        e.preventDefault();
-        resumePractice();
-      }
-    }
-  });
   {% if is_fill %}
-  var _fb = document.querySelector('.fill-blank');
-  if (_fb) _fb.focus();
-  {% if show_word_bank %}
-  initWordBank({{ blank_map | tojson }});
-  {% endif %}
+  // Focus first blank
+  (function() {
+    var fb = document.querySelector('.fill-blank');
+    if (fb) fb.focus();
+  })();
+
+  // Live fill counter
+  document.addEventListener('input', function(e) {
+    if (!e.target.classList.contains('fill-blank')) return;
+    var blanks = document.querySelectorAll('#answer-form .fill-blank');
+    var filled = 0;
+    blanks.forEach(function(el) { if (el.value.trim()) filled++; });
+    var cnt = document.getElementById('fill-count');
+    if (cnt) cnt.textContent = filled;
+  });
+
+  // Enter submits
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Enter') return;
+    var overlay = document.getElementById('pause-overlay');
+    if (overlay && overlay.style.display !== 'none') { e.preventDefault(); resumePractice(); return; }
+    var form = document.getElementById('answer-form');
+    if (form) { e.preventDefault(); htmx.trigger(form, 'submit'); }
+  });
   {% else %}
   setupPracticeTextarea('answer-textarea');
   {% endif %}
 
-  document.body.addEventListener('htmx:afterSwap', function (e) {
+  // HTMX after-swap: update card timer chip to neutral once answered
+  document.body.addEventListener('htmx:afterSwap', function(e) {
     if (e.detail.target.id !== 'practice-area') return;
 
-    // The standalone Submit lives outside the swap region; the swapped-in
-    // partials carry their own actions, so hide it once we leave the input state.
-    var actions = document.getElementById('answer-actions');
-    if (actions) actions.style.display = 'none';
-
-    // Correct answer: data-advance attribute triggers auto-advance
-    if (e.detail.target.querySelector('[data-advance]')) {
-      setTimeout(function () {
-        window.location.href = '{{ url_for("practice.next_question") }}';
-      }, 600);
-      return;
+    var chip = document.getElementById('card-timer-chip');
+    if (chip) {
+      chip.style.background = 'var(--surface)';
+      chip.style.borderColor = 'var(--hairline)';
+      chip.style.color = 'var(--body)';
     }
-
-    // Wrong answer (normal): set up retype textarea
-    var retype = document.getElementById('retype-textarea');
-    if (retype) {
-      setupPracticeTextarea('retype-textarea');
-      retype.focus();
-      return;
-    }
-
-    // Wrong answer (fill): focus first blank in retype block
-    var firstBlank = e.detail.target.querySelector('.fill-blank');
-    if (firstBlank) firstBlank.focus();
   });
+
+  // Pause overlay: space/enter/esc to resume
+  document.addEventListener('keydown', function(e) {
+    var overlay = document.getElementById('pause-overlay');
+    if (!overlay || overlay.style.display === 'none') return;
+    if (e.code === 'Space' || e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      resumePractice();
+    }
+  });
+
+  // Override pausePractice to use display:flex instead of removing class
+  var _origPausePractice = window.pausePractice;
+  window.pausePractice = function() {
+    _origPausePractice && _origPausePractice();
+    var overlay = document.getElementById('pause-overlay');
+    if (overlay) { overlay.style.display = 'flex'; overlay.classList.remove('hidden'); }
+  };
+  var _origResumePractice = window.resumePractice;
+  window.resumePractice = function() {
+    _origResumePractice && _origResumePractice();
+    var overlay = document.getElementById('pause-overlay');
+    if (overlay) { overlay.style.display = 'none'; overlay.classList.add('hidden'); }
+  };
 </script>
 {% endblock %}

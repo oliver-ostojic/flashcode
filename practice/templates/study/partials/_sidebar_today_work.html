@@ -1,0 +1,19 @@
+{# Sidebar "Today's work" nav rows. Included plain by index.html; included with
+   oob=true by _summary_oob.html so mutations refresh its counts in place. #}
+<div id="sidebar-today-work" {% if oob %}hx-swap-oob="true"{% endif %}>
+  <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);padding:0 12px;margin-bottom:10px;">Today's work</div>
+  <div style="display:flex;flex-direction:column;gap:2px;">
+    {% for label, count, dot, anchor in [
+      ('LeetCode', nav.leet, 'var(--accent-blue)', '#sec-leet'),
+      ('Behavioral', nav.behav, 'var(--b-violet-fg)', '#sec-behav'),
+      ('Reading', nav.reading, 'var(--coral)', '#sec-reading'),
+      ('Projects', nav.projects, 'var(--good)', '#sec-projects'),
+    ] %}
+    <a href="{{ anchor }}" class="sd-nav-row" style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;cursor:pointer;text-decoration:none;">
+      <span style="width:7px;height:7px;border-radius:9999px;flex:none;background:{{ dot }};"></span>
+      <span style="font-family:Inter;font-size:13.5px;color:var(--body);flex:1;">{{ label }}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:{{ 'var(--good)' if count == '✓' else 'var(--slate)' }};">{{ count }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>

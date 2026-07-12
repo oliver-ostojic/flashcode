@@ -136,10 +136,44 @@
           {% endfor %}
         </div>
       </div>
-      <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:12px;">easy &middot; med/hard &mdash;</div>
+      <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);margin-top:12px;">{% if week_easy_time %}<span style="color:var(--good);">{{ week_easy_time | int }}m</span> easy{% endif %}{% if week_med_time %}{% if week_easy_time %} &middot; {% endif %}<span style="color:var(--warn);">{{ week_med_time | int }}m</span> med{% endif %}{% if week_hard_time %}{% if week_easy_time or week_med_time %} &middot; {% endif %}<span style="color:var(--over);">{{ week_hard_time | int }}m</span> hard{% endif %}</div>
     </div>
 
   </div>
+
+  <!-- Week-over-week trend chart -->
+  {% if wow_weeks | length >= 2 %}
+  <div id="wow-chart-card"
+       data-wow-weeks='{{ wow_weeks | tojson }}'
+       style="border:1px solid var(--hairline);border-radius:16px;background:var(--card);padding:22px 24px;margin-bottom:20px;position:relative;">
+
+    <!-- Header row -->
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Week over week</span>
+          <span style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);">last {{ wow_weeks | length }} weeks</span>
+        </div>
+        <div style="font-family:Inter,sans-serif;font-size:12px;color:var(--muted);margin-top:7px;">Each line is a metric across weeks &middot; click one to bring it forward &middot; hover to read a week</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+        <span style="width:18px;height:2px;border-radius:2px;background:var(--coral);flex:none;"></span>
+        axis &middot; <span id="wow-active-label">Solved / day</span>
+      </div>
+    </div>
+
+    <!-- Legend / metric picker (populated by JS) -->
+    <div id="wow-legend" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;"></div>
+
+    <!-- Chart -->
+    <div style="position:relative;width:100%;">
+      <svg id="wow-svg" viewBox="0 0 1000 300" style="width:100%;height:auto;display:block;overflow:visible;"></svg>
+      <div id="wow-tooltip" style="display:none;position:absolute;top:-6px;pointer-events:none;background:var(--card);border:1px solid var(--hairline);border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.14);padding:10px 12px;min-width:160px;z-index:5;"></div>
+    </div>
+
+  </div>
+  {% endif %}
 
   <!-- Previous week comparison -->
   {% if prev_comparison %}

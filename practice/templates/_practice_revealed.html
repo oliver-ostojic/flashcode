@@ -1,15 +1,26 @@
-<div class="py-8 text-center">
-  <div class="text-5xl text-red-400 mb-3">✗</div>
-  <p class="text-red-400 text-xl font-semibold mb-1">Marked “Again”</p>
-  <p class="text-sm text-zinc-500 mb-5">You'll see this card again soon.</p>
+<script>
+(function() {
+  var strip = document.getElementById('card-strip');
+  var text  = document.getElementById('phase-badge-text');
+  var badge = document.getElementById('phase-badge');
+  var chip  = document.getElementById('card-timer-chip');
+  if (strip) strip.style.background = 'var(--err)';
+  if (badge) { badge.style.background='var(--b-coral-bg)'; badge.style.color='var(--b-coral-fg)'; }
+  if (text)  text.textContent = 'Study this';
+  if (chip)  { chip.style.background='var(--surface)'; chip.style.borderColor='var(--hairline)'; chip.style.color='var(--body)'; }
+  if (window._cardTimerInterval) { clearInterval(window._cardTimerInterval); window._cardTimerInterval = null; }
+})();
+</script>
 
-  <div class="text-left max-w-xl mx-auto mb-6">
-    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Answer</p>
-    <pre class="bg-zinc-950 border border-emerald-900/60 rounded-xl px-4 py-3 text-emerald-300 font-mono text-sm whitespace-pre-wrap break-words">{{ correct_answer }}</pre>
+<div style="margin-top:30px;padding-top:28px;border-top:1px solid var(--hairline);">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:14px;">Correct answer</div>
+
+  <pre style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.65;color:var(--b-green-fg);background:var(--b-green-bg);border:1px solid var(--b-green-fg);border-radius:14px;padding:18px 20px;white-space:pre-wrap;word-break:break-word;margin:0 0 24px;">{{ correct_answer }}</pre>
+
+  <div style="display:flex;align-items:center;justify-content:flex-end;">
+    <a href="{{ url_for('practice.next_question') }}"
+       style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 26px;cursor:pointer;text-decoration:none;white-space:nowrap;">
+      Continue &#x25B6;
+    </a>
   </div>
-
-  <a href="{{ url_for('practice.next_question') }}"
-     class="inline-block bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-medium px-6 py-2.5 rounded-lg transition">
-    Continue →
-  </a>
 </div>

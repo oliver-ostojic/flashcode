@@ -64,12 +64,19 @@ class TrackerConfig(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     baseline_easy: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
-    baseline_medium: Mapped[int] = mapped_column(Integer, nullable=False, default=25)
-    baseline_hard: Mapped[int] = mapped_column(Integer, nullable=False, default=45)
-    mastery_threshold_days: Mapped[int] = mapped_column(Integer, nullable=False, default=180)
+    baseline_medium: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
+    baseline_hard: Mapped[int] = mapped_column(Integer, nullable=False, default=35)
+    mastery_threshold_days: Mapped[int] = mapped_column(Integer, nullable=False, default=90)
     goal_easy: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
     goal_medium: Mapped[int] = mapped_column(Integer, nullable=False, default=140)
     goal_hard: Mapped[int] = mapped_column(Integer, nullable=False, default=50)
+    # SM-2 algorithm parameters
+    sm2_start_ease: Mapped[float] = mapped_column(Float, nullable=False, default=2.50)
+    sm2_min_ease: Mapped[float] = mapped_column(Float, nullable=False, default=1.30)
+    sm2_easy_bonus: Mapped[float] = mapped_column(Float, nullable=False, default=1.30)
+    sm2_first_interval: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    sm2_second_interval: Mapped[int] = mapped_column(Integer, nullable=False, default=6)
+    sm2_interval_mod: Mapped[float] = mapped_column(Float, nullable=False, default=1.00)
 
 
 class Problem(Base):

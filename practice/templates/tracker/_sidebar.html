@@ -44,18 +44,6 @@
         </p>
       </a>
 
-      {# Progress #}
-      {% set prog_active = request.endpoint == 'tracker.progress' %}
-      <a href="{{ url_for('tracker.progress') }}"
-         class="block rounded-xl p-3 transition-colors
-                {% if prog_active %}bg-zinc-800 border border-zinc-700{% endif %}">
-        <div class="flex items-center gap-2 mb-1">
-          <span class="size-2 rounded-full shrink-0 bg-zinc-600"></span>
-          <span class="text-xs font-light uppercase tracking-widest {{ 'text-zinc-100' if prog_active else 'text-zinc-400' }}">Progress</span>
-        </div>
-        <p class="text-[11px] leading-tight pl-4 {{ 'text-zinc-400' if prog_active else 'text-zinc-600' }}">See your best topics</p>
-      </a>
-
       {# Settings #}
       {% set set_active = request.endpoint == 'import_.settings' %}
       <a href="{{ url_for('import_.settings') }}"

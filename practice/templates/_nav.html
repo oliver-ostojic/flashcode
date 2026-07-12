@@ -8,12 +8,11 @@
       {% set nav_links = [
         ('Flashcards', url_for('import_.index'),   'import_.index',    false),
         ('Problems',   url_for('tracker.index'),   'tracker.index',    true),
-        ('Patterns',   url_for('patterns.index'),  'patterns.index',   false),
-        ('Progress',   url_for('tracker.progress'),'tracker.progress', false),
-        ('Settings',   url_for('import_.settings'),'import_.settings', false),
+        ('Career',     url_for('study.index'),     'study.index',      false),
       ] %}
+      {% set nav_endpoints = nav_links | map(attribute=2) | list %}
       {% for label, href, ep, prefix_match in nav_links %}
-      {% set active = request.endpoint == ep or (prefix_match and request.endpoint and request.endpoint.startswith('tracker.')) %}
+      {% set active = request.endpoint == ep or (prefix_match and request.endpoint and request.endpoint.startswith('tracker.') and request.endpoint not in nav_endpoints) %}
       <a href="{{ href }}" style="color:{{ 'var(--ink)' if active else 'var(--slate)' }};text-decoration:none;position:relative;">
         {{ label }}
         {% if active %}<span style="position:absolute;left:0;right:0;bottom:-22px;height:2px;background:var(--ink);"></span>{% endif %}
@@ -21,6 +20,14 @@
       {% endfor %}
     </nav>
     <div style="display:flex;align-items:center;gap:14px;">
+      {% set settings_active = request.endpoint == 'import_.settings' %}
+      <a href="{{ url_for('import_.settings') }}" title="Settings"
+         style="width:32px;height:32px;border-radius:9999px;border:1px solid var(--{{ 'btn-bg' if settings_active else 'hairline' }});background:var(--{{ 'btn-bg' if settings_active else 'card' }});color:var(--{{ 'btn-fg' if settings_active else 'ink' }});cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;text-decoration:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </a>
       <button id="theme-btn" onclick="toggleTheme()" title="Toggle theme"
               style="width:32px;height:32px;border-radius:9999px;border:1px solid var(--hairline);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;padding:0;">◐</button>
       <span style="width:30px;height:30px;border-radius:9999px;background:var(--inset-bg);display:flex;align-items:center;justify-content:center;font-family:Inter,sans-serif;font-size:13px;color:var(--ink);">OO</span>

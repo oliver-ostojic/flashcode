@@ -1,0 +1,15 @@
+{# Projects card — Reading & projects column, Today page. #}
+<div id="sec-projects" style="background:var(--card);border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--lift-sm);padding:20px;">
+  <div style="display:flex;align-items:center;margin-bottom:16px;">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--good);background:var(--b-green-bg);border-radius:9999px;padding:4px 10px;">Projects</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:13px;">
+    {% for p in projects %}
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span hx-post="{{ url_for('study.toggle_project', project_id=p.id) }}" hx-target="#sec-projects" hx-swap="outerHTML"
+            style="width:22px;height:22px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;{{ 'background:var(--coral);color:#fff;border:1px solid var(--coral);' if p.done else 'background:transparent;color:transparent;border:1px solid var(--hairline);' }}">{{ '✓' if p.done else '' }}</span>
+      <span style="flex:1;font-family:Inter;font-size:14px;color:{{ 'var(--muted)' if p.done else 'var(--ink-2)' }};text-decoration:{{ 'line-through' if p.done else 'none' }};">{{ p.name }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>

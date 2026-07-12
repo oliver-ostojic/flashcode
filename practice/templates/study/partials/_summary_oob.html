@@ -1,0 +1,7 @@
+{# Out-of-band refresh fragment: rendered after any pct-affecting mutation.
+   Reuses the same partials index.html includes plain, just tagged oob=true so
+   each carries hx-swap-oob="true" and lands on the matching id already in the DOM. #}
+{% set oob = true %}
+{% include "study/partials/_header_progress_pill.html" %}
+{% include "study/partials/_sidebar_today_work.html" %}
+{% include "study/partials/_daily_progress_card.html" %}

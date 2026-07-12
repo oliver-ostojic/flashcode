@@ -17,13 +17,15 @@ from practice.blanker import (
     check_fill,
     parse_cloze_blanks,
     tokens_to_html,
-    tokens_to_html_feedback,
+    tokens_to_html_correct,
+    tokens_to_html_review,
+    tokens_to_retype_html,
 )
 from practice.db import get_session as db_session
 from practice.definitions import DefinitionEntry, highlight_prompt
 from practice.matcher import is_correct
 from practice.missed import missed_last_n, missed_recent, missed_threshold
-from practice.models import Definition, LearnSessionProgress, PracticeSession, Question, QuestionAttempt, SessionTopic
+from practice.models import Definition, LearnSessionProgress, PracticeSession, Question, QuestionAttempt, SessionTopic, Topic
 from practice.scheduling import card_scheduler
 from practice.scheduling.card_grading import (
     MAX_MISSES_BEFORE_REVEAL,
@@ -37,6 +39,17 @@ from practice.scheduling.card_selectors import (
 )
 
 bp = Blueprint("practice", __name__, url_prefix="/practice")
+
+_TOPIC_COLORS = ["blue", "violet", "green", "coral", "amber", "neutral"]
+
+
+def _fmt_secs(secs: float) -> str:
+    s = int(secs)
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def _topic_color(name: str) -> str:
+    return _TOPIC_COLORS[hash(name) % len(_TOPIC_COLORS)]
 
 
 @bp.route("/missed-count")
@@ -123,13 +136,23 @@ def start():
                 queue = json.loads(resumable.queue_json)
                 pos = resumable.queue_pos or 0
                 topic_names = [st.topic.name for st in resumable.topic_links]
+                old_mode = resumable.practice_style or "normal"
+                old_fill_pct = resumable.fill_pct or 50
+                q = s.get(Question, queue[pos])
+                ctx = _build_question_ctx(s, q, resumable.id, pos, len(queue), old_mode, old_fill_pct)
                 return render_template(
-                    "practice_resume.html",
-                    resumable_id=resumable.id,
-                    answered=pos,
-                    total=len(queue),
-                    topic_names=topic_names,
-                    clicked_mode=session_mode,
+                    "practice.html",
+                    **ctx,
+                    resume_modal={
+                        "title": "Resume session?",
+                        "description": f"You have an unfinished session for {', '.join(topic_names)}.",
+                        "answered": pos,
+                        "total": len(queue),
+                        "action_url": url_for("practice.resume"),
+                        "continue_label": "Resume",
+                        "new_label": "Start over",
+                        "new_value": "restart",
+                    },
                 )
 
         random.shuffle(all_ids)
@@ -199,12 +222,13 @@ def _launch_srs_session(s, queue_ids: list[int], mode: str, srs_role: str):
 
 @bp.route("/start-review", methods=["POST"])
 def start_review():
-    """Queue A: study all SM-2 due cards (most overdue first)."""
+    """Queue A: study all SM-2 due cards, in randomized order."""
     today = str(date.today())
     with db_session() as s:
         ids = [c.id for c in review_queue(s, today)]
         if not ids:
             return redirect(url_for("import_.index"))
+        random.shuffle(ids)
         return _launch_srs_session(s, ids, "srs_review", "review")
 
 
@@ -254,15 +278,27 @@ def start_weak():
         existing = _find_resumable_weak(s)
         if existing:
             queue = json.loads(existing.queue_json)
+            pos = existing.queue_pos or 0
             flask_session["pending_weak"] = {
                 "tag_id": tag_id,
                 "limit": limit,
                 "resumable_id": existing.id,
             }
+            q = s.get(Question, queue[pos])
+            ctx = _build_question_ctx(s, q, existing.id, pos, len(queue), "normal", 50)
             return render_template(
-                "practice_resume_weak.html",
-                answered=existing.queue_pos or 0,
-                total=len(queue),
+                "practice.html",
+                **ctx,
+                resume_modal={
+                    "title": "Finish your current drill?",
+                    "description": "You have an unfinished weak-topic drill in progress.",
+                    "answered": pos,
+                    "total": len(queue),
+                    "action_url": url_for("practice.resume_weak"),
+                    "continue_label": "Finish previous drill",
+                    "new_label": "Start new drill",
+                    "new_value": "new",
+                },
             )
 
         ids = [c.id for c in weak_topic_queue(s, tag_id, limit=limit)]
@@ -331,6 +367,55 @@ def _find_resumable_weak(s) -> PracticeSession | None:
     return None
 
 
+def _build_question_ctx(
+    s,
+    q: Question,
+    session_id: int | None,
+    position: int,
+    total: int,
+    practice_mode: str,
+    fill_pct: int,
+) -> dict:
+    """Build practice.html template context. Does not mutate flask_session."""
+    topic = s.get(Topic, q.topic_id)
+    topic_name = topic.name if topic else "Practice"
+    raw_defs = s.execute(select(Definition)).scalars().all()
+    def_entries = [DefinitionEntry(term=d.term, body=d.body) for d in raw_defs]
+    prompt_html = highlight_prompt(q.prompt, def_entries)
+
+    is_cloze_card = getattr(q, "card_type", "standard") == "cloze"
+    is_fill = is_cloze_card or practice_mode == "fill"
+    show_word_bank = is_fill and not is_cloze_card
+
+    fill_html = None
+    blank_map: dict = {}
+    if is_fill:
+        if is_cloze_card and getattr(q, "cloze_blanks", None):
+            indices = parse_cloze_blanks(q.cloze_blanks)
+            blank_map, tokens = blank_map_from_indices(q.answer, indices)
+        else:
+            blank_map, tokens = blank_answer(q.answer, fill_pct, seed=q.id)
+        flask_session["blank_map"] = blank_map
+        fill_html = tokens_to_html(tokens, blank_map)
+
+    return dict(
+        question=q,
+        prompt_html=prompt_html,
+        session_id=session_id,
+        position=position + 1,
+        total=total,
+        practice_mode=practice_mode,
+        is_fill=is_fill,
+        show_word_bank=show_word_bank,
+        fill_html=fill_html,
+        blank_map=blank_map,
+        topic_name=topic_name,
+        topic_color=_topic_color(topic_name),
+        card_id=f"Q-{q.id:04d}",
+        blank_count=len(blank_map),
+    )
+
+
 @bp.route("/")
 def question():
     queue = flask_session.get("question_queue", [])
@@ -353,6 +438,8 @@ def question():
 
     with db_session() as s:
         q = s.get(Question, question_id)
+        topic = s.get(Topic, q.topic_id)
+        topic_name = topic.name if topic else "Practice"
         raw_defs = s.execute(select(Definition)).scalars().all()
         def_entries = [DefinitionEntry(term=d.term, body=d.body) for d in raw_defs]
 
@@ -369,7 +456,7 @@ def question():
 
     is_cloze_card = getattr(q, "card_type", "standard") == "cloze"
     is_fill = is_cloze_card or practice_mode == "fill"
-    show_word_bank = is_fill and not is_cloze_card  # word bank only for random-fill mode
+    show_word_bank = is_fill and not is_cloze_card
 
     fill_html = None
     blank_map = {}
@@ -394,6 +481,10 @@ def question():
         show_word_bank=show_word_bank,
         fill_html=fill_html,
         blank_map=blank_map,
+        topic_name=topic_name,
+        topic_color=_topic_color(topic_name),
+        card_id=f"Q-{q.id:04d}",
+        blank_count=len(blank_map),
     )
 
 
@@ -456,13 +547,25 @@ def submit():
                     )
 
             if is_fill_mode:
+                user_values = {idx: request.form.get(f"blank_{idx}", "") for idx in blank_map}
                 tokens = apply_blank_map(q.answer, blank_map)
+                misses = [
+                    {"your": user_values.get(idx, "").strip() or "—", "answer": word}
+                    for idx, word in blank_map.items()
+                    if not check.get(idx)
+                ]
+                correct_count = sum(1 for v in check.values() if v)
                 return render_template(
                     "_practice_fill_wrong.html",
                     question_id=question_id,
-                    feedback_html=tokens_to_html_feedback(tokens, blank_map, check),
-                    retype_html=tokens_to_html(tokens, blank_map),
+                    review_html=tokens_to_html_review(tokens, blank_map, check, user_values),
+                    retype_html=tokens_to_retype_html(tokens, blank_map, check),
+                    misses=misses,
+                    correct_count=correct_count,
+                    total_blanks=len(blank_map),
                     original_time_seconds=original_time if is_retype else time_seconds,
+                    start_in_retype=is_retype,
+                    retype_err=is_retype,
                 )
 
             return render_template(
@@ -471,12 +574,15 @@ def submit():
                 user_answer=user_answer,
                 correct_answer=q.answer,
                 original_time_seconds=original_time if is_retype else time_seconds,
+                start_in_retype=is_retype,
+                retype_err=is_retype,
             )
 
         # ── Correct answer ────────────────────────────────────────────────────
         if session_mode == "learn":
             return _handle_learn_correct(
-                s, question_id, session_id, is_retype, time_seconds, original_time
+                s, question_id, session_id, is_retype, time_seconds, original_time,
+                is_fill_mode, blank_map if is_fill_mode else {},
             )
 
         # Review: save attempt
@@ -489,13 +595,41 @@ def submit():
             time_seconds=original_time if is_retype else time_seconds,
         ))
         s.commit()
-        return render_template("_practice_correct.html")
+
+        correct_fill_html = None
+        blank_count_val = 0
+        if is_fill_mode and blank_map:
+            tokens = apply_blank_map(q.answer, blank_map)
+            correct_fill_html = tokens_to_html_correct(tokens, blank_map)
+            blank_count_val = len(blank_map)
+
+        position = flask_session.get("queue_position", 0)
+        queue_now = flask_session.get("question_queue", [])
+        return render_template(
+            "_practice_correct.html",
+            correct_kind="review" if is_retype else "first",
+            solve_time_label=_fmt_secs(original_time if is_retype else time_seconds),
+            is_last=(position + 1) >= len(queue_now),
+            is_fill=is_fill_mode,
+            correct_fill_html=correct_fill_html,
+            blank_count=blank_count_val,
+        )
 
 
-def _handle_learn_correct(s, question_id, session_id, is_retype, time_seconds, original_time):
+def _handle_learn_correct(
+    s, question_id, session_id, is_retype, time_seconds, original_time,
+    is_fill_mode: bool = False, blank_map: dict | None = None,
+):
     """Learn-mode correct answer: re-queue on retype, master on direct correct."""
+    blank_map = blank_map or {}
     learn_attempts = flask_session.get("learn_attempts", {})
     qid_str = str(question_id)
+
+    def _build_correct_fill(q):
+        if not (is_fill_mode and blank_map):
+            return None, 0
+        tokens = apply_blank_map(q.answer, blank_map)
+        return tokens_to_html_correct(tokens, blank_map), len(blank_map)
 
     if is_retype:
         queue = list(flask_session.get("question_queue", []))
@@ -508,7 +642,19 @@ def _handle_learn_correct(s, question_id, session_id, is_retype, time_seconds, o
             ps.queue_json = json.dumps(queue)
             s.commit()
 
-        return render_template("_practice_requeued.html")
+        q = s.get(Question, question_id)
+        correct_fill_html, blank_count_val = _build_correct_fill(q)
+        flask_session.pop("blank_map", None)
+
+        return render_template(
+            "_practice_requeued.html",
+            correct_kind="review",
+            solve_time_label=_fmt_secs(original_time),
+            is_last=(position + 1) >= len(queue),
+            is_fill=is_fill_mode,
+            correct_fill_html=correct_fill_html,
+            blank_count=blank_count_val,
+        )
 
     # Direct correct → mastered
     wrong_count = learn_attempts.pop(qid_str, 0)
@@ -534,7 +680,22 @@ def _handle_learn_correct(s, question_id, session_id, is_retype, time_seconds, o
     s.add(attempt)
     _apply_srs_grade(s, question_id, attempt, flask_session.get("srs_role"))
     s.commit()
-    return render_template("_practice_correct.html")
+
+    q = s.get(Question, question_id)
+    correct_fill_html, blank_count_val = _build_correct_fill(q)
+    position = flask_session.get("queue_position", 0)
+    queue_now = flask_session.get("question_queue", [])
+    correct_kind = "first" if wrong_count == 0 else "review"
+
+    return render_template(
+        "_practice_correct.html",
+        correct_kind=correct_kind,
+        solve_time_label=_fmt_secs(time_seconds),
+        is_last=(position + 1) >= len(queue_now),
+        is_fill=is_fill_mode,
+        correct_fill_html=correct_fill_html,
+        blank_count=blank_count_val,
+    )
 
 
 def _apply_srs_grade(s, question_id, attempt, srs_role, grade=None):
@@ -550,7 +711,7 @@ def _apply_srs_grade(s, question_id, attempt, srs_role, grade=None):
     attempt.grade = grade or grade_from_attempts(attempt.num_attempts)
     if srs_role in ("review", "new"):
         question = s.get(Question, question_id)
-        card_scheduler.run(question, attempt)
+        card_scheduler.run(question, attempt, today=str(date.today()))
 
 
 def _handle_srs_reveal(s, question_id, session_id, wrong_count, time_seconds, srs_role):
@@ -591,8 +752,16 @@ def mark_correct():
     time_seconds = request.form.get("time_seconds", 0.0, type=float)
     session_id = flask_session.get("practice_session_id")
     session_mode = flask_session.get("session_mode", "review")
-
+    practice_mode = flask_session.get("practice_mode", "normal")
     srs_role = flask_session.get("srs_role")
+
+    # Track this question as an override for the summary breakdown
+    override_ids = flask_session.get("override_ids", [])
+    if question_id not in override_ids:
+        override_ids.append(question_id)
+    flask_session["override_ids"] = override_ids
+
+    saved_blank_map = flask_session.get("blank_map", {})
 
     with db_session() as s:
         prior_wrong = 0
@@ -611,6 +780,17 @@ def mark_correct():
 
         flask_session.pop("blank_map", None)
 
+        q = s.get(Question, question_id)
+        is_cloze = getattr(q, "card_type", "standard") == "cloze"
+        is_fill_mode = practice_mode == "fill" or is_cloze
+
+        correct_fill_html = None
+        blank_count_val = 0
+        if is_fill_mode and saved_blank_map:
+            tokens = apply_blank_map(q.answer, saved_blank_map)
+            correct_fill_html = tokens_to_html_correct(tokens, saved_blank_map)
+            blank_count_val = len(saved_blank_map)
+
         attempt = QuestionAttempt(
             session_id=session_id,
             question_id=question_id,
@@ -623,7 +803,17 @@ def mark_correct():
         _apply_srs_grade(s, question_id, attempt, srs_role)
         s.commit()
 
-    return render_template("_practice_correct.html")
+    position = flask_session.get("queue_position", 0)
+    queue_now = flask_session.get("question_queue", [])
+    return render_template(
+        "_practice_correct.html",
+        correct_kind="override",
+        solve_time_label=_fmt_secs(time_seconds),
+        is_last=(position + 1) >= len(queue_now),
+        is_fill=is_fill_mode,
+        correct_fill_html=correct_fill_html,
+        blank_count=blank_count_val,
+    )
 
 
 @bp.route("/next")
@@ -794,6 +984,8 @@ def done():
     if not session_id:
         return redirect(url_for("import_.index"))
 
+    override_ids = set(flask_session.pop("override_ids", []))
+
     with db_session() as s:
         practice_session = s.get(PracticeSession, session_id)
         if practice_session and not practice_session.ended_at:
@@ -804,21 +996,58 @@ def done():
             )
             s.commit()
 
+        queue_total = (
+            len(json.loads(practice_session.queue_json))
+            if practice_session and practice_session.queue_json
+            else 0
+        )
+
         attempts = s.execute(
-            select(QuestionAttempt).where(QuestionAttempt.session_id == session_id)
+            select(QuestionAttempt)
+            .where(QuestionAttempt.session_id == session_id)
+            .options(
+                selectinload(QuestionAttempt.question).selectinload(Question.topic)
+            )
         ).scalars().all()
 
-        total = len(attempts)
-        correct = sum(1 for a in attempts if a.was_correct_first_try)
-        total_time = sum(a.time_seconds for a in attempts)
-        avg_time = total_time / total if total else 0
-        accuracy = round(correct / total * 100) if total else 0
+        topic_name = "Session"
+        if attempts and attempts[0].question and attempts[0].question.topic:
+            topic_name = attempts[0].question.topic.name
 
-        missed = []
+        first_count = override_count = review_count = 0
+        total_time = 0.0
+        card_rows = []
         for a in attempts:
-            if not a.was_correct_first_try:
-                q = s.get(Question, a.question_id)
-                missed.append({"prompt": q.prompt, "answer": q.answer})
+            q = a.question
+            total_time += a.time_seconds
+            if a.question_id in override_ids:
+                status = "override"
+                override_count += 1
+            elif a.was_correct_first_try:
+                status = "first"
+                first_count += 1
+            else:
+                status = "review"
+                review_count += 1
+            card_rows.append({
+                "card_id": f"Q-{q.id:04d}",
+                "prompt_short": (q.prompt[:60] + "…") if len(q.prompt) > 60 else q.prompt,
+                "status": status,
+                "time_fmt": _fmt_secs(a.time_seconds),
+            })
+
+    total = len(attempts)
+    correct = first_count + override_count
+    accuracy_pct = round(correct / total * 100) if total else 0
+    avg_time = total_time / total if total else 0
+    solved_total = queue_total or total
+
+    if accuracy_pct >= 80:
+        summary_title = "Strong session"
+    elif accuracy_pct >= 50:
+        summary_title = "Solid progress"
+    else:
+        summary_title = "Keep at it"
 
     flask_session.pop("practice_session_id", None)
     flask_session.pop("question_queue", None)
@@ -829,16 +1058,18 @@ def done():
     flask_session.pop("blank_map", None)
     flask_session.pop("learn_attempts", None)
 
-    def fmt(secs: float) -> str:
-        m, s = divmod(int(secs), 60)
-        return f"{m:02d}:{s:02d}"
-
     return render_template(
         "session_summary.html",
+        topic_name=topic_name,
+        summary_title=summary_title,
+        accuracy_pct=accuracy_pct,
+        accuracy_sub=f"{correct} of {total} correct",
+        total_time_fmt=_fmt_secs(total_time),
+        avg_time_fmt=_fmt_secs(avg_time),
+        first_count=first_count,
+        override_count=override_count,
+        review_count=review_count,
         total=total,
-        correct=correct,
-        accuracy=accuracy,
-        total_time_fmt=fmt(total_time),
-        avg_time_fmt=f"{avg_time:.1f}",
-        missed=missed,
+        solved_total=solved_total,
+        card_rows=card_rows,
     )

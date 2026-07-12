@@ -1,0 +1,32 @@
+{# Books section — Setup page. Root id="setup-books-section" is the HTMX swap target. #}
+<section id="setup-books-section" style="background:var(--card);border:1px solid var(--card-border);border-radius:20px;box-shadow:var(--lift-sm);padding:24px 26px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div style="display:flex;align-items:center;gap:10px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--coral);"></span><h2 style="font-family:Inter;font-size:17px;font-weight:600;color:var(--ink);margin:0;">Books</h2></div>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--slate);">{{ books|length }}</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+    {% for b in books %}
+    <div style="display:flex;align-items:center;gap:12px;border:1px solid var(--hairline);border-radius:12px;padding:12px 14px;">
+      <div style="flex:1;min-width:0;">
+        <div style="font-family:Inter;font-size:14px;font-weight:500;color:var(--ink);">{{ b.title }}</div>
+        <div style="font-family:Inter;font-size:12px;color:var(--muted);margin-top:2px;">{{ b.author or '—' }} &middot; {{ b.total_pages }} pages</div>
+      </div>
+      <span class="sd-remove-x" hx-post="{{ url_for('study.remove_book', book_id=b.id) }}" hx-target="#setup-books-section" hx-swap="outerHTML"
+            style="font-family:Inter;font-size:17px;color:var(--muted);cursor:pointer;line-height:1;flex:none;">&times;</span>
+    </div>
+    {% endfor %}
+    {% if not books %}
+    <div style="font-family:Inter;font-size:13.5px;color:var(--muted);padding:4px 2px;">No books yet. Add one below.</div>
+    {% endif %}
+  </div>
+  <form hx-post="{{ url_for('study.add_book') }}" hx-target="#setup-books-section" hx-swap="outerHTML"
+        style="background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:11px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);">Add a book</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <input name="title" placeholder="Title" style="flex:2;min-width:180px;border:1px solid var(--hairline);border-radius:9px;padding:10px 12px;font-size:13.5px;background:var(--card);color:var(--ink);outline:none;">
+      <input name="author" placeholder="Author" style="flex:1;min-width:120px;border:1px solid var(--hairline);border-radius:9px;padding:10px 12px;font-size:13.5px;background:var(--card);color:var(--ink);outline:none;">
+      <input name="total_pages" placeholder="Pages" inputmode="numeric" style="width:90px;border:1px solid var(--hairline);border-radius:9px;padding:10px 12px;font-size:13.5px;background:var(--card);color:var(--ink);outline:none;">
+    </div>
+    <button type="submit" style="align-self:flex-start;font-family:Inter;font-size:13.5px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:9px 20px;cursor:pointer;">Add book</button>
+  </form>
+</section>

@@ -96,16 +96,130 @@ def check_fill(form_data: dict[str, str], blank_map: dict[str, str]) -> dict[str
 
 
 def tokens_to_html(tokens: list[Token], blank_map: dict[str, str]) -> Markup:
+    """Answering phase: editable inline inputs sized to the answer length."""
     parts: list[str] = []
     for i, (text, _) in enumerate(tokens):
         key = str(i)
         if key in blank_map:
             word = blank_map[key]
-            width = len(word)
+            w = max(len(word) + 1, 4)
+            style = (
+                "font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;"
+                "text-align:center;"
+                f"width:calc({w}ch + 24px);min-width:calc({w}ch + 24px);max-width:100%;"
+                "padding:6px 10px;border-radius:9px;outline:none;margin:0 3px;vertical-align:middle;"
+                "border:1.5px solid var(--hairline);background:var(--surface);color:var(--ink);"
+                "transition:border-color .2s ease,background .2s ease;"
+            )
             parts.append(
                 f'<input class="fill-blank" name="blank_{i}"'
-                f' style="width: calc({width}ch + 1rem)"'
+                f' style="{style}"'
                 f' autocomplete="off" spellcheck="false" />'
+            )
+        else:
+            parts.append(escape(text))
+    return Markup("".join(parts))
+
+
+def tokens_to_html_review(
+    tokens: list[Token],
+    blank_map: dict[str, str],
+    check: dict[str, bool],
+    user_values: dict[str, str],
+) -> Markup:
+    """Review phase: disabled inputs — green for correct blanks, red for wrong, showing user-typed values."""
+    parts: list[str] = []
+    for i, (text, _) in enumerate(tokens):
+        key = str(i)
+        if key in blank_map:
+            word = blank_map[key]
+            user_val = user_values.get(key, "").strip()
+            display_val = escape(user_val if user_val else "—")
+            is_right = check.get(key, False)
+            w = max(len(word) + 1, 4)
+            if is_right:
+                border, bg, color = "var(--b-green-fg)", "var(--b-green-bg)", "var(--b-green-fg)"
+            else:
+                border, bg, color = "var(--err)", "var(--err-bg)", "var(--err)"
+            style = (
+                "font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;"
+                "text-align:center;"
+                f"width:calc({w}ch + 24px);min-width:calc({w}ch + 24px);max-width:100%;"
+                "padding:6px 10px;border-radius:9px;outline:none;margin:0 3px;vertical-align:middle;"
+                f"border:1.5px solid {border};background:{bg};color:{color};cursor:default;"
+                "transition:border-color .2s ease,background .2s ease;"
+            )
+            parts.append(
+                f'<input class="fill-blank" value="{display_val}" disabled style="{style}" />'
+            )
+        else:
+            parts.append(escape(text))
+    return Markup("".join(parts))
+
+
+def tokens_to_retype_html(
+    tokens: list[Token],
+    blank_map: dict[str, str],
+    check: dict[str, bool],
+) -> Markup:
+    """Retype phase: correct blanks are disabled green, wrong blanks are editable with placeholder = answer."""
+    parts: list[str] = []
+    for i, (text, _) in enumerate(tokens):
+        key = str(i)
+        if key in blank_map:
+            word = blank_map[key]
+            is_right = check.get(key, False)
+            w = max(len(word) + 1, 4)
+            if is_right:
+                style = (
+                    "font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;"
+                    "text-align:center;"
+                    f"width:calc({w}ch + 24px);min-width:calc({w}ch + 24px);max-width:100%;"
+                    "padding:6px 10px;border-radius:9px;outline:none;margin:0 3px;vertical-align:middle;"
+                    "border:1.5px solid var(--b-green-fg);background:var(--b-green-bg);color:var(--b-green-fg);cursor:default;"
+                    "transition:border-color .2s ease,background .2s ease;"
+                )
+                parts.append(
+                    f'<input class="fill-blank" value="{escape(word)}" disabled style="{style}" />'
+                    f'<input type="hidden" name="blank_{i}" value="{escape(word)}" />'
+                )
+            else:
+                style = (
+                    "font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;"
+                    "text-align:center;"
+                    f"width:calc({w}ch + 24px);min-width:calc({w}ch + 24px);max-width:100%;"
+                    "padding:6px 10px;border-radius:9px;outline:none;margin:0 3px;vertical-align:middle;"
+                    "border:1.5px solid var(--coral);background:var(--surface);color:var(--ink);"
+                    "transition:border-color .2s ease,background .2s ease;"
+                )
+                parts.append(
+                    f'<input class="fill-blank fill-blank-retype" name="blank_{i}"'
+                    f' placeholder="{escape(word)}" style="{style}"'
+                    f' autocomplete="off" spellcheck="false" />'
+                )
+        else:
+            parts.append(escape(text))
+    return Markup("".join(parts))
+
+
+def tokens_to_html_correct(tokens: list[Token], blank_map: dict[str, str]) -> Markup:
+    """Correct phase: all blanks disabled green showing the correct answers."""
+    parts: list[str] = []
+    for i, (text, _) in enumerate(tokens):
+        key = str(i)
+        if key in blank_map:
+            word = blank_map[key]
+            w = max(len(word) + 1, 4)
+            style = (
+                "font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:500;"
+                "text-align:center;"
+                f"width:calc({w}ch + 24px);min-width:calc({w}ch + 24px);max-width:100%;"
+                "padding:6px 10px;border-radius:9px;outline:none;margin:0 3px;vertical-align:middle;"
+                "border:1.5px solid var(--b-green-fg);background:var(--b-green-bg);color:var(--b-green-fg);cursor:default;"
+                "transition:border-color .2s ease,background .2s ease;"
+            )
+            parts.append(
+                f'<input class="fill-blank" value="{escape(word)}" disabled style="{style}" />'
             )
         else:
             parts.append(escape(text))

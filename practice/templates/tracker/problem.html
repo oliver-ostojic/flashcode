@@ -11,7 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
 <style>
-  .hljs { background: transparent !important; padding: 0 !important; }
+  .hljs { background: transparent !important; color: inherit !important; padding: 0 !important; }
+  pre { color: var(--code-fg); }
   :root {
     --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
     --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
@@ -58,6 +59,14 @@
   }
   body * { transition:background-color .22s ease, border-color .22s ease, color .15s ease; }
   ::selection { background:#ffad9b; color:#17171c; }
+  /* highlight.js token overrides for tan code-bg in dark mode */
+  [data-theme="dark"] .hljs-keyword,[data-theme="dark"] .hljs-selector-tag { color:#5b21b6; }
+  [data-theme="dark"] .hljs-built_in,[data-theme="dark"] .hljs-title,[data-theme="dark"] .hljs-title.function_ { color:#1d4ed8; }
+  [data-theme="dark"] .hljs-number,[data-theme="dark"] .hljs-literal { color:#065f46; }
+  [data-theme="dark"] .hljs-comment { color:#57534e; font-style:italic; }
+  [data-theme="dark"] .hljs-string,[data-theme="dark"] .hljs-doctag { color:#92400e; }
+  [data-theme="dark"] .hljs-attr,[data-theme="dark"] .hljs-attribute { color:#1d4ed8; }
+  [data-theme="dark"] .hljs-variable,[data-theme="dark"] .hljs-template-variable { color:#065f46; }
 
   /* attempt table grid */
   .att-row {
@@ -376,22 +385,30 @@
         <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--ink);">Solutions</span>
         <span style="font-family:Inter;font-size:13px;color:var(--muted);">{{ problem.solutions | length }} approach{{ 'es' if problem.solutions | length != 1 }}</span>
       </div>
-      <a href="{{ url_for('tracker.add_solution', problem_id=problem.id) }}"
-         style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block;">
-        Add solution
-      </a>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="sol-edit-btn" onclick="toggleSolEdit()"
+                style="font-family:Inter;font-size:13px;font-weight:500;color:var(--body);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:8px 16px;cursor:pointer;transition:border-color .15s,color .15s,background .15s;">
+          Edit
+        </button>
+        <a href="{{ url_for('tracker.add_solution', problem_id=problem.id) }}"
+           style="font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 18px;cursor:pointer;text-decoration:none;display:inline-block;">
+          Add solution
+        </a>
+      </div>
     </div>
 
     {% for sol in problem.solutions %}
       {% set kicker = sol.kind if sol.kind else ('Optimal' if sol.is_primary else ('Brute force' if loop.last and not sol.is_primary else 'Alternative')) %}
       {% set badge_good = 'font-family:\'JetBrains Mono\',monospace;font-size:12px;border-radius:9999px;padding:5px 12px;white-space:nowrap;color:var(--green-text);background:var(--easy-bg);' %}
       {% set badge_neutral = 'font-family:\'JetBrains Mono\',monospace;font-size:12px;border-radius:9999px;padding:5px 12px;white-space:nowrap;color:var(--badge-text);background:var(--badge-bg);' %}
-      <div class="sol-card" id="sol-card-{{ loop.index }}">
-        <div onclick="toggleSol({{ loop.index }})"
+      <div class="sol-card" id="sol-card-{{ loop.index }}"
+           data-edit-url="{{ url_for('tracker.edit_solution', solution_id=sol.id) }}">
+        <div onclick="solCardClick(event, {{ loop.index }})"
              style="display:flex;align-items:center;gap:18px;padding:22px 24px;cursor:pointer;">
           <span id="sol-sign-{{ loop.index }}" style="font-family:'JetBrains Mono',monospace;font-size:15px;color:var(--muted);width:14px;flex:none;">{% if loop.first %}−{% else %}+{% endif %}</span>
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--coral);">{{ kicker }}</span>
               <span style="font-family:Inter;font-size:20px;color:var(--ink);line-height:1.2;">{{ sol.approach_name }}</span>
             </div>
             {% if sol.d_insight %}
@@ -591,12 +608,41 @@
     form.submit();
   }
 
-  /* ── Solution accordion ───────────────────────────────────────────────────── */
-  function toggleSol(idx) {
-    const body = document.getElementById('sol-body-' + idx);
-    const sign = document.getElementById('sol-sign-' + idx);
-    const open = body.classList.toggle('open');
-    sign.textContent = open ? '−' : '+';
+  /* ── Solution accordion + edit mode ─────────────────────────────────────── */
+  let solEditMode = false;
+
+  function toggleSolEdit() {
+    solEditMode = !solEditMode;
+    const btn = document.getElementById('sol-edit-btn');
+    if (solEditMode) {
+      btn.style.background = 'var(--surface)';
+      btn.style.borderColor = 'var(--ink)';
+      btn.style.color = 'var(--ink)';
+      document.querySelectorAll('.sol-card').forEach(card => {
+        card.style.outline = '2px dashed var(--hairline)';
+        card.style.cursor = 'pointer';
+      });
+    } else {
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+      document.querySelectorAll('.sol-card').forEach(card => {
+        card.style.outline = '';
+        card.style.cursor = '';
+      });
+    }
+  }
+
+  function solCardClick(event, idx) {
+    if (solEditMode) {
+      const card = event.currentTarget.closest('.sol-card');
+      window.location = card.dataset.editUrl;
+    } else {
+      const body = document.getElementById('sol-body-' + idx);
+      const sign = document.getElementById('sol-sign-' + idx);
+      const open = body.classList.toggle('open');
+      sign.textContent = open ? '−' : '+';
+    }
   }
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>

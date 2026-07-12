@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Study — flashcode{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='study.css') }}">
+<script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js"></script>
+<script src="{{ url_for('static', filename='study.js') }}"></script>
+</head>
+<body>
+<div style="min-height:100vh;background:radial-gradient(1200px 520px at 82% -8%, var(--page-bg-2), var(--page-bg));padding:22px;">
+  <div style="max-width:1480px;margin:0 auto;background:var(--app-bg);border:1px solid var(--hairline);border-radius:26px;box-shadow:var(--lift);display:grid;grid-template-columns:262px 1fr;overflow:hidden;">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside style="border-right:1px solid var(--hairline);padding:24px 18px;display:flex;flex-direction:column;gap:26px;align-self:stretch;">
+      <div style="display:flex;align-items:center;gap:9px;padding:0 8px;">
+        <span style="width:11px;height:11px;border-radius:9999px;background:var(--coral);display:inline-block;flex:none;"></span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:17px;letter-spacing:-0.4px;color:var(--ink);">flashcode</span>
+      </div>
+
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);padding:0 12px;margin-bottom:10px;">Menu</div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          {% set active_nav = 'setup' if request.endpoint == 'study.setup' else 'today' %}
+          {% set menu_items = [
+            ('Today', url_for('study.index'), 'today'),
+            ('Problems', url_for('tracker.index'), none),
+          ] %}
+          {% if active_nav == 'setup' %}
+            {% set menu_items = menu_items + [('Setup', url_for('study.setup'), 'setup')] %}
+          {% endif %}
+          {% for label, href, key in menu_items %}
+          {% set is_active = key is not none and key == active_nav %}
+          <a href="{{ href }}" style="display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;cursor:pointer;text-decoration:none;{{ 'background:var(--coral);color:#fff;box-shadow:var(--lift-sm);' if is_active else 'color:var(--body);' }}">
+            <span style="width:7px;height:7px;border-radius:9999px;flex:none;background:{{ '#fff' if is_active else 'var(--muted)' }};"></span>
+            <span style="font-family:Inter;font-size:14px;flex:1;">{{ label }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% block sidebar_extra %}{% endblock %}
+    </aside>
+
+    <!-- ================= MAIN ================= -->
+    <div style="display:flex;flex-direction:column;min-width:0;">
+
+      <header style="height:74px;padding:0 30px;display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:1px solid var(--hairline);">
+        <div>{% block header_left %}{% endblock %}</div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <button id="sd-theme-btn" title="Toggle theme" style="width:34px;height:34px;border-radius:9999px;border:1px solid var(--hairline);background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:15px;padding:0;">&#9680;</button>
+          <div style="width:1px;height:26px;background:var(--hairline);"></div>
+          <div style="display:flex;align-items:center;gap:11px;">
+            <span style="width:36px;height:36px;border-radius:9999px;background:var(--inset-bg);display:flex;align-items:center;justify-content:center;font-family:Inter;font-size:13px;font-weight:600;color:var(--ink);">OO</span>
+          </div>
+        </div>
+      </header>
+
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+
+<div id="modal-root"></div>
+</body>
+</html>

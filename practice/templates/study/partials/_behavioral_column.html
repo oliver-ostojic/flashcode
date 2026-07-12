@@ -1,0 +1,74 @@
+{# Behavioral column — Today page. Whole column: header badge, goal dots,
+   active ("Due today") cards, goal-met banner, in-queue list, solved-today list. #}
+{% from "study/_macros.html" import cat_chip_style %}
+<div style="background:var(--col-bg);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:14px;">
+  <div id="sec-behav" style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px 0;">
+    <span style="display:flex;align-items:center;gap:9px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--b-violet-fg);"></span><span style="font-family:Inter;font-size:15px;font-weight:600;color:var(--ink);">Behavioral</span></span>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#fff;background:{{ 'var(--good)' if behavioral.remaining_goal == 0 else 'var(--b-violet-fg)' }};border-radius:9999px;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0 7px;">{{ '✓' if behavioral.remaining_goal == 0 else behavioral.remaining_goal }}</span>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 8px;">
+    <span style="font-family:Inter;font-size:12.5px;color:var(--body);">{{ behavioral.solved_today_count }} of {{ behavioral.goal }} solved today{% if behavioral.solved_today_count > behavioral.goal %} &middot; +{{ behavioral.solved_today_count - behavioral.goal }} extra{% endif %}</span>
+    <div style="display:flex;align-items:center;gap:5px;">
+      {% for i in range([behavioral.goal, 10]|min) %}
+      <span style="width:8px;height:8px;border-radius:9999px;flex:none;background:{{ 'var(--b-violet-fg)' if i < behavioral.solved_today_count else 'var(--bar-track)' }};"></span>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if behavioral.active %}
+  <div style="display:flex;flex-direction:column;gap:11px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);padding:0 8px;">Due today</div>
+    {% for q in behavioral.active %}
+    <div class="sd-behav-card" hx-get="{{ url_for('study.behavioral_modal', question_id=q.id) }}" hx-target="#modal-root" hx-swap="innerHTML"
+         style="background:var(--card);border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--lift-sm);padding:20px;cursor:pointer;transform-origin:center;transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <span style="{{ cat_chip_style(q.tone) }}">{{ q.category }}</span>
+        <span style="font-family:Inter;font-size:11.5px;flex:none;color:{{ 'var(--slate)' if q.ago != 'New' else 'var(--b-violet-fg)' }};">{{ 'Last · ' + q.ago if q.ago != 'New' else 'New' }}</span>
+      </div>
+      <div style="font-family:Inter;font-size:15.5px;line-height:1.4;color:var(--ink-2);">{{ q.question }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if behavioral.remaining_goal == 0 %}
+  <div style="background:var(--b-green-bg);border:1px solid var(--b-green-fg);border-radius:16px;padding:16px 18px;display:flex;align-items:flex-start;gap:11px;">
+    <span style="width:22px;height:22px;border-radius:9999px;background:var(--good);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none;">✓</span>
+    <div>
+      <div style="font-family:Inter;font-size:14px;font-weight:600;color:var(--good);">Daily goal met</div>
+      <div style="font-family:Inter;font-size:12.5px;line-height:1.45;color:var(--body);margin-top:3px;">{{ 'Answer more from the queue below if you want to keep going.' if behavioral.in_queue else 'You have cleared every question in your queue for today.' }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if behavioral.in_queue %}
+  <div style="background:var(--card);border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--lift-sm);padding:16px;display:flex;flex-direction:column;gap:4px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;padding:0 2px;">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);">In queue</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">{{ behavioral.queue_total }} more</span>
+    </div>
+    {% for q in behavioral.in_queue %}
+    <div class="sd-queue-row" hx-get="{{ url_for('study.behavioral_modal', question_id=q.id) }}" hx-target="#modal-root" hx-swap="innerHTML"
+         style="display:flex;align-items:center;gap:11px;padding:10px 8px;border-radius:11px;cursor:pointer;">
+      <span style="{{ cat_chip_style(q.tone) }}">{{ q.category }}</span>
+      <span style="flex:1;min-width:0;font-family:Inter;font-size:13.5px;color:var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ q.question }}</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);flex:none;">{{ q.ago }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if behavioral.solved_today %}
+  <div style="display:flex;flex-direction:column;gap:6px;padding:0 4px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);padding:0 4px;">Solved today</div>
+    {% for q in behavioral.solved_today %}
+    <div class="sd-done-row" hx-get="{{ url_for('study.behavioral_modal', question_id=q.id) }}" hx-target="#modal-root" hx-swap="innerHTML"
+         style="display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:11px;cursor:pointer;opacity:0.72;">
+      <span style="width:18px;height:18px;border-radius:9999px;background:var(--good);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;">✓</span>
+      <span style="flex:1;min-width:0;font-family:Inter;font-size:13.5px;color:var(--muted);text-decoration:line-through;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ q.question }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

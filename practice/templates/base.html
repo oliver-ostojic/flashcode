@@ -29,10 +29,8 @@
     <nav class="flex items-center gap-5 text-sm">
       <a href="{{ url_for('import_.index') }}"
          class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'import_.index' else 'text-zinc-400 hover:text-zinc-100' }}">Home</a>
-      <a href="{{ url_for('import_.import_chooser') }}"
-         class="transition-colors {{ 'text-indigo-400' if request.endpoint in ('import_.import_chooser', 'import_.topics_form', 'import_.topics_preview', 'import_.definitions_form', 'import_.definitions_preview') else 'text-zinc-400 hover:text-zinc-100' }}">Import</a>
-      <a href="{{ url_for('tracker.progress') }}"
-         class="transition-colors {{ 'text-indigo-400' if request.endpoint == 'tracker.progress' else 'text-zinc-400 hover:text-zinc-100' }}">Progress</a>
+      <a href="{{ url_for('import_.topics_form') }}"
+         class="transition-colors {{ 'text-indigo-400' if request.endpoint in ('import_.topics_form', 'import_.topics_preview', 'import_.definitions_form', 'import_.definitions_preview') else 'text-zinc-400 hover:text-zinc-100' }}">Import</a>
       <a href="{{ url_for('tracker.index') }}"
          class="transition-colors {{ 'text-indigo-400' if request.endpoint and request.endpoint.startswith('tracker.') else 'text-zinc-400 hover:text-zinc-100' }}">Tracker</a>
       <a href="{{ url_for('patterns.index') }}"

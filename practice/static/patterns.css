@@ -26,6 +26,7 @@
   --darkcode-border: transparent;
   --darkcode-text: #f2f2f2;
   --codewin-bg: #17171c;
+  --codewin-text: #f4f3f0;
   --codewin-dim: rgba(244,243,240,.52);
   --codewin-line: rgba(255,255,255,.13);
   --codewin-accent: #ff7759;
@@ -70,6 +71,7 @@
   --darkcode-border: #2b2c32;
   --darkcode-text: #f2f2f2;
   --codewin-bg: #efe7d6;
+  --codewin-text: #17171c;
   --codewin-dim: rgba(23,23,28,.5);
   --codewin-line: rgba(0,0,0,.12);
   --codewin-accent: #c34a30;
@@ -92,6 +94,11 @@
 }
 
 /* ─── Patterns layout shell ──────────────────────────────────────────────── */
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
 
 .patterns-page {
   min-height: 100vh;
@@ -285,6 +292,25 @@
   overflow: auto;
   margin: 0;
 }
+
+/* ─── Code block base text color (inherits through .hljs color:inherit) ─── */
+pre { color: var(--codewin-text); }
+
+/* ─── highlight.js token overrides for tan codewin-bg in dark mode ─────── */
+[data-theme="dark"] .hljs-keyword,
+[data-theme="dark"] .hljs-selector-tag { color:#5b21b6; }
+[data-theme="dark"] .hljs-built_in,
+[data-theme="dark"] .hljs-title,
+[data-theme="dark"] .hljs-title.function_ { color:#1d4ed8; }
+[data-theme="dark"] .hljs-number,
+[data-theme="dark"] .hljs-literal { color:#065f46; }
+[data-theme="dark"] .hljs-comment { color:#57534e; font-style:italic; }
+[data-theme="dark"] .hljs-string,
+[data-theme="dark"] .hljs-doctag { color:#92400e; }
+[data-theme="dark"] .hljs-attr,
+[data-theme="dark"] .hljs-attribute { color:#1d4ed8; }
+[data-theme="dark"] .hljs-variable,
+[data-theme="dark"] .hljs-template-variable { color:#065f46; }
 
 /* ─── Accordion (subpatterns) ────────────────────────────────────────────── */
 

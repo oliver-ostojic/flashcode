@@ -31,3 +31,14 @@ Thumbs.db
 
 # Tailwind standalone CLI binary (large; download per-machine, see README)
 bin/tailwindcss
+
+# Local tool config / agent scaffolding
+.agents/
+.claude/
+
+# Design handoff exports and personal reference docs (not app source)
+design_handoff_*/
+new-decks-console/
+Cohere specs clarification*/
+*.dc.html
+Design Handoff*.zip

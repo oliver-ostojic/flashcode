@@ -144,7 +144,7 @@
   'Evaluate':   'How did the solve go? What tripped you up, and what would you do differently next time?',
 } %}
 
-{% set complexity_opts = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2ⁿ)', 'O(n!)'] %}
+{% set complexity_opts = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2ⁿ)', 'O(26ᵐ)', 'O(n · 2ⁿ)', 'O(n!)'] %}
 
 <div style="max-width:1180px;margin:0 auto;padding:28px 32px 160px;" class="page-enter">
 
@@ -177,8 +177,8 @@
 
   <form method="POST" id="attempt-form">
     <input type="hidden" name="time_taken_minutes" id="time-hidden" value="{{ existing_mins if existing_mins else '' }}" />
-    <input type="hidden" name="syntax_hint_used" id="fld-syntax" value="{{ 'on' if form_data.get('syntax_hint_used') else '' }}" />
-    <input type="hidden" name="solution_hint_used" id="fld-soln" value="{{ 'on' if form_data.get('solution_hint_used') else '' }}" />
+    <input type="hidden" name="syntax_hint_used" id="fld-syntax" value="{{ form_data.get('syntax_hint_used', 'on') }}" />
+    <input type="hidden" name="solution_hint_used" id="fld-soln" value="{{ form_data.get('solution_hint_used', 'on') }}" />
     <input type="hidden" name="runtime_ideal" id="fld-runtime" value="{{ 'on' if form_data.get('runtime_ideal') else '' }}" />
     <input type="hidden" name="space_ideal" id="fld-space" value="{{ 'on' if form_data.get('space_ideal') else '' }}" />
 

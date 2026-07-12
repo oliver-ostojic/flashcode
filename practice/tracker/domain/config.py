@@ -69,12 +69,15 @@ def seed_defaults(s: Session) -> None:
 
 # ── Topic tags ────────────────────────────────────────────────────────────────
 
+_VALID_COLORS = ("coral", "green")
+
+
 def add_topic_tag(s: Session, name: str, color_category: str = "coral") -> Result:
     """Add a new topic tag. Fails if the name is blank or already exists."""
     name = name.strip()
     if not name:
         return err("Tag name is required.")
-    if color_category not in ("coral", "green"):
+    if color_category not in _VALID_COLORS:
         color_category = "coral"
     existing = s.execute(select(TopicTag).where(TopicTag.name == name)).scalar_one_or_none()
     if existing:
@@ -87,8 +90,8 @@ def add_topic_tag(s: Session, name: str, color_category: str = "coral") -> Resul
 
 def update_topic_tag_color(s: Session, tag_id: int, color_category: str) -> Result:
     """Update the color category of a topic tag."""
-    if color_category not in ("coral", "green"):
-        return err("Color must be coral or green.")
+    if color_category not in _VALID_COLORS:
+        return err(f"Color must be one of: {', '.join(_VALID_COLORS)}.")
     tag = s.get(TopicTag, tag_id)
     if tag is None:
         return err("Topic tag not found.")
@@ -220,5 +223,52 @@ def update_goal_targets(s: Session, easy: int, medium: int, hard: int) -> Result
     config.goal_easy = easy
     config.goal_medium = medium
     config.goal_hard = hard
+    s.commit()
+    return ok(config)
+
+
+def update_scheduling(
+    s: Session,
+    *,
+    baseline_easy: int,
+    baseline_medium: int,
+    baseline_hard: int,
+    mastery_threshold_days: int,
+    sm2_start_ease: float,
+    sm2_min_ease: float,
+    sm2_easy_bonus: float,
+    sm2_first_interval: int,
+    sm2_second_interval: int,
+    sm2_interval_mod: float,
+) -> Result:
+    """Save all scheduling parameters (grade thresholds + SM-2) in one call."""
+    if any(v < 0 for v in (baseline_easy, baseline_medium, baseline_hard)):
+        return err("Grade thresholds must be non-negative.")
+    if mastery_threshold_days < 1:
+        return err("Mastery threshold must be at least 1 day.")
+    if sm2_min_ease < 1.0:
+        return err("Minimum ease must be at least 1.0.")
+    if sm2_start_ease < sm2_min_ease:
+        return err("Starting ease must be at or above the minimum ease.")
+    if sm2_easy_bonus < 1.0:
+        return err("Easy bonus must be at least 1.0.")
+    if sm2_first_interval < 1:
+        return err("First interval must be at least 1 day.")
+    if sm2_second_interval < sm2_first_interval:
+        return err("Second interval must be greater than the first interval.")
+    if sm2_interval_mod <= 0:
+        return err("Interval modifier must be positive.")
+
+    config = get_config(s)
+    config.baseline_easy = baseline_easy
+    config.baseline_medium = baseline_medium
+    config.baseline_hard = baseline_hard
+    config.mastery_threshold_days = mastery_threshold_days
+    config.sm2_start_ease = sm2_start_ease
+    config.sm2_min_ease = sm2_min_ease
+    config.sm2_easy_bonus = sm2_easy_bonus
+    config.sm2_first_interval = sm2_first_interval
+    config.sm2_second_interval = sm2_second_interval
+    config.sm2_interval_mod = sm2_interval_mod
     s.commit()
     return ok(config)

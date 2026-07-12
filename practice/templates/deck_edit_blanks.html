@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block title %}Edit blanks · {{ topic.name }} — flashcode{% endblock %}
+
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1080px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
+
+{% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3; --cardbg:#faf8f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --inset-bg:#eeece7; --btn-bg:#17171c; --btn-fg:#ffffff;
+    --badge-ring:rgba(0,0,0,.07);
+    --b-green-bg:#e7f7ec;  --b-green-fg:#15795b;
+    --b-blue-bg:#eef3ff;   --b-blue-fg:#1863dc;
+    --b-coral-bg:#ffefe9;  --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb; --b-violet-fg:#8a4fa0;
+    --b-amber-bg:#fbf2dd;  --b-amber-fg:#9a7415;
+    --b-neutral-bg:#eeece7;--b-neutral-fg:#57544c;
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20; --cardbg:#191a1f;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --inset-bg:#1c1d22; --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --badge-ring:rgba(255,255,255,.09);
+    --b-green-bg:#13332a;  --b-green-fg:#6fd6ad;
+    --b-blue-bg:#16243f;   --b-blue-fg:#86b0ff;
+    --b-coral-bg:#3a241e;  --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138; --b-violet-fg:#cba0dc;
+    --b-amber-bg:#332a13;  --b-amber-fg:#e3b341;
+    --b-neutral-bg:#23242a;--b-neutral-fg:#b6b6c0;
+  }
+  body { background:var(--canvas) !important; color:var(--ink-2) !important; font-family:Inter,Arial,system-ui,sans-serif !important; -webkit-font-smoothing:antialiased; }
+  body * { transition:background-color .2s ease,border-color .2s ease,color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+
+  .bubble, .bubble-selected {
+    font-family: inherit;
+    font-size: inherit;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    line-height: inherit;
+  }
+  .bubble {
+    background: none;
+    color: var(--ink-2);
+    padding: 1px 3px;
+  }
+  .bubble:hover {
+    background: var(--b-coral-bg);
+    color: var(--b-coral-fg);
+  }
+  .bubble-selected {
+    background: var(--b-coral-bg);
+    color: var(--b-coral-fg);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--badge-ring);
+    padding: 1px 7px;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="max-width:1080px;margin:0 auto;padding:0 32px 100px;">
+
+  {# Breadcrumb #}
+  <div style="display:flex;align-items:center;gap:9px;padding:26px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+    <a href="{{ url_for('import_.index') }}" style="color:var(--slate);text-decoration:none;">Decks</a>
+    <span>›</span>
+    <a href="{{ url_for('import_.view_deck', topic_id=topic.id) }}" style="color:var(--slate);text-decoration:none;">{{ topic.name }}</a>
+    <span>›</span>
+    <span style="color:var(--ink);">Edit blanks</span>
+  </div>
+
+  {# Header #}
+  <section style="padding:24px 0 0;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Edit blanks</span>
+          <span style="font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 12px;box-shadow:inset 0 0 0 1px var(--badge-ring);background:var(--b-coral-bg);color:var(--b-coral-fg);">Manual cloze</span>
+        </div>
+        <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:42px;font-weight:400;line-height:1;letter-spacing:-0.9px;color:var(--ink);margin:0;">{{ topic.name }}</h1>
+        <p style="font-family:Inter,sans-serif;font-size:15px;color:var(--body);margin:14px 0 0;">Tap words in each answer to toggle them as blanks. Changes save to the deck immediately.</p>
+      </div>
+
+      {% if total_cards > 0 %}
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:200px;">
+        <div style="display:flex;align-items:baseline;gap:8px;">
+          <span id="blanked-count" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:34px;font-weight:400;letter-spacing:-1px;color:var(--ink);line-height:1;">0</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted);">/ {{ total_cards }} cards blanked</span>
+        </div>
+        <div style="width:200px;height:8px;border-radius:9999px;background:var(--surface);border:1px solid var(--hairline);overflow:hidden;">
+          <div id="blanked-bar" style="height:100%;width:0%;background:var(--coral);border-radius:9999px;transition:width .4s cubic-bezier(.34,1.56,.64,1);"></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if card_rows %}
+
+  {# Card grid #}
+  <form id="blanks-form" method="POST" action="{{ url_for('import_.save_blanks', topic_id=topic.id) }}">
+    <input type="hidden" name="card_count" value="{{ card_rows | length }}" />
+
+    <div style="margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    {% for card in card_rows %}
+      {% set i = card.i %}
+      {% set bd = bubble_data[i] %}
+
+      <div id="card-row-{{ i }}"
+           style="position:relative;border:1px solid var(--hairline);border-radius:18px;background:var(--cardbg);overflow:visible;display:flex;flex-direction:column;">
+
+        {# Card head #}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 0;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;color:var(--muted);">Card {{ '%02d' | format(i + 1) }}</span>
+          <span id="status-pill-{{ i }}"></span>
+        </div>
+
+        {# Question — read-only #}
+        <div style="padding:12px 18px 0;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:7px;">Question</div>
+          <p style="font-family:'Space Grotesk',Inter,sans-serif;font-size:16px;font-weight:400;line-height:1.35;color:var(--ink);margin:0;white-space:pre-wrap;">{{ card.front }}</p>
+        </div>
+
+        {# Answer — bubble picker #}
+        <div style="padding:14px 18px 20px;flex:1;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:9px;">Answer · tap words to blank</div>
+          <div id="bubble-pre-{{ i }}"
+               style="font-family:Inter,sans-serif;font-size:15px;line-height:2;color:var(--ink-2);white-space:pre-wrap;word-break:break-word;">{{ bd.html }}</div>
+          <input type="hidden" name="card_{{ i }}_blanks" id="blanks-{{ i }}" value="{{ bd.selected | tojson }}" />
+          <input type="hidden" name="card_{{ i }}_id" value="{{ card.id }}" />
+        </div>
+
+      </div>
+    {% endfor %}
+    </div>
+  </form>
+
+  {# Footer actions #}
+  <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+    <a href="{{ url_for('import_.view_deck', topic_id=topic.id) }}"
+       style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:11px 22px;text-decoration:none;transition:border-color .15s;"
+       onmouseover="this.style.borderColor='var(--coral)'" onmouseout="this.style.borderColor='var(--hairline)'">&#9664; Cancel</a>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span id="submit-hint" style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);">0 of {{ total_cards }} cards have blanks</span>
+      <button type="submit" form="blanks-form"
+              style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 28px;cursor:pointer;transition:filter .15s;"
+              onmouseover="this.style.filter='brightness(1.12)'" onmouseout="this.style.filter=''">Save changes ✓</button>
+    </div>
+  </div>
+
+  {% else %}
+    <div style="text-align:center;padding:64px 0;font-family:Inter,sans-serif;font-size:14px;color:var(--muted);">
+      <p style="margin:0 0 10px;">No cards in this deck yet.</p>
+      <a href="{{ url_for('import_.view_deck', topic_id=topic.id) }}" style="color:var(--coral);text-decoration:none;">Back to deck</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+
+var TOTAL = {{ total_cards }};
+var TOPIC_NAME = {{ topic.name | tojson }};
+
+// ── Bubble interactions ────────────────────────────────────────────────────────
+var BUBBLE_PREFIX = 'eb:' + TOPIC_NAME + ':';
+
+function hash(str) {
+  var h = 5381;
+  for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function selectionOf(pre) {
+  return Array.from(pre.querySelectorAll('.bubble-selected'))
+    .map(function (b) { return parseInt(b.dataset.idx, 10); })
+    .sort(function (a, b) { return a - b; });
+}
+
+function applySelection(pre, indices) {
+  var set = new Set(indices);
+  pre.querySelectorAll('button[data-idx]').forEach(function (btn) {
+    var on = set.has(parseInt(btn.dataset.idx, 10));
+    btn.classList.toggle('bubble-selected', on);
+    btn.classList.toggle('bubble', !on);
+  });
+}
+
+function countBlanks(i) {
+  var inp = document.getElementById('blanks-' + i);
+  if (!inp) return 0;
+  try { return JSON.parse(inp.value || '[]').length; } catch (e) { return 0; }
+}
+
+function updateCardStatus(i) {
+  var pill = document.getElementById('status-pill-' + i);
+  var row  = document.getElementById('card-row-' + i);
+  if (!pill || !row) return;
+
+  var n = countBlanks(i);
+  if (n > 0) {
+    row.style.borderColor = 'var(--b-green-fg)';
+    pill.innerHTML = '<span style="display:inline-flex;align-items:center;gap:5px;font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px 2px 6px;background:var(--b-green-bg);color:var(--b-green-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">'
+      + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + n + (n === 1 ? ' blank' : ' blanks') + '</span>';
+  } else {
+    row.style.borderColor = 'var(--hairline)';
+    pill.innerHTML = '<span style="font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px;background:var(--b-amber-bg);color:var(--b-amber-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">No blanks</span>';
+  }
+}
+
+function updateCounter() {
+  var count = 0;
+  for (var i = 0; i < TOTAL; i++) { if (countBlanks(i) > 0) count++; }
+  var el = document.getElementById('blanked-count');
+  var bar = document.getElementById('blanked-bar');
+  var hint = document.getElementById('submit-hint');
+  if (el) el.textContent = count;
+  if (bar) bar.style.width = (TOTAL > 0 ? Math.round(count / TOTAL * 100) : 0) + '%';
+  if (hint) hint.textContent = count + ' of ' + TOTAL + ' cards have blanks';
+}
+
+var bubbleKeys = [];
+
+document.querySelectorAll('[id^="bubble-pre-"]').forEach(function (pre) {
+  var idx = pre.id.replace('bubble-pre-', '');
+  var hiddenInput = document.getElementById('blanks-' + idx);
+  var answerInput = document.querySelector('input[name="card_' + idx + '_id"]');
+  var key = BUBBLE_PREFIX + idx + ':' + hash(answerInput ? answerInput.value : idx);
+  bubbleKeys.push(key);
+
+  function save() {
+    var selected = selectionOf(pre);
+    hiddenInput.value = JSON.stringify(selected);
+    try { localStorage.setItem(key, hiddenInput.value); } catch (e) {}
+    updateCardStatus(parseInt(idx, 10));
+    updateCounter();
+  }
+
+  // Restore from localStorage if available, otherwise use server-side selection
+  var stored = null;
+  try { stored = localStorage.getItem(key); } catch (e) {}
+  if (stored !== null) {
+    var indices = JSON.parse(stored);
+    applySelection(pre, indices);
+    hiddenInput.value = JSON.stringify(indices);
+  }
+
+  pre.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-idx]');
+    if (!btn) return;
+    btn.classList.toggle('bubble-selected');
+    btn.classList.toggle('bubble');
+    save();
+  });
+});
+
+// Clear localStorage on save
+var form = document.getElementById('blanks-form');
+if (form) {
+  form.addEventListener('submit', function () {
+    bubbleKeys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+  });
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────────
+for (var _i = 0; _i < TOTAL; _i++) { updateCardStatus(_i); }
+updateCounter();
+
+})();
+</script>
+{% endblock %}

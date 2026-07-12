@@ -4,7 +4,7 @@ from datetime import date as date_type
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
 from practice.db import get_session as db_session
 from practice.tracker.domain import attempts as attempts_domain
@@ -20,6 +20,7 @@ from practice.tracker.models import (
     Attempt,
     MistakeTag,
     Problem,
+    Solution,
     TopicTag,
     TrackerConfig,
     UmpireSection,
@@ -35,6 +36,10 @@ def index():
     today = str(date_type.today())
     review_limit = request.args.get("reviews", type=int)
     new_limit = request.args.get("new", type=int)
+    active_tab = request.args.get("tab", "solve")
+    if active_tab not in ("solve", "progress"):
+        active_tab = "solve"
+    raw_offset = request.args.get("week_offset", 0, type=int)
 
     with db_session() as s:
         topic_tags = s.execute(select(TopicTag).order_by(TopicTag.name)).scalars().all()
@@ -98,8 +103,11 @@ def index():
         calendar_data = _build_calendar_data(s, today, today)
 
         # ── Weekly chart ──
-        weekly_bars = _build_weekly_bars(s, today)
+        weekly_bars = _build_weekly_bars(s, today, today)
         weekly_history = _build_weekly_history(s, today, num_weeks=16)
+
+        # ── Progress tab (moved from the former standalone /tracker/progress page) ──
+        progress_ctx = _progress_tab_context(s, today, raw_offset)
 
     today_dt = date_type.today()
     today_label = today_dt.strftime(f"%A, %B %-d, %Y")
@@ -122,6 +130,53 @@ def index():
         weekly_max=weekly_max,
         weekly_history=weekly_history,
         topic_tags=topic_tags,
+        active_tab=active_tab,
+        **progress_ctx,
+    )
+
+
+def _progress_tab_context(s: Session, today: str, raw_offset: int) -> dict:
+    """Build the Progress tab's context — extracted so index() and the legacy
+    /tracker/progress redirect target can both feed the same merged page."""
+    config = config_domain.get_config(s)
+    goal_easy = config.goal_easy
+    goal_medium = config.goal_medium
+    goal_hard = config.goal_hard
+    week_blocks = stats_domain.get_weekly_stat_blocks(s)
+    diff_solved = stats_domain.get_all_diff_stats(s)
+    tag_rows = stats_domain.get_all_time_tag_stats(s)
+    selected_ref = _selected_week_ref(week_blocks, raw_offset, today)
+    progress_weekly_bars = _build_weekly_bars(s, selected_ref, today)
+
+    goal_total = goal_easy + goal_medium + goal_hard
+    neet_diff = [
+        {"label": diff, "solved": diff_solved.get(diff, 0), "total": total, "color": color}
+        for diff, total, color in [
+            ("Easy", goal_easy, "#a8e6cf"),
+            ("Medium", goal_medium, "#ffd479"),
+            ("Hard", goal_hard, "#ff9b8a"),
+        ]
+    ]
+    goal_solved_count = min(sum(d["solved"] for d in neet_diff), goal_total)
+
+    agg_under = sum(r.under_at_count for r in tag_rows)
+    agg_over = sum(r.over_count for r in tag_rows)
+    agg_total = agg_under + agg_over
+    agg_pct = round(agg_under / agg_total * 100) if agg_total else 0
+
+    max_topic_total = max((r.under_at_count + r.over_count for r in tag_rows), default=1) or 1
+    tag_rows_enriched = _enrich_tag_rows(tag_rows, max_topic_total)
+
+    weekly_ctx = _compute_weekly_ctx(week_blocks, progress_weekly_bars, raw_offset)
+
+    return dict(
+        goal_solved_count=goal_solved_count,
+        goal_total=goal_total,
+        neet_diff=neet_diff,
+        neetcode_range=range(1, goal_total + 1),
+        tag_rows_enriched=tag_rows_enriched,
+        agg_pct=agg_pct,
+        **weekly_ctx,
     )
 
 
@@ -150,6 +205,8 @@ def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -
         week_on_pct = round(current_week.under_at_count / week_on_total * 100) if week_on_total else 100
         week_ot_gauge_off = round(100 - 100 * current_week.under_at_count / week_on_total, 1) if week_on_total else 0.0
         week_easy_time = current_week.avg_time_by_difficulty.get("Easy")
+        week_med_time = current_week.avg_time_by_difficulty.get("Medium")
+        week_hard_time = current_week.avg_time_by_difficulty.get("Hard")
         gm = current_week.grade_mix
         gm_max = max(gm.values(), default=1) or 1
         week_grade_mix = [
@@ -158,10 +215,16 @@ def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -
             if gm.get(g, 0) > 0
         ]
         week_total_graded = sum(gm.values())
+        _diff_entries = [
+            (week_easy_time, "var(--good)"),
+            (week_med_time, "var(--warn)"),
+            (week_hard_time, "var(--over)"),
+        ]
+        _max_time = max((t for t, _ in _diff_entries if t is not None), default=1) or 1
         time_bars = [
-            {"h": "100%", "fill": "var(--green-text)" if week_easy_time else "var(--bar-track)"},
-            {"h": "14%", "fill": "var(--bar-track)"},
-            {"h": "14%", "fill": "var(--bar-track)"},
+            {"h": f"{max(round(t / _max_time * 100), 14)}%", "fill": color} if t
+            else {"h": "14%", "fill": "var(--bar-track)"}
+            for t, color in _diff_entries
         ]
         if prev_week_block:
             cur_pd = current_week.avg_problems_per_day
@@ -178,6 +241,8 @@ def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -
         week_on_pct = 0
         week_ot_gauge_off = 100.0
         week_easy_time = None
+        week_med_time = None
+        week_hard_time = None
         week_grade_mix = []
         week_total_graded = 0
         time_bars = [{"h": "14%", "fill": "var(--bar-track)"} for _ in range(3)]
@@ -191,6 +256,7 @@ def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -
     return dict(
         current_week=current_week,
         week_range_label=week_range_label,
+        wow_weeks=_build_wow_weeks(week_blocks),
         daily_counts=daily_counts,
         sparkline_path=sparkline_path,
         sparkline_last_x=sparkline_last_x,
@@ -200,6 +266,8 @@ def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -
         week_on_pct=week_on_pct,
         week_ot_gauge_off=week_ot_gauge_off,
         week_easy_time=week_easy_time,
+        week_med_time=week_med_time,
+        week_hard_time=week_hard_time,
         week_grade_mix=week_grade_mix,
         week_total_graded=week_total_graded,
         time_bars=time_bars,
@@ -215,49 +283,12 @@ def _compute_weekly_ctx(week_blocks: list, weekly_bars: list, raw_offset: int) -
 
 @bp.route("/progress")
 def progress():
-    today = str(date_type.today())
-    raw_offset = request.args.get("week_offset", 0, type=int)
-    with db_session() as s:
-        config = config_domain.get_config(s)
-        goal_easy = config.goal_easy
-        goal_medium = config.goal_medium
-        goal_hard = config.goal_hard
-        week_blocks = stats_domain.get_weekly_stat_blocks(s)
-        diff_solved = stats_domain.get_all_diff_stats(s)
-        tag_rows = stats_domain.get_all_time_tag_stats(s)
-        weekly_bars = _build_weekly_bars(s, today)
-
-    goal_total = goal_easy + goal_medium + goal_hard
-    neet_diff = [
-        {"label": diff, "solved": diff_solved.get(diff, 0), "total": total, "color": color}
-        for diff, total, color in [
-            ("Easy", goal_easy, "#a8e6cf"),
-            ("Medium", goal_medium, "#ffd479"),
-            ("Hard", goal_hard, "#ff9b8a"),
-        ]
-    ]
-    goal_solved_count = min(sum(d["solved"] for d in neet_diff), goal_total)
-
-    agg_under = sum(r.under_at_count for r in tag_rows)
-    agg_over = sum(r.over_count for r in tag_rows)
-    agg_total = agg_under + agg_over
-    agg_pct = round(agg_under / agg_total * 100) if agg_total else 0
-
-    max_topic_total = max((r.under_at_count + r.over_count for r in tag_rows), default=1) or 1
-    tag_rows_enriched = _enrich_tag_rows(tag_rows, max_topic_total)
-
-    weekly_ctx = _compute_weekly_ctx(week_blocks, weekly_bars, raw_offset)
-
-    return render_template(
-        "tracker/progress.html",
-        goal_solved_count=goal_solved_count,
-        goal_total=goal_total,
-        neet_diff=neet_diff,
-        neetcode_range=range(1, goal_total + 1),
-        tag_rows_enriched=tag_rows_enriched,
-        agg_pct=agg_pct,
-        **weekly_ctx,
-    )
+    """Legacy URL — Progress is now a tab on the Problems page, not its own page."""
+    week_offset = request.args.get("week_offset", type=int)
+    kwargs = {"tab": "progress"}
+    if week_offset is not None:
+        kwargs["week_offset"] = week_offset
+    return redirect(url_for("tracker.index", **kwargs), code=301)
 
 
 @bp.route("/progress/weekly")
@@ -267,7 +298,8 @@ def progress_weekly():
     raw_offset = request.args.get("week_offset", 0, type=int)
     with db_session() as s:
         week_blocks = stats_domain.get_weekly_stat_blocks(s)
-        weekly_bars = _build_weekly_bars(s, today)
+        selected_ref = _selected_week_ref(week_blocks, raw_offset, today)
+        weekly_bars = _build_weekly_bars(s, selected_ref, today)
 
     weekly_ctx = _compute_weekly_ctx(week_blocks, weekly_bars, raw_offset)
     return render_template("partials/_progress_weekly.html", **weekly_ctx)
@@ -547,6 +579,67 @@ def add_solution(problem_id: int):
     return redirect(url_for("tracker.view_problem", problem_id=problem_id))
 
 
+# ── Edit solution ─────────────────────────────────────────────────────────────
+
+@bp.route("/solution/<int:solution_id>/edit", methods=["GET", "POST"])
+def edit_solution(solution_id: int):
+    with db_session() as s:
+        solution = s.execute(
+            select(Solution)
+            .where(Solution.id == solution_id)
+            .options(selectinload(Solution.problem).selectinload(Problem.topic_tags))
+        ).scalar_one_or_none()
+
+        if solution is None:
+            flash("Solution not found.", "error")
+            return redirect(url_for("tracker.index"))
+
+        problem = solution.problem
+        problem_id = problem.id
+
+        if request.method == "GET":
+            prefill = {
+                "kind": solution.kind or "",
+                "approach_name": solution.approach_name,
+                "subtitle": solution.d_insight,
+                "note": solution.d_bruteforce,
+                "time_complexity": solution.time_complexity,
+                "space_complexity": solution.space_complexity,
+                "code": solution.code,
+            }
+            return render_template(
+                "tracker/add_solution.html",
+                problem=problem,
+                form_data=prefill,
+                is_edit=True,
+                solution_id=solution_id,
+            )
+
+        data = {
+            "kind": request.form.get("kind", "").strip(),
+            "approach_name": request.form.get("approach_name", "").strip(),
+            "subtitle": request.form.get("subtitle", "").strip(),
+            "note": request.form.get("note", "").strip(),
+            "time_complexity": request.form.get("time_complexity", "").strip(),
+            "space_complexity": request.form.get("space_complexity", "").strip(),
+            "code": request.form.get("code", "").strip(),
+        }
+        result = solutions_domain.update_solution(s, solution_id, data)
+        if not result.ok:
+            for msg in result.errors:
+                flash(msg, "error")
+            return render_template(
+                "tracker/add_solution.html",
+                problem=problem,
+                form_data=request.form,
+                is_edit=True,
+                solution_id=solution_id,
+            )
+
+    flash("Solution updated.", "success")
+    return redirect(url_for("tracker.view_problem", problem_id=problem_id))
+
+
 # ── View attempt (read-only) ──────────────────────────────────────────────────
 
 @bp.route("/attempt/<int:attempt_id>", methods=["GET"])
@@ -602,7 +695,9 @@ def view_attempt(attempt_id: int):
         )
         max_pts = 12
         pct = pts / max_pts
-        if pct >= 0.9:
+        if attempt.solution_hint_used:
+            grade_letter, grade_color = "F", "#ff6b6b"
+        elif pct >= 0.9:
             grade_letter, grade_color = "A", "#36d399"
         elif pct >= 0.7:
             grade_letter, grade_color = "B", "#5b9dff"
@@ -830,6 +925,32 @@ def update_goal_targets():
     return redirect(url_for("import_.settings"))
 
 
+@bp.route("/settings/scheduling", methods=["POST"])
+def update_scheduling():
+    with db_session() as s:
+        try:
+            params = {
+                "baseline_easy": int(request.form.get("baseline_easy", 10)),
+                "baseline_medium": int(request.form.get("baseline_medium", 20)),
+                "baseline_hard": int(request.form.get("baseline_hard", 35)),
+                "mastery_threshold_days": int(request.form.get("mastery_threshold_days", 90)),
+                "sm2_start_ease": float(request.form.get("sm2_start_ease", 2.5)),
+                "sm2_min_ease": float(request.form.get("sm2_min_ease", 1.3)),
+                "sm2_easy_bonus": float(request.form.get("sm2_easy_bonus", 1.3)),
+                "sm2_first_interval": int(request.form.get("sm2_first_interval", 1)),
+                "sm2_second_interval": int(request.form.get("sm2_second_interval", 6)),
+                "sm2_interval_mod": float(request.form.get("sm2_interval_mod", 1.0)),
+            }
+        except ValueError:
+            flash("Scheduling values must be valid numbers.", "error")
+            return redirect(url_for("import_.settings"))
+        result = config_domain.update_scheduling(s, **params)
+    if not result.ok:
+        flash(result.errors[0], "error")
+        return redirect(url_for("import_.settings"))
+    return redirect(url_for("import_.settings", saved="1"))
+
+
 @bp.route("/problem/<int:problem_id>/set-next-review", methods=["POST"])
 def set_next_review(problem_id: int):
     iso_date = request.form.get("next_review_date", "").strip()
@@ -856,6 +977,50 @@ _TOPIC_DOT: dict[str, str] = {
 _GRADE_COLOR: dict[str | None, str] = {
     "A": "var(--green-text)", "B": "var(--accent-blue)", "C": "var(--warn)", "F": "var(--err)", None: "var(--muted)",
 }
+
+
+def _build_wow_weeks(week_blocks: list) -> list[dict]:
+    """Convert the most recent WeekBlocks (up to 7) into WoW chart row dicts."""
+    _GRADE_VALUES: dict[str, int] = {"A": 4, "B": 3, "C": 2, "F": 1}
+    _MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
+
+    recent = week_blocks[-7:]
+    rows = []
+    for i, block in enumerate(recent):
+        total_grades = sum(block.grade_mix.values())
+        numeric_grade = (
+            round(sum(_GRADE_VALUES[g] * cnt for g, cnt in block.grade_mix.items()) / total_grades, 1)
+            if total_grades > 0 else None
+        )
+
+        total_attempts = block.under_at_count + block.over_count
+        ontime_pct = round(block.under_at_count / total_attempts * 100, 1) if total_attempts else None
+
+        times = [v for v in block.avg_time_by_difficulty.values() if v is not None]
+        avg_time = round(sum(times) / len(times), 1) if times else None
+
+        label = _MONTHS[block.week_start.month - 1] + " " + str(block.week_start.day)
+
+        rows.append({
+            "label": label,
+            "solved": block.avg_problems_per_day,
+            "grade": numeric_grade,
+            "ontime": ontime_pct,
+            "time": avg_time,
+            "current": i == len(recent) - 1,
+        })
+
+    return rows
+
+
+def _selected_week_ref(week_blocks: list, raw_offset: int, today: str) -> str:
+    """Return the ISO date string for monday of the week selected by raw_offset."""
+    if not week_blocks:
+        return today
+    max_back = max(0, len(week_blocks) - 1)
+    week_offset = max(-max_back, min(0, raw_offset))
+    week_index = len(week_blocks) - 1 + week_offset
+    return week_blocks[week_index].week_start.isoformat()
 
 
 def _week_range_str(start: date_type, end: date_type) -> str:
@@ -1047,12 +1212,12 @@ def _build_weekly_history(s, today: str, num_weeks: int = 8) -> list[dict]:
     return weeks
 
 
-def _build_weekly_bars(s, today: str) -> list[dict]:
-    """Return 7 bar dicts for Mon–Sun of the week containing today."""
+def _build_weekly_bars(s, week_ref: str, today: str) -> list[dict]:
+    """Return 7 bar dicts for Mon–Sun of the week containing week_ref."""
     from datetime import date as _date, timedelta
 
-    today_dt = _date.fromisoformat(today)
-    monday = today_dt - timedelta(days=today_dt.weekday())
+    ref_dt = _date.fromisoformat(week_ref)
+    monday = ref_dt - timedelta(days=ref_dt.weekday())
     sunday = monday + timedelta(days=6)
 
     counts = attempts_per_day(s, monday.isoformat(), sunday.isoformat())

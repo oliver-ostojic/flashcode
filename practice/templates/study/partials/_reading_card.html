@@ -1,0 +1,27 @@
+{# Reading card — Reading & projects column, Today page.
+   Root id="sec-reading" doubles as the HTMX/fetch swap target for page-position updates. #}
+<div id="sec-reading" style="background:var(--card);border:1px solid var(--card-border);border-radius:18px;box-shadow:var(--lift-sm);padding:24px;">
+  <div style="display:flex;align-items:center;margin-bottom:22px;">
+    <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;text-transform:uppercase;color:var(--coral);background:var(--coral-tint);border-radius:9999px;padding:4px 10px;">Reading</span>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:26px;">
+    {% for b in books %}
+    <div>
+      <div style="margin-bottom:12px;">
+        <div style="font-family:Inter;font-size:14.5px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ b.title }}</div>
+        <div style="font-family:Inter;font-size:12px;color:var(--muted);margin-top:4px;">{{ b.current_page }} / {{ b.total_pages }} &middot; {{ b.pct }}%</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:11px;">
+        <span class="sd-icon-btn" hx-post="{{ url_for('study.set_book_page', book_id=b.id) }}" hx-vals='{"page": {{ b.current_page - 1 }}}' hx-target="#sec-reading" hx-swap="outerHTML"
+              title="One page back" style="flex:none;font-family:Inter;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;user-select:none;">&minus;</span>
+        <div class="sd-reading-bar" data-post-url="{{ url_for('study.set_book_page', book_id=b.id) }}" data-total-pages="{{ b.total_pages }}"
+             title="Drag to set progress" style="flex:1;position:relative;height:14px;border-radius:9999px;background:var(--bar-track);">
+          <div style="position:absolute;left:0;top:0;bottom:0;border-radius:9999px;background:var(--coral);width:{{ b.pct }}%;transition:width .12s ease;"></div>
+        </div>
+        <span class="sd-icon-btn" hx-post="{{ url_for('study.set_book_page', book_id=b.id) }}" hx-vals='{"page": {{ b.current_page + 1 }}}' hx-target="#sec-reading" hx-swap="outerHTML"
+              title="One page forward" style="flex:none;font-family:Inter;font-size:18px;line-height:1;color:var(--muted);cursor:pointer;user-select:none;">+</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>

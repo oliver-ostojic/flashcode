@@ -29,6 +29,7 @@ def get_engine(db_url: str = "sqlite:///practice.db"):
 def init_db(db_url: str = "sqlite:///practice.db") -> None:
     from practice import models  # noqa: F401 — registers practice models with Base
     from practice.tracker import models as tracker_models  # noqa: F401 — registers tracker models
+    from practice.study import models as study_models  # noqa: F401 — registers study models
 
     engine = get_engine(db_url)
     Base.metadata.create_all(engine)
@@ -63,6 +64,13 @@ def run_migrations(db_url: str = "sqlite:///practice.db") -> None:
         "ALTER TABLE tracker_attempt ADD COLUMN runtime_complexity VARCHAR(32)",
         "ALTER TABLE tracker_attempt ADD COLUMN space_complexity VARCHAR(32)",
         "ALTER TABLE tracker_solution ADD COLUMN kind VARCHAR(32)",
+        # Settings: SM-2 algorithm parameters
+        "ALTER TABLE tracker_config ADD COLUMN sm2_start_ease REAL NOT NULL DEFAULT 2.5",
+        "ALTER TABLE tracker_config ADD COLUMN sm2_min_ease REAL NOT NULL DEFAULT 1.3",
+        "ALTER TABLE tracker_config ADD COLUMN sm2_easy_bonus REAL NOT NULL DEFAULT 1.3",
+        "ALTER TABLE tracker_config ADD COLUMN sm2_first_interval INTEGER NOT NULL DEFAULT 1",
+        "ALTER TABLE tracker_config ADD COLUMN sm2_second_interval INTEGER NOT NULL DEFAULT 6",
+        "ALTER TABLE tracker_config ADD COLUMN sm2_interval_mod REAL NOT NULL DEFAULT 1.0",
     ]
     with engine.connect() as conn:
         for sql in new_columns:

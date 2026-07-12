@@ -148,7 +148,12 @@ def _build_week_block(
 # ── Public API ────────────────────────────────────────────────────────────────
 
 def get_weekly_stat_blocks(session: Session, n_weeks: int = 8) -> list[WeekBlock]:
-    """Return up to n_weeks WeekBlocks for the most recent weeks with data, oldest-first."""
+    """Return up to n_weeks WeekBlocks for the most recent weeks, oldest-first.
+
+    The current week is always included (as an empty block if it has no attempts
+    yet) so "this week" — offset 0 — never silently falls back to an older week
+    that happens to have data.
+    """
     baselines = _load_baselines(session)
 
     all_attempts = session.execute(
@@ -162,6 +167,9 @@ def get_weekly_stat_blocks(session: Session, n_weeks: int = 8) -> list[WeekBlock
         week_map.setdefault(week_monday, []).append(attempt)
 
     today = date.today()
+    current_monday = today - timedelta(days=today.weekday())
+    week_map.setdefault(current_monday, [])
+
     recent_mondays = sorted(week_map.keys())[-n_weeks:]
     return [_build_week_block(m, week_map[m], baselines, today) for m in recent_mondays]
 

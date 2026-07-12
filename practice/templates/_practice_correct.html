@@ -1,4 +1,135 @@
-<div data-advance class="py-14 text-center">
-  <div class="text-5xl text-emerald-400 mb-3">✓</div>
-  <p class="text-emerald-400 text-xl font-semibold">Correct!</p>
+<script>
+(function() {
+  var strip = document.getElementById('card-strip');
+  var text  = document.getElementById('phase-badge-text');
+  var badge = document.getElementById('phase-badge');
+  var chip  = document.getElementById('card-timer-chip');
+  if (strip) strip.style.background = 'var(--b-green-fg)';
+  if (badge) { badge.style.background='var(--b-green-bg)'; badge.style.color='var(--b-green-fg)'; }
+  if (text)  text.textContent = 'Correct';
+  if (chip)  { chip.style.background='var(--surface)'; chip.style.borderColor='var(--hairline)'; chip.style.color='var(--body)'; }
+  // Freeze timer display
+  var timerEl = document.getElementById('question-timer');
+  if (timerEl && window._cardTimerInterval) { clearInterval(window._cardTimerInterval); window._cardTimerInterval = null; }
+})();
+</script>
+
+<div style="margin-top:30px;padding-top:28px;border-top:1px solid var(--hairline);">
+
+  {% if is_fill and correct_fill_html %}
+  {# Show the answered fill blanks (all green) #}
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:14px;">Answer</div>
+  <div style="font-family:Inter,sans-serif;font-size:21px;line-height:2.45;color:var(--ink-2);text-wrap:pretty;margin-bottom:24px;">
+    {{ correct_fill_html | safe }}
+  </div>
+  {% endif %}
+
+  {# ── Success banner ── #}
+  <div id="success-banner"
+       style="opacity:0;transform:translateY(10px);border:1px solid var(--b-green-fg);border-radius:16px;background:var(--b-green-bg);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:16px;">
+      {# Checkmark circle #}
+      <div id="check-circle"
+           style="flex:none;width:42px;height:42px;border-radius:9999px;background:var(--b-green-fg);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0.5);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path id="check-path" d="M5 12.5 L10 17.5 L19 7" stroke-dasharray="26" stroke-dashoffset="26"/>
+        </svg>
+      </div>
+
+      <div>
+        <div style="font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:400;line-height:1.1;color:var(--b-green-fg);">
+          {% if correct_kind == 'first' %}Nice work!
+          {% elif correct_kind == 'override' %}Marked correct
+          {% else %}Got it on retype
+          {% endif %}
+        </div>
+        <div style="font-family:Inter,sans-serif;font-size:14px;color:var(--b-green-fg);opacity:.75;margin-top:3px;">
+          {% if correct_kind == 'first' %}Correct on the first try
+          {% elif correct_kind == 'override' %}You flagged your answer as correct
+          {% else %}Locked in after review
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+      <span style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--b-green-fg);opacity:.7;">{{ solve_time_label }}</span>
+      {% if is_last %}
+      <a id="next-link" href="{{ url_for('practice.done') }}"
+         style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 24px;cursor:pointer;text-decoration:none;white-space:nowrap;">
+        See results &#x25B6;
+      </a>
+      {% else %}
+      <a id="next-link" href="{{ url_for('practice.next_question') }}"
+         style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 24px;cursor:pointer;text-decoration:none;white-space:nowrap;">
+        Next card &#x25B6;
+      </a>
+      {% endif %}
+    </div>
+  </div>
 </div>
+
+<script>
+// Enter → click the next/results link
+(function() {
+  function onEnter(e) {
+    if (e.key !== 'Enter') return;
+    var link = document.getElementById('next-link');
+    if (link) { e.preventDefault(); window.location.href = link.href; }
+  }
+  document.addEventListener('keydown', onEnter);
+  // Clean up when HTMX swaps this partial away
+  document.body.addEventListener('htmx:beforeSwap', function cleanup() {
+    document.removeEventListener('keydown', onEnter);
+    document.body.removeEventListener('htmx:beforeSwap', cleanup);
+  });
+})();
+
+// ── Celebration animations ──
+(function() {
+  var spring = 'cubic-bezier(0.34,1.56,0.64,1)';
+
+  // 1. Banner fade-in
+  var banner = document.getElementById('success-banner');
+  if (banner) {
+    banner.animate([
+      {opacity:0, transform:'translateY(10px)'},
+      {opacity:1, transform:'translateY(0)'}
+    ], {duration:380, easing:'ease-out', fill:'forwards'});
+  }
+
+  // 2. Checkmark circle scale-in
+  var circle = document.getElementById('check-circle');
+  if (circle) {
+    circle.animate([
+      {opacity:0, transform:'scale(0.5)'},
+      {opacity:1, transform:'scale(1)'}
+    ], {duration:460, delay:60, easing:spring, fill:'forwards'});
+
+    // 3. Ring pulse
+    circle.animate([
+      {boxShadow:'0 0 0 0px rgba(21,121,91,0.35)'},
+      {boxShadow:'0 0 0 16px rgba(21,121,91,0)'}
+    ], {duration:1000, delay:240, easing:'ease-out', fill:'forwards'});
+  }
+
+  // 4. SVG path draw
+  var path = document.getElementById('check-path');
+  if (path) {
+    path.animate([
+      {strokeDashoffset:26},
+      {strokeDashoffset:0}
+    ], {duration:420, delay:200, easing:'ease-out', fill:'forwards'});
+  }
+
+  // 5. Input blanks gentle settle
+  var blanks = document.querySelectorAll('#practice-area .fill-blank');
+  blanks.forEach(function(el, i) {
+    el.animate([
+      {transform:'scale(1)'},
+      {transform:'scale(1.05)'},
+      {transform:'scale(1)'}
+    ], {duration:440, delay:120 + i*70, easing:spring, fill:'forwards'});
+  });
+})();
+</script>

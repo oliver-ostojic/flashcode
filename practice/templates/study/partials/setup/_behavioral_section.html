@@ -1,0 +1,66 @@
+{# Behavioral questions section — Setup page. Root id="setup-behavioral-section"
+   is the HTMX swap target for every behavioral CRUD route.
+   Row expand/collapse ("Manage answers" / "Close") is pure client state (study.js
+   delegated click handler) since there's no persisted "expanded" flag server-side. #}
+{% from "study/_macros.html" import cat_chip_style %}
+<section id="setup-behavioral-section" style="background:var(--card);border:1px solid var(--card-border);border-radius:20px;box-shadow:var(--lift-sm);padding:24px 26px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div style="display:flex;align-items:center;gap:10px;"><span style="width:9px;height:9px;border-radius:9999px;background:var(--b-violet-fg);"></span><h2 style="font-family:Inter;font-size:17px;font-weight:600;color:var(--ink);margin:0;">Behavioral questions</h2></div>
+    <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--slate);">{{ questions|length }}</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+    {% for b in questions %}
+    <div style="border:1px solid var(--hairline);border-radius:12px;overflow:hidden;">
+      <div class="sd-qrow-header sd-behav-row-header" style="display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;">
+        <span style="{{ cat_chip_style(b.tone) }}">{{ b.category }}</span>
+        <span style="flex:1;font-family:Inter;font-size:14px;color:var(--ink-2);">{{ b.question }}</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);flex:none;">{{ (b.answers|length ~ ' answer' ~ ('' if b.answers|length == 1 else 's')) if b.answers else 'no answers' }}</span>
+        <span class="sd-qrow-toggle-label" style="font-family:Inter;font-size:12px;color:var(--coral);flex:none;">Manage answers</span>
+        <span class="sd-remove-x" onclick="event.stopPropagation();" hx-post="{{ url_for('study.remove_behavioral_question', question_id=b.id) }}" hx-target="#setup-behavioral-section" hx-swap="outerHTML"
+              style="font-family:Inter;font-size:17px;color:var(--muted);cursor:pointer;line-height:1;flex:none;">&times;</span>
+      </div>
+      <div class="sd-qrow-body" style="display:none;border-top:1px solid var(--hairline);background:var(--surface);padding:14px;flex-direction:column;gap:10px;">
+        {% for a in b.answers %}
+        <div style="display:flex;gap:11px;align-items:flex-start;background:var(--card);border:1px solid var(--hairline);border-radius:10px;padding:12px 13px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;padding:3px 9px;border-radius:9999px;background:var(--good);color:#fff;flex:none;margin-top:1px;">Strong</span>
+          <span style="flex:1;font-family:Inter;font-size:13px;line-height:1.55;color:var(--ink-2);">{{ a.text }}</span>
+          <span class="sd-remove-x" hx-post="{{ url_for('study.remove_behavioral_answer', answer_id=a.id) }}" hx-target="#setup-behavioral-section" hx-swap="outerHTML"
+                style="font-family:Inter;font-size:16px;color:var(--muted);cursor:pointer;line-height:1;flex:none;">&times;</span>
+        </div>
+        {% endfor %}
+        {% if not b.answers %}
+        <div style="font-family:Inter;font-size:12.5px;color:var(--muted);">No sample answers yet — add one below.</div>
+        {% endif %}
+        <form hx-post="{{ url_for('study.add_behavioral_answer', question_id=b.id) }}" hx-target="#setup-behavioral-section" hx-swap="outerHTML" style="display:flex;flex-direction:column;gap:10px;">
+          <textarea name="text" placeholder="Add another strong sample answer" style="width:100%;min-height:64px;border:1px solid var(--hairline);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--card);color:var(--ink);outline:none;"></textarea>
+          <button type="submit" style="align-self:flex-start;font-family:Inter;font-size:13px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:8px 18px;cursor:pointer;">Add answer</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+    {% if not questions %}
+    <div style="font-family:Inter;font-size:13.5px;color:var(--muted);padding:4px 2px;">No questions yet. Add one below.</div>
+    {% endif %}
+  </div>
+
+  <form hx-post="{{ url_for('study.add_behavioral_question') }}" hx-target="#setup-behavioral-section" hx-swap="outerHTML"
+        style="background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:11px;">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);">Add a question</div>
+    <div style="display:flex;gap:10px;">
+      <input name="question" placeholder="e.g. Tell me about a time you led without authority." style="flex:1;min-width:0;border:1px solid var(--hairline);border-radius:9px;padding:10px 12px;font-size:13.5px;background:var(--card);color:var(--ink);outline:none;">
+      <div style="position:relative;flex:none;">
+        <select name="category" class="sd-select" style="border:1px solid var(--hairline);border-radius:9px;padding:10px 38px 10px 12px;font-size:13.5px;background:var(--card);color:var(--ink);outline:none;cursor:pointer;">
+          {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+        <span style="position:absolute;right:13px;top:50%;transform:translateY(-50%);pointer-events:none;display:flex;">
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="M5 7.5L10 12.5L15 7.5" stroke="var(--muted)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        </span>
+      </div>
+    </div>
+    <textarea name="first_answer" placeholder="First strong sample answer (optional — you can add more later)" style="width:100%;min-height:64px;border:1px solid var(--hairline);border-radius:9px;padding:10px 12px;font-size:13px;line-height:1.5;background:var(--card);color:var(--ink);outline:none;"></textarea>
+    <button type="submit" style="align-self:flex-start;font-family:Inter;font-size:13.5px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:9px 20px;cursor:pointer;">Add question</button>
+  </form>
+</section>

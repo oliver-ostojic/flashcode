@@ -54,11 +54,11 @@
   .hljs-number,.hljs-literal { color:#7fd9b8; }
   .hljs-comment { color:#7c7c88; font-style:italic; }
   .hljs-string { color:#c3e88d; }
-  [data-theme="dark"] .hljs-keyword,[data-theme="dark"] .hljs-meta { color:#9b60aa; }
-  [data-theme="dark"] .hljs-built_in,[data-theme="dark"] .hljs-title.function_ { color:#1863dc; }
-  [data-theme="dark"] .hljs-number,[data-theme="dark"] .hljs-literal { color:#15795b; }
-  [data-theme="dark"] .hljs-comment { color:#93939f; }
-  [data-theme="dark"] .hljs-string { color:#6a8c3c; }
+  [data-theme="dark"] .hljs-keyword,[data-theme="dark"] .hljs-meta { color:#5b21b6; }
+  [data-theme="dark"] .hljs-built_in,[data-theme="dark"] .hljs-title.function_ { color:#1d4ed8; }
+  [data-theme="dark"] .hljs-number,[data-theme="dark"] .hljs-literal { color:#065f46; }
+  [data-theme="dark"] .hljs-comment { color:#57534e; }
+  [data-theme="dark"] .hljs-string { color:#92400e; }
   /* Check cards */
   .check-card { display:flex; align-items:center; gap:14px; padding:15px 17px; border-radius:13px; cursor:default; border:1px solid var(--err); background:var(--err-bg); }
   .check-card.on { border-color:var(--green-text); background:var(--easy-bg); }
@@ -94,7 +94,7 @@
 {% set code_sections = sections | selectattr('visible') | selectattr('input_type', 'equalto', 'code') | list %}
 {% set code_sec = code_sections[0] if code_sections else none %}
 {% set code_content = existing_notes.get(code_sec.id, '') if code_sec else '' %}
-{% set complexity_opts = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2ⁿ)', 'O(n!)'] %}
+{% set complexity_opts = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n²)', 'O(2ⁿ)', 'O(26ᵐ)', 'O(n · 2ⁿ)', 'O(n!)'] %}
 {% set umpire_guidance = {
   'Understand': 'What are you trying to solve, in plain terms?',
   'Match':      'What pattern did you use, and why?',
@@ -461,7 +461,11 @@
     const pts = (syntax ? 2 : 0) + (soln ? 3 : 0) + (runtime ? 2 : 0) + (space ? 2 : 0)
       + (edge === 'all' ? 3 : edge === 'most' ? 2 : 0);
     const pct = Math.max(0, Math.min(1, pts / 12));
-    const gd = GRADES.find(x => pct >= x.thr) || GRADES[GRADES.length - 1];
+    // soln ON = no solution hint used; soln OFF = hint used → auto-fail
+    const solutionHintUsed = !soln;
+    const gd = solutionHintUsed
+      ? { g: 'F', thr: 0.0, c: '#ff6b6b' }
+      : (GRADES.find(x => pct >= x.thr) || GRADES[GRADES.length - 1]);
     const metCount = [syntax, soln, runtime, space].filter(Boolean).length;
     return { pts, pct, gd, metCount, edge, mistakes };
   }

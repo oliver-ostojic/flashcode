@@ -1,52 +1,147 @@
-<div class="mb-6 flex items-center gap-2 text-red-400">
-  <span class="text-lg font-medium">✗ Not quite.</span>
+<script>
+(function() {
+  var strip = document.getElementById('card-strip');
+  var text  = document.getElementById('phase-badge-text');
+  var badge = document.getElementById('phase-badge');
+  var chip  = document.getElementById('card-timer-chip');
+  if (strip) strip.style.background = 'var(--err)';
+  if (badge) { badge.style.background='var(--b-coral-bg)'; badge.style.color='var(--b-coral-fg)'; }
+  if (text)  text.textContent = 'Check your answer';
+  if (chip)  { chip.style.background='var(--surface)'; chip.style.borderColor='var(--hairline)'; chip.style.color='var(--body)'; }
+})();
+</script>
+
+<div style="margin-top:30px;padding-top:28px;border-top:1px solid var(--hairline);">
+  <div style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:18px;">Your answer</div>
+
+  {# ── Review section ── #}
+  <div id="review-section">
+    {# Side-by-side comparison #}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">You wrote</div>
+        <pre style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.65;color:var(--err);background:var(--err-bg);border:1px solid var(--err);border-radius:14px;padding:16px 18px;white-space:pre-wrap;word-break:break-word;margin:0;">{{ user_answer }}</pre>
+      </div>
+      <div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Correct answer</div>
+        <pre style="font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.65;color:var(--b-green-fg);background:var(--b-green-bg);border:1px solid var(--b-green-fg);border-radius:14px;padding:16px 18px;white-space:pre-wrap;word-break:break-word;margin:0;">{{ correct_answer }}</pre>
+      </div>
+    </div>
+
+    <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <form hx-post="{{ url_for('practice.mark_correct') }}"
+            hx-target="#practice-area"
+            hx-swap="innerHTML">
+        <input type="hidden" name="question_id" value="{{ question_id }}">
+        <button type="submit"
+                style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--body);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:11px 20px;cursor:pointer;">
+          My answer was correct
+        </button>
+      </form>
+      <button type="button"
+              onclick="switchToRetype(false)"
+              style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 26px;cursor:pointer;">
+        Retype to fix &#x25B6;
+      </button>
+    </div>
+  </div>
+
+  {# ── Retype section (hidden by default) ── #}
+  <div id="retype-section" style="display:none;">
+    <div style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);margin-bottom:14px;">
+      Type the correct answer to continue.
+    </div>
+
+    <div id="retype-err-msg" style="display:none;margin-bottom:12px;font-family:Inter,sans-serif;font-size:13px;color:var(--err);">
+      Not quite — check your answer against the correct version above.
+    </div>
+
+    <form id="retype-form"
+          hx-post="{{ url_for('practice.submit') }}"
+          hx-target="#practice-area"
+          hx-swap="innerHTML">
+      <input type="hidden" name="question_id" value="{{ question_id }}">
+      <input type="hidden" name="is_retype" value="1">
+      <input type="hidden" name="original_time_seconds" value="{{ original_time_seconds }}">
+      <input type="hidden" name="time_seconds" id="retype-time-seconds" value="{{ original_time_seconds }}">
+
+      <textarea id="retype-textarea"
+                name="user_answer"
+                rows="8"
+                style="width:100%;background:var(--surface);border:1.5px solid var(--coral);border-radius:12px;padding:14px 16px;color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:14px;line-height:1.6;resize:vertical;outline:none;transition:border-color .2s ease,background .2s ease;"></textarea>
+
+      <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+        <button type="button"
+                onclick="switchToRetype(false, true)"
+                style="font-family:Inter,sans-serif;font-size:13px;color:var(--body);background:transparent;border:none;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;">
+          ← Back to review
+        </button>
+        <button type="submit"
+                style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 26px;cursor:pointer;">
+          Check
+        </button>
+      </div>
+    </form>
+  </div>
 </div>
 
-<!-- Side-by-side comparison -->
-<div class="grid grid-cols-2 gap-4 mb-6">
-  <div>
-    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Your answer</p>
-    <pre class="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-400 font-mono text-sm whitespace-pre-wrap break-words">{{ user_answer }}</pre>
-  </div>
-  <div>
-    <p class="text-xs uppercase tracking-wider text-zinc-600 mb-2">Correct answer</p>
-    <pre class="bg-zinc-950 border border-emerald-900/60 rounded-xl px-4 py-3 text-emerald-300 font-mono text-sm whitespace-pre-wrap break-words">{{ correct_answer }}</pre>
-  </div>
-</div>
+<script>
+function switchToRetype(isErr, goBack) {
+  var reviewSec = document.getElementById('review-section');
+  var retypeSec = document.getElementById('retype-section');
+  var strip = document.getElementById('card-strip');
+  var text  = document.getElementById('phase-badge-text');
+  var badge = document.getElementById('phase-badge');
 
-<!-- Retype form -->
-<p class="text-sm text-zinc-400 mb-2">Type it correctly to continue:</p>
-<form hx-post="{{ url_for('practice.submit') }}"
-      hx-target="#practice-area"
-      hx-swap="innerHTML">
-  <input type="hidden" name="question_id"           value="{{ question_id }}" />
-  <input type="hidden" name="is_retype"             value="1" />
-  <input type="hidden" name="original_time_seconds" value="{{ original_time_seconds }}" />
+  if (goBack) {
+    if (reviewSec) reviewSec.style.display = '';
+    if (retypeSec) retypeSec.style.display = 'none';
+    if (strip) strip.style.background = 'var(--err)';
+    if (badge) { badge.style.background='var(--b-coral-bg)'; badge.style.color='var(--b-coral-fg)'; }
+    if (text)  text.textContent = 'Check your answer';
+    return;
+  }
 
-  <textarea
-    id="retype-textarea"
-    name="user_answer"
-    rows="10"
-    class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-zinc-100 font-mono text-sm
-           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y"
-  ></textarea>
+  if (reviewSec) reviewSec.style.display = 'none';
+  if (retypeSec) retypeSec.style.display = '';
+  if (strip) strip.style.background = 'var(--coral)';
+  if (badge) { badge.style.background='var(--b-amber-bg)'; badge.style.color='var(--b-amber-fg)'; }
+  if (text)  text.textContent = 'Retype';
 
-  <div class="flex justify-end mt-4">
-    <button type="submit"
-            class="bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
-      Submit
-    </button>
-  </div>
-</form>
+  if (isErr) {
+    var errMsg = document.getElementById('retype-err-msg');
+    if (errMsg) errMsg.style.display = '';
+  }
 
-<form hx-post="{{ url_for('practice.mark_correct') }}"
-      hx-target="#practice-area"
-      hx-swap="innerHTML"
-      class="mt-3 text-left">
-  <input type="hidden" name="question_id"  value="{{ question_id }}" />
-  <input type="hidden" name="time_seconds" value="{{ original_time_seconds }}" />
-  <button type="submit"
-          class="text-xs text-zinc-600 hover:text-zinc-400 transition-colors">
-    My answer was correct
-  </button>
-</form>
+  var ta = document.getElementById('retype-textarea');
+  if (ta) ta.focus();
+}
+
+// Keep retype time field in sync with running card timer
+(function() {
+  var cardTimer = document.getElementById('question-timer');
+  var rtField   = document.getElementById('retype-time-seconds');
+  if (!cardTimer || !rtField) return;
+  if (window._retypeSyncInterval) clearInterval(window._retypeSyncInterval);
+  window._retypeSyncInterval = setInterval(function() {
+    var parts = (cardTimer.textContent || '0:00').split(':');
+    rtField.value = parseInt(parts[0],10)*60 + parseInt(parts[1]||'0',10);
+  }, 500);
+})();
+
+{% if start_in_retype %}
+switchToRetype({{ 'true' if retype_err else 'false' }});
+{% endif %}
+
+(function() {
+  function onKey(e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.metaKey || e.ctrlKey) return;
+    var reviewSec = document.getElementById('review-section');
+    if (!reviewSec || reviewSec.style.display === 'none') return;
+    e.preventDefault();
+    document.removeEventListener('keydown', onKey);
+    switchToRetype(false);
+  }
+  document.addEventListener('keydown', onKey);
+})();
+</script>

@@ -8,7 +8,7 @@ from flask import Blueprint, flash, redirect, render_template, request, url_for
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from practice.blanker import blank_answer, parse_cloze_blanks, tokens_to_bubble_html
+from practice.blanker import blank_answer, blank_map_from_indices, parse_cloze_blanks, tokenize, tokens_to_bubble_html
 from practice.decks.tags import parse_tag_string, set_card_tags
 from practice.dashboard import (
     build_calendar_data,
@@ -224,6 +224,86 @@ def delete_card(topic_id: int, card_id: int):
         s.delete(q)
         s.commit()
     return {"ok": True}
+
+
+# ── Edit blanks (cloze) on an existing deck ──────────────────────────────────
+
+
+@bp.route("/decks/<int:topic_id>/edit-blanks", methods=["GET"])
+def edit_blanks(topic_id: int):
+    with get_session() as s:
+        topic = s.get(Topic, topic_id)
+        if not topic:
+            return redirect(url_for("import_.index"))
+
+        cards = s.execute(
+            select(Question)
+            .where(Question.topic_id == topic_id)
+            .order_by(Question.id)
+        ).scalars().all()
+
+        card_rows: list[dict] = []
+        bubble_data: dict[int, dict] = {}
+
+        for i, q in enumerate(cards):
+            existing = parse_cloze_blanks(q.cloze_blanks or "[]")
+            tokens = tokenize(q.answer)
+            selected = {idx for idx in existing if idx < len(tokens)}
+            card_rows.append({
+                "i": i,
+                "id": q.id,
+                "front": q.prompt,
+                "answer": q.answer,
+            })
+            bubble_data[i] = {
+                "html": tokens_to_bubble_html(tokens, selected),
+                "selected": sorted(selected),
+            }
+
+    return render_template(
+        "deck_edit_blanks.html",
+        topic=topic,
+        card_rows=card_rows,
+        bubble_data=bubble_data,
+        total_cards=len(card_rows),
+    )
+
+
+@bp.route("/decks/<int:topic_id>/edit-blanks", methods=["POST"])
+def save_blanks(topic_id: int):
+    card_count = int(request.form.get("card_count", "0"))
+
+    with get_session() as s:
+        topic = s.get(Topic, topic_id)
+        if not topic:
+            return redirect(url_for("import_.index"))
+
+        topic_name = topic.name
+
+        for i in range(card_count):
+            card_id = request.form.get(f"card_{i}_id", type=int)
+            if not card_id:
+                continue
+            q = s.get(Question, card_id)
+            if not q or q.topic_id != topic_id:
+                continue
+
+            raw_blanks = request.form.get(f"card_{i}_blanks", "")
+            indices = parse_cloze_blanks(raw_blanks)
+
+            if indices:
+                _, tokens = blank_map_from_indices(q.answer, indices)
+                valid = [idx for idx in indices if idx < len(tokens)]
+                q.cloze_blanks = json.dumps(valid) if valid else None
+                q.card_type = "cloze" if valid else "standard"
+            else:
+                q.cloze_blanks = None
+                q.card_type = "standard"
+
+        s.commit()
+
+    flash(f'Blanks saved for "{topic_name}".', "success")
+    return redirect(url_for("import_.view_deck", topic_id=topic_id))
 
 
 # ── Import chooser ────────────────────────────────────────────────────────────

@@ -24,6 +24,7 @@ def run(
     question: Question,
     attempt: QuestionAttempt,
     mastery_threshold_days: int = DEFAULT_MASTERY_THRESHOLD_DAYS,
+    today: str | None = None,
 ) -> None:
     """Map attempt.grade → quality → sm2() and apply the new schedule to question.
 
@@ -31,12 +32,15 @@ def run(
         question: The card being reviewed; schedule fields are mutated in-place.
         attempt: The graded attempt; must have grade set to a valid key.
         mastery_threshold_days: Interval (days) at which the card is considered mastered.
+        today: Local date as YYYY-MM-DD. Defaults to answered_at's date (used when
+               replaying historical attempts). Pass date.today().isoformat() for live
+               scheduling so UTC drift doesn't shift next_review by an extra day.
 
     Raises:
         ValueError: If attempt.grade is not a recognised grade key.
     """
     quality = _grade_to_quality(attempt.grade)
-    attempt_date = attempt.answered_at.date().isoformat()
+    attempt_date = today if today is not None else attempt.answered_at.date().isoformat()
     new_schedule = sm2(_to_dict(question), quality, attempt_date, mastery_threshold_days)
     _apply(question, new_schedule)
     question.schedule_overridden = False

@@ -37,6 +37,7 @@ def create_app(db_url: str = "sqlite:///practice.db") -> Flask:
     from practice.routes.stats import bp as stats_bp
     from practice.tracker.routes import bp as tracker_bp
     from practice.tracker.patterns_routes import bp as patterns_bp
+    from practice.study.routes import bp as study_bp
 
     app.register_blueprint(import_bp)
     app.register_blueprint(practice_bp)
@@ -44,11 +45,13 @@ def create_app(db_url: str = "sqlite:///practice.db") -> Flask:
     app.register_blueprint(stats_bp)
     app.register_blueprint(tracker_bp)
     app.register_blueprint(patterns_bp)
+    app.register_blueprint(study_bp)
 
     _register_nav_counts(app, db_url)
 
     _seed_tracker(db_url)
     _seed_patterns(db_url)
+    _seed_study(db_url)
 
     return app
 
@@ -83,4 +86,14 @@ def _seed_patterns(db_url: str) -> None:
 
     with get_session(db_url) as s:
         seed_patterns(s)
+        s.commit()
+
+
+def _seed_study(db_url: str) -> None:
+    """Populate example books/tasks/projects/behavioral questions on first run."""
+    from practice.db import get_session
+    from practice.study.domain.seed import seed_study
+
+    with get_session(db_url) as s:
+        seed_study(s)
         s.commit()

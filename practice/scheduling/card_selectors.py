@@ -189,16 +189,19 @@ def weak_topic_queue(
 def attempts_per_day(s: Session, start: str, end: str) -> dict[str, int]:
     """Return {YYYY-MM-DD: attempt_count} for each day in [start, end] with attempts.
 
-    Groups QuestionAttempt rows by the date portion of answered_at.
+    Groups QuestionAttempt rows by local date. answered_at is stored as UTC so we
+    apply the 'localtime' modifier to avoid evening sessions crossing into the next
+    UTC day and appearing as future dates in the chart.
     """
+    local_date = func.date(QuestionAttempt.answered_at, "localtime")
     rows = s.execute(
         select(
-            func.date(QuestionAttempt.answered_at).label("day"),
+            local_date.label("day"),
             func.count().label("cnt"),
         )
-        .where(func.date(QuestionAttempt.answered_at) >= start)
-        .where(func.date(QuestionAttempt.answered_at) <= end)
-        .group_by(func.date(QuestionAttempt.answered_at))
+        .where(local_date >= start)
+        .where(local_date <= end)
+        .group_by(local_date)
     ).all()
     return {row.day: row.cnt for row in rows}
 
@@ -244,7 +247,7 @@ def count_new_started_today(s: Session, today: str) -> int:
     first_day = (
         select(
             QuestionAttempt.question_id,
-            func.min(func.date(QuestionAttempt.answered_at)).label("first_day"),
+            func.min(func.date(QuestionAttempt.answered_at, "localtime")).label("first_day"),
         )
         .group_by(QuestionAttempt.question_id)
         .subquery()

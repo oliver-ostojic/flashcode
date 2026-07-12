@@ -1,220 +1,649 @@
 {% extends "base.html" %}
-{% from "tracker/_macros.html" import page_header %}
 {% block title %}Review cards — flashcode{% endblock %}
 
-{% block header %}{% endblock %}
-{% block flash_width %}w-full{% endblock %}
-{% block main_class %}p-6{% endblock %}
-
-{% block content %}
-<div class="flex gap-5 items-start">
-
-  {% include "tracker/_sidebar.html" %}
-
-  <div class="flex-1 min-w-0 border border-zinc-800 rounded-2xl">
-    <div class="px-6 pb-6 pt-6">
-
-    {% call page_header([
-      ('Decks', url_for('import_.index')),
-      ('New Cards', url_for('import_.topics_form')),
-      ('Review', none)
-    ]) %}
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <h1 class="text-2xl font-semibold text-zinc-100">Review cards</h1>
-          <p class="text-sm text-zinc-500 mt-0.5">
-            Into deck <span class="text-zinc-300 font-medium">{{ topic_name }}</span>
-          </p>
-        </div>
-        {% if result.cards %}
-          <div class="flex items-center gap-2 shrink-0">
-            <a href="{{ url_for('import_.topics_form') }}"
-               class="rounded-md bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-inset ring-zinc-700 hover:bg-zinc-700 transition-colors">
-              Back
-            </a>
-            <button type="submit" form="cards-commit-form" id="import-btn"
-                    class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-              Import {{ result.cards | length }} card{{ 's' if result.cards | length != 1 else '' }}
-            </button>
-          </div>
-        {% endif %}
-      </div>
-    {% endcall %}
-
-    {# ── Warning banners ───────────────────────────────────────────────────── #}
-    {% if result.errors %}
-      <div class="mb-5 bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300">
-        <p class="font-medium mb-1">{{ result.errors | length }} parse error{{ 's' if result.errors | length != 1 else '' }}</p>
-        <ul class="list-disc list-inside space-y-0.5 text-red-400">
-          {% for err in result.errors %}
-            <li>Card {{ err.index }}: {{ err.reason }}</li>
-          {% endfor %}
-        </ul>
-      </div>
-    {% endif %}
-
-    {% if result.duplicate_within_paste %}
-      <div class="mb-5 bg-yellow-950 border border-yellow-800 rounded-lg px-4 py-3 text-sm text-yellow-300">
-        <p class="font-medium">Duplicate questions within paste — cards {{ result.duplicate_within_paste | join(', ') }}</p>
-      </div>
-    {% endif %}
-
-    {% if result.duplicate_against_db %}
-      <div class="mb-5 bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-300">
-        <p class="font-medium">Already in "{{ topic_name }}" — cards {{ result.duplicate_against_db | join(', ') }}</p>
-      </div>
-    {% endif %}
-
-    {% if result.cards %}
-      <form id="cards-commit-form" method="POST" action="{{ url_for('import_.topics_commit') }}">
-        <input type="hidden" name="topic_name" value="{{ topic_name }}" />
-        <input type="hidden" name="card_count" id="card-count" value="{{ result.cards | length }}" />
-        <input type="hidden" name="cloze" value="{{ '1' if cloze else '0' }}" />
-
-        {% for card in result.cards %}
-          {% set i = loop.index0 %}
-          {% set is_paste_dup = card.index in result.duplicate_within_paste %}
-          {% set is_db_dup = card.index in result.duplicate_against_db %}
-
-          <div id="card-row-{{ i }}"
-               class="rounded-2xl bg-zinc-900 border overflow-hidden mb-4
-                 {% if is_db_dup %}border-amber-700/60
-                 {% elif is_paste_dup %}border-yellow-700/60
-                 {% else %}border-zinc-800{% endif %}">
-
-            {# Card header — index + dup badges + remove #}
-            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
-              <div class="flex items-center gap-2">
-                <h2 class="text-xs font-light uppercase tracking-widest text-zinc-400">Card {{ card.index }}</h2>
-                {% if is_paste_dup %}
-                  <span class="text-xs bg-yellow-900/50 text-yellow-400 border border-yellow-700/40 rounded-full px-2 py-0.5">duplicate in paste</span>
-                {% endif %}
-                {% if is_db_dup %}
-                  <span class="text-xs bg-amber-900/50 text-amber-400 border border-amber-700/40 rounded-full px-2 py-0.5">already in deck</span>
-                {% endif %}
-              </div>
-              <button type="button" onclick="removeCard({{ i }})"
-                      class="text-xs text-zinc-600 hover:text-red-400 transition-colors">Remove</button>
-            </div>
-
-            <div class="flex">
-
-              {# Left: QUESTION #}
-              <div class="flex-[3] border-r border-zinc-800">
-                <div class="px-5 py-4">
-                  <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2">Question</p>
-                  <textarea name="card_{{ i }}_question" rows="4"
-                    class="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y">{{ card.question }}</textarea>
-                </div>
-              </div>
-
-              {# Right: ANSWER #}
-              <div class="flex-[7] p-4">
-                <div class="bg-zinc-800 border border-zinc-700 rounded-xl p-4 h-full">
-                  <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-3">Answer</p>
-                  {% if cloze and card.index in bubble_data %}
-                    {% set bd = bubble_data[card.index] %}
-                    <pre id="bubble-pre-{{ i }}"
-                         class="bg-zinc-700 border border-zinc-600 rounded-lg px-3 py-2 font-mono text-sm text-zinc-100 leading-loose whitespace-pre-wrap break-words">{{ bd.html }}</pre>
-                    <input type="hidden" name="card_{{ i }}_blanks" id="blanks-{{ i }}" value="{{ bd.selected | tojson }}" />
-                    <input type="hidden" name="card_{{ i }}_answer" value="{{ card.answer }}" />
-                  {% else %}
-                    <textarea name="card_{{ i }}_answer" rows="6"
-                      class="w-full bg-zinc-700 border border-zinc-600 rounded-lg px-3 py-2 text-zinc-100 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-y">{{ card.answer }}</textarea>
-                  {% endif %}
-                </div>
-              </div>
-
-            </div>
-
-            {# Tags row — per-card selection from Settings' topic tags #}
-            <div class="px-5 py-4 border-t border-zinc-800">
-              <p class="text-xs font-medium uppercase tracking-widest text-zinc-500 mb-2.5">Tags</p>
-              <div class="flex flex-wrap gap-2">
-                {% for name in tag_options %}
-                  <label class="cursor-pointer">
-                    <input type="checkbox" name="card_{{ i }}_tag" value="{{ name }}" class="sr-only peer"
-                           {{ 'checked' if name | lower in preselected }} />
-                    <span class="block text-xs px-2.5 py-1 rounded-full border border-zinc-700
-                                 peer-checked:bg-indigo-600 peer-checked:border-indigo-500 peer-checked:text-white
-                                 text-zinc-400 hover:border-zinc-500 transition-colors">
-                      {{ name }}
-                    </span>
-                  </label>
-                {% else %}
-                  <span class="text-xs text-zinc-600">No tags configured in Settings yet.</span>
-                {% endfor %}
-              </div>
-            </div>
-
-            <input type="hidden" id="removed-{{ i }}" name="card_{{ i }}_removed" value="0" />
-          </div>
-        {% endfor %}
-
-      </form>
-
-    {% else %}
-      <div class="text-center py-16 text-zinc-500">
-        <p class="mb-2">No cards could be parsed.</p>
-        <a href="{{ url_for('import_.topics_form') }}"
-           class="text-sm text-indigo-400 hover:text-indigo-300 underline underline-offset-2 transition-colors">
-          Go back and check your input.
-        </a>
-      </div>
-    {% endif %}
-
-    </div>
-  </div>{# end main card #}
-
-  <div class="w-44 shrink-0"></div>
-
-</div>{# end flex layout #}
-
-{% endblock %}
+{% block header %}{% include '_nav.html' %}{% endblock %}
+{% block flash_width %}max-w-[1080px] mx-auto{% endblock %}
+{% block main_class %}p-0{% endblock %}
 
 {% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-.bubble, .bubble-selected {
-  display: inline;
-  padding: 0 0.25em;
-  border-radius: 0.25rem;
-  font-family: inherit;
-  font-size: inherit;
-  cursor: pointer;
-  /* Highlight is painted as a vertically-centered band shorter than the
-     text box, so stacked wrapped lines don't touch. */
-  background-repeat: no-repeat;
-  background-position: left center;
-  background-size: 100% 1.15em;
-  transition: background 0.1s;
-}
-.bubble {
-  background-image: none;
-  color: inherit;
-}
-.bubble:hover {
-  background-image: linear-gradient(rgba(99,102,241,0.15), rgba(99,102,241,0.15));
-}
-.bubble-selected {
-  background-image: linear-gradient(rgba(99,102,241,0.25), rgba(99,102,241,0.25));
-  color: #a5b4fc;
-}
+  :root {
+    --canvas:#ffffff; --nav-bg:rgba(255,255,255,.88);
+    --ink:#17171c; --ink-2:#212121; --body:#616161; --muted:#93939f; --slate:#75758a;
+    --hairline:#d9d9dd; --card:#ffffff; --surface:#f7f6f3; --cardbg:#faf8f3;
+    --coral:#ff7759; --coral-soft:#ffad9b;
+    --inset-bg:#eeece7; --btn-bg:#17171c; --btn-fg:#ffffff;
+    --badge-ring:rgba(0,0,0,.07);
+    --b-green-bg:#e7f7ec;  --b-green-fg:#15795b;
+    --b-blue-bg:#eef3ff;   --b-blue-fg:#1863dc;
+    --b-coral-bg:#ffefe9;  --b-coral-fg:#d6543a;
+    --b-violet-bg:#f5eefb; --b-violet-fg:#8a4fa0;
+    --b-amber-bg:#fbf2dd;  --b-amber-fg:#9a7415;
+    --b-neutral-bg:#eeece7;--b-neutral-fg:#57544c;
+  }
+  [data-theme="dark"] {
+    --canvas:#0d0e11; --nav-bg:rgba(13,14,17,.85);
+    --ink:#f3f3f6; --ink-2:#e4e4ea; --body:#a9a9b4; --muted:#8a8a96; --slate:#9a9aa6;
+    --hairline:#2b2c32; --card:#15161a; --surface:#1a1b20; --cardbg:#191a1f;
+    --coral:#ff8a70; --coral-soft:#c2705e;
+    --inset-bg:#1c1d22; --btn-bg:#f3f3f6; --btn-fg:#0d0e11;
+    --badge-ring:rgba(255,255,255,.09);
+    --b-green-bg:#13332a;  --b-green-fg:#6fd6ad;
+    --b-blue-bg:#16243f;   --b-blue-fg:#86b0ff;
+    --b-coral-bg:#3a241e;  --b-coral-fg:#ff9d85;
+    --b-violet-bg:#2c2138; --b-violet-fg:#cba0dc;
+    --b-amber-bg:#332a13;  --b-amber-fg:#e3b341;
+    --b-neutral-bg:#23242a;--b-neutral-fg:#b6b6c0;
+  }
+  body { background:var(--canvas) !important; color:var(--ink-2) !important; font-family:Inter,Arial,system-ui,sans-serif !important; -webkit-font-smoothing:antialiased; }
+  body * { transition:background-color .2s ease,border-color .2s ease,color .15s ease; }
+  ::selection { background:#ffad9b; color:#17171c; }
+
+  /* Cloze bubble tokens */
+  .bubble, .bubble-selected {
+    font-family: inherit;
+    font-size: inherit;
+    border: none;
+    cursor: pointer;
+    border-radius: 6px;
+    line-height: inherit;
+  }
+  .bubble {
+    background: none;
+    color: var(--ink-2);
+    padding: 1px 3px;
+  }
+  .bubble:hover {
+    background: var(--b-coral-bg);
+    color: var(--b-coral-fg);
+  }
+  .bubble-selected {
+    background: var(--b-coral-bg);
+    color: var(--b-coral-fg);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px var(--badge-ring);
+    padding: 1px 7px;
+  }
+
+  .card-q-textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    padding: 0;
+    font-family: 'Space Grotesk', Inter, sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: -0.2px;
+    color: var(--ink);
+    resize: none;
+    outline: none;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .card-q-textarea:focus { border-bottom-color: var(--coral); }
+
+  .card-a-textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid transparent;
+    padding: 0;
+    font-family: Inter, sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    resize: none;
+    outline: none;
+    overflow: hidden;
+    transition: border-color .15s;
+  }
+  .card-a-textarea:focus { border-bottom-color: var(--coral); }
+
+  .tag-chip-sm {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-family: Inter, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    border-radius: 9999px;
+    padding: 3px 8px 3px 11px;
+    box-shadow: inset 0 0 0 1px var(--badge-ring);
+  }
+  .brush-chip {
+    display: inline-block;
+    font-family: Inter, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: 9999px;
+    padding: 5px 13px;
+    cursor: pointer;
+    line-height: 1.2;
+    box-shadow: inset 0 0 0 1px var(--badge-ring);
+    user-select: none;
+    transition: background .15s, color .15s;
+  }
+  .card-row-armed {
+    cursor: crosshair;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease !important;
+  }
+  .card-row-armed:hover {
+    transform: scale(1.018);
+    box-shadow: 0 6px 24px rgba(255,119,89,.18);
+    border-color: var(--coral) !important;
+  }
 </style>
 {% endblock %}
 
+{% block content %}
+
+{% set is_cloze_manual = cloze and (cloze_pct == 0) %}
+{% set is_cloze_auto   = cloze and (cloze_pct > 0) %}
+{% set total_cards     = result.cards | length %}
+
+<div style="max-width:1080px;margin:0 auto;padding:0 32px 100px;">
+
+  {# Breadcrumb #}
+  <div style="display:flex;align-items:center;gap:9px;padding:26px 0 0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">
+    <a href="{{ url_for('import_.index') }}" style="color:var(--slate);text-decoration:none;">Decks</a>
+    <span>›</span>
+    <a href="{{ url_for('import_.topics_form') }}" style="color:var(--slate);text-decoration:none;">New deck</a>
+    <span>›</span>
+    <span style="color:var(--ink);">Review cards</span>
+  </div>
+
+  {# Header #}
+  <section style="padding:24px 0 0;">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--muted);">Review cards</span>
+          {% if is_cloze_manual %}
+            <span style="font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 12px;box-shadow:inset 0 0 0 1px var(--badge-ring);background:var(--b-coral-bg);color:var(--b-coral-fg);">Manual cloze</span>
+          {% elif is_cloze_auto %}
+            <span style="font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 12px;box-shadow:inset 0 0 0 1px var(--badge-ring);background:var(--b-blue-bg);color:var(--b-blue-fg);">{{ cloze_pct }}% auto cloze</span>
+          {% else %}
+            <span style="font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 12px;box-shadow:inset 0 0 0 1px var(--badge-ring);background:var(--b-neutral-bg);color:var(--b-neutral-fg);">Plain cards</span>
+          {% endif %}
+        </div>
+        <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:42px;font-weight:400;line-height:1;letter-spacing:-0.9px;color:var(--ink);margin:0;">{{ topic_name or 'Untitled deck' }}</h1>
+        <p style="font-family:Inter,sans-serif;font-size:15px;color:var(--body);margin:14px 0 0;">
+          {% if is_cloze_manual %}Tap words in each answer to blank them, and tag cards from the brush above.
+          {% elif is_cloze_auto %}Blanks were placed automatically — tweak any of them, then tag and save.
+          {% else %}Review your cards and assign tags, then save.{% endif %}
+        </p>
+      </div>
+
+      {% if is_cloze_manual and result.cards %}
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:200px;">
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span id="blanked-count" style="font-family:'Space Grotesk',Inter,sans-serif;font-size:34px;font-weight:400;letter-spacing:-1px;color:var(--ink);line-height:1;">0</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--muted);">/ {{ total_cards }} cards blanked</span>
+          </div>
+          <div style="width:200px;height:8px;border-radius:9999px;background:var(--surface);border:1px solid var(--hairline);overflow:hidden;">
+            <div id="blanked-bar" style="height:100%;width:0%;background:var(--coral);border-radius:9999px;transition:width .4s cubic-bezier(.34,1.56,.64,1);"></div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ── Warning banners ─────────────────────────────────────────────────────── #}
+  {% if result.errors %}
+    <div style="margin-top:18px;background:var(--b-coral-bg);border:1px solid var(--b-coral-fg);border-radius:14px;padding:14px 18px;font-family:Inter,sans-serif;font-size:13px;color:var(--b-coral-fg);">
+      <p style="font-weight:600;margin:0 0 6px;">{{ result.errors | length }} parse error{{ 's' if result.errors | length != 1 else '' }}</p>
+      <ul style="margin:0;padding-left:18px;line-height:1.7;">
+        {% for err in result.errors %}<li>Card {{ err.index }}: {{ err.reason }}</li>{% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if result.duplicate_within_paste %}
+    <div style="margin-top:14px;background:var(--b-amber-bg);border:1px solid var(--b-amber-fg);border-radius:14px;padding:14px 18px;font-family:Inter,sans-serif;font-size:13px;color:var(--b-amber-fg);">
+      Duplicate questions within paste — cards {{ result.duplicate_within_paste | join(', ') }}
+    </div>
+  {% endif %}
+  {% if result.duplicate_against_db %}
+    <div style="margin-top:14px;background:var(--b-amber-bg);border:1px solid var(--b-amber-fg);border-radius:14px;padding:14px 18px;font-family:Inter,sans-serif;font-size:13px;color:var(--b-amber-fg);">
+      Already in "{{ topic_name }}" — cards {{ result.duplicate_against_db | join(', ') }}
+    </div>
+  {% endif %}
+
+  {% if result.cards %}
+
+  {# ── Tag brush rail ──────────────────────────────────────────────────────── #}
+  {% if tag_options %}
+  <section id="brush-rail" style="position:sticky;top:64px;z-index:40;margin-top:20px;background:var(--nav-bg);backdrop-filter:blur(8px);border:1px solid var(--hairline);border-radius:16px;padding:14px 18px;">
+    <div style="display:flex;align-items:flex-start;gap:14px;">
+      <div style="display:flex;flex-direction:column;gap:5px;flex:none;width:88px;">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span style="width:8px;height:8px;border-radius:9999px;background:var(--coral);flex:none;"></span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;color:var(--ink);white-space:nowrap;">Tag brush</span>
+        </div>
+        <span id="brush-hint" style="font-family:Inter,sans-serif;font-size:13px;color:var(--slate);line-height:1.4;">Pick a tag, then click cards to stamp it</span>
+      </div>
+      <div id="brush-chips" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
+        {# Populated by JS #}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {# ── Card grid ───────────────────────────────────────────────────────────── #}
+  <form id="cards-commit-form" method="POST" action="{{ url_for('import_.topics_commit') }}">
+    <input type="hidden" name="topic_name" value="{{ topic_name }}" />
+    <input type="hidden" name="card_count" id="card-count" value="{{ result.cards | length }}" />
+    <input type="hidden" name="cloze" value="{{ '1' if cloze else '0' }}" />
+
+    <div style="margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+    {% for card in result.cards %}
+      {% set i = loop.index0 %}
+      {% set is_paste_dup = card.index in result.duplicate_within_paste %}
+      {% set is_db_dup    = card.index in result.duplicate_against_db %}
+
+      <div id="card-row-{{ i }}"
+           onclick="handleCardClick({{ i }}, event)"
+           style="position:relative;border:1px solid var(--hairline);border-radius:18px;background:var(--cardbg);overflow:visible;display:flex;flex-direction:column;">
+
+        {# Card head #}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 0;">
+          <div style="display:flex;align-items:center;gap:9px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:0.3px;color:var(--muted);">Card {{ '%02d' | format(card.index) }}</span>
+            {% if is_paste_dup %}
+              <span style="font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px;background:var(--b-amber-bg);color:var(--b-amber-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">duplicate in paste</span>
+            {% endif %}
+            {% if is_db_dup %}
+              <span style="font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px;background:var(--b-amber-bg);color:var(--b-amber-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">already in deck</span>
+            {% endif %}
+            {# Status pill: JS will inject this #}
+            <span id="status-pill-{{ i }}"></span>
+          </div>
+          <button type="button" onclick="removeCard({{ i }})"
+                  style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);background:transparent;border:none;cursor:pointer;padding:2px 4px;line-height:1;transition:color .15s;"
+                  onmouseover="this.style.color='var(--b-coral-fg)'" onmouseout="this.style.color='var(--muted)'">×</span>
+        </div>
+
+        {# Question #}
+        <div style="padding:12px 18px 0;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--coral);margin-bottom:7px;">Question</div>
+          <textarea name="card_{{ i }}_question" rows="2" class="card-q-textarea"
+                    oninput="autoResize(this)">{{ card.question }}</textarea>
+        </div>
+
+        {# Answer #}
+        <div style="padding:14px 18px 16px;flex:1;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--slate);margin-bottom:9px;">
+            {% if cloze %}Answer · tap words to blank{% else %}Answer{% endif %}
+          </div>
+          {% if cloze and card.index in bubble_data %}
+            {% set bd = bubble_data[card.index] %}
+            <div id="bubble-pre-{{ i }}"
+                 style="font-family:Inter,sans-serif;font-size:15px;line-height:2;color:var(--ink-2);white-space:pre-wrap;word-break:break-word;">{{ bd.html }}</div>
+            <input type="hidden" name="card_{{ i }}_blanks" id="blanks-{{ i }}" value="{{ bd.selected | tojson }}" />
+            <input type="hidden" name="card_{{ i }}_answer" value="{{ card.answer }}" />
+          {% else %}
+            <textarea name="card_{{ i }}_answer" rows="3" class="card-a-textarea"
+                      oninput="autoResize(this)">{{ card.answer }}</textarea>
+          {% endif %}
+        </div>
+
+        {# Tag footer #}
+        <div id="tag-footer-{{ i }}"
+             style="position:relative;border-top:1px dashed var(--hairline);padding:12px 18px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          {# Hidden checkboxes — drive form submission #}
+          <div id="tag-inputs-{{ i }}" style="display:none;">
+            {% for name in tag_options %}
+            <input type="checkbox" name="card_{{ i }}_tag" value="{{ name }}"
+                   id="tagcb-{{ i }}-{{ loop.index0 }}"
+                   {{ 'checked' if name | lower in preselected }} />
+            {% endfor %}
+          </div>
+          {# Visual area — populated by JS #}
+          <div id="tag-visual-{{ i }}" style="display:contents;"></div>
+        </div>
+
+        <input type="hidden" id="removed-{{ i }}" name="card_{{ i }}_removed" value="0" />
+      </div>
+    {% endfor %}
+    </div>
+
+  </form>
+
+  {# ── Footer actions ──────────────────────────────────────────────────────── #}
+  <div style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+    <a href="{{ url_for('import_.topics_form') }}"
+       style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--hairline);border-radius:9999px;padding:11px 22px;text-decoration:none;transition:border-color .15s;"
+       onmouseover="this.style.borderColor='var(--coral)'" onmouseout="this.style.borderColor='var(--hairline)'">&#9664; Back to edit</a>
+    <div style="display:flex;align-items:center;gap:14px;">
+      <span id="submit-hint" style="font-family:Inter,sans-serif;font-size:13px;color:var(--muted);">
+        {% if is_cloze_manual %}0 of {{ total_cards }} cards have blanks{% else %}Ready to save{% endif %}
+      </span>
+      <button type="submit" form="cards-commit-form" id="import-btn"
+              style="font-family:Inter,sans-serif;font-size:14px;font-weight:500;color:var(--btn-fg);background:var(--btn-bg);border:none;border-radius:9999px;padding:12px 28px;cursor:pointer;transition:filter .15s;"
+              onmouseover="this.style.filter='brightness(1.12)'" onmouseout="this.style.filter=''">
+        Add {{ result.cards | length }} card{{ 's' if result.cards | length != 1 else '' }} ✓
+      </button>
+    </div>
+  </div>
+
+  {% else %}
+    <div style="text-align:center;padding:64px 0;font-family:Inter,sans-serif;font-size:14px;color:var(--muted);">
+      <p style="margin:0 0 10px;">No cards could be parsed.</p>
+      <a href="{{ url_for('import_.topics_form') }}" style="color:var(--coral);text-decoration:none;">Go back and check your input.</a>
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
 {% block scripts %}
-{% if cloze %}
 <script>
 (function () {
-  var PREFIX = 'cloze:' + {{ topic_name | tojson }} + ':';
 
-  // Stable per-card key from the answer text, so stored selections survive a
-  // reload but never get mis-applied to a different card's content.
-  function hash(str) {
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-    return (h >>> 0).toString(36);
+var IS_CLOZE  = {{ 'true' if cloze else 'false' }};
+var IS_MANUAL = {{ 'true' if (cloze and cloze_pct == 0) else 'false' }};
+var TOTAL     = {{ result.cards | length }};
+var TAG_OPTIONS = {{ tag_options | tojson }};
+var PRESELECTED = {{ preselected | list | tojson }};
+
+var CAT_ORDER = ['blue','coral','violet','green','amber','neutral'];
+function tagColor(name) {
+  var s = 0;
+  for (var i = 0; i < name.length; i++) s += name.toLowerCase().charCodeAt(i);
+  return CAT_ORDER[s % CAT_ORDER.length];
+}
+
+// ── Auto-resize textareas ──────────────────────────────────────────────────
+window.autoResize = function (el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+};
+document.querySelectorAll('.card-q-textarea, .card-a-textarea').forEach(function (ta) {
+  autoResize(ta);
+});
+
+// ── Tag brush state ────────────────────────────────────────────────────────
+var armed = null; // armed tag label or null
+
+function chipStyle(color, on) {
+  return 'background:var(--b-' + color + '-bg);color:var(--b-' + color + '-fg);'
+    + (on ? 'background:var(--b-' + color + '-fg) !important;color:var(--card) !important;' : '');
+}
+
+function renderBrushRail() {
+  var container = document.getElementById('brush-chips');
+  var hint = document.getElementById('brush-hint');
+  if (!container) return;
+  container.innerHTML = TAG_OPTIONS.map(function (name) {
+    var color = tagColor(name);
+    var isArmed = armed === name;
+    var bg  = isArmed ? 'var(--b-' + color + '-fg)' : 'var(--b-' + color + '-bg)';
+    var fg  = isArmed ? 'var(--card)'                : 'var(--b-' + color + '-fg)';
+    return '<span class="brush-chip" data-tag="' + esc(name) + '" onclick="armTag(\'' + esc(name) + '\')" '
+      + 'style="background:' + bg + ';color:' + fg + ';">' + esc(name) + '</span>';
+  }).join('');
+  if (hint) hint.textContent = armed ? 'Click a card to apply “' + armed + '”' : 'Pick a tag, then click cards to stamp it';
+}
+
+window.armTag = function (name) {
+  armed = (armed === name) ? null : name;
+  renderBrushRail();
+  renderAllCardFooters();
+  for (var j = 0; j < TOTAL; j++) {
+    var row = document.getElementById('card-row-' + j);
+    if (row) row.classList.toggle('card-row-armed', !!armed);
   }
+};
+
+window.handleCardClick = function (i, evt) {
+  if (!armed) return;
+  if (evt.target.closest('textarea, button, input, .tag-chip-sm, .brush-chip')) return;
+  evt.stopPropagation();
+  stampTag(i, armed);
+};
+
+// ── Card footer rendering ──────────────────────────────────────────────────
+function getCardTags(i) {
+  var box = document.getElementById('tag-inputs-' + i);
+  if (!box) return [];
+  return Array.from(box.querySelectorAll('input[type="checkbox"]'))
+    .filter(function (cb) { return cb.checked; })
+    .map(function (cb) { return cb.value; });
+}
+
+function setCardTag(i, name, on) {
+  var box = document.getElementById('tag-inputs-' + i);
+  if (!box) return;
+  var cb = box.querySelector('input[value="' + name + '"]');
+  if (cb) cb.checked = on;
+}
+
+window.toggleCardTag = function (i, name) {
+  var box = document.getElementById('tag-inputs-' + i);
+  if (!box) return;
+  var cb = box.querySelector('input[value="' + name + '"]');
+  if (cb) cb.checked = !cb.checked;
+  saveTagsToStorage(i);
+  renderCardFooter(i);
+};
+
+window.stampTag = function (i, name) {
+  var box = document.getElementById('tag-inputs-' + i);
+  if (!box) return;
+  var cb = box.querySelector('input[value="' + name + '"]');
+  if (cb) cb.checked = !cb.checked;
+  saveTagsToStorage(i);
+  renderCardFooter(i);
+};
+
+window.removeCard = function (i) {
+  var flag = document.getElementById('removed-' + i);
+  if (flag) flag.value = '1';
+  var row = document.getElementById('card-row-' + i);
+  if (row) {
+    row.style.transition = 'opacity .15s ease, transform .15s ease';
+    row.style.opacity = '0';
+    row.style.transform = 'scale(.97)';
+    setTimeout(function () { row.style.display = 'none'; }, 150);
+  }
+  updateImportCount();
+};
+
+function renderCardFooter(i) {
+  var visual = document.getElementById('tag-visual-' + i);
+  if (!visual) return;
+
+  var tags = getCardTags(i);
+  var parts = [];
+
+  // Assigned tag chips with × remove
+  tags.forEach(function (name) {
+    var color = tagColor(name);
+    parts.push(
+      '<span class="tag-chip-sm" style="background:var(--b-' + color + '-bg);color:var(--b-' + color + '-fg);">'
+      + esc(name)
+      + '<span onclick="toggleCardTag(' + i + ',\'' + esc(name) + '\')" '
+      + 'style="cursor:pointer;opacity:.6;font-size:14px;line-height:1;margin-left:3px;" '
+      + 'onmouseover="this.style.opacity=\'1\'" onmouseout="this.style.opacity=\'.6\'">&times;</span>'
+      + '</span>'
+    );
+  });
+
+  if (armed) {
+    // Stamp affordance
+    var stampColor = tagColor(armed);
+    var alreadyOn  = tags.indexOf(armed) >= 0;
+    parts.push(
+      '<span onclick="stampTag(' + i + ',\'' + esc(armed) + '\')" '
+      + 'style="display:inline-flex;align-items:center;gap:5px;font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 12px;border:1px dashed var(--coral);color:var(--b-coral-fg);background:var(--b-coral-bg);cursor:pointer;">'
+      + (alreadyOn ? '&times; ' : '+ ') + esc(armed)
+      + '</span>'
+    );
+  } else {
+    // + tag → opens popover
+    parts.push(
+      '<span onclick="openPopover(' + i + ',event)" id="addtag-btn-' + i + '" '
+      + 'style="display:inline-flex;align-items:center;gap:4px;font-family:Inter,sans-serif;font-size:12px;font-weight:500;border-radius:9999px;padding:4px 11px;border:1px solid var(--hairline);color:var(--slate);background:transparent;cursor:pointer;" '
+      + 'onmouseover="this.style.borderColor=\'var(--coral)\';this.style.color=\'var(--coral)\'" '
+      + 'onmouseout="this.style.borderColor=\'var(--hairline)\';this.style.color=\'var(--slate)\'">+ tag</span>'
+    );
+  }
+
+  visual.innerHTML = parts.join('');
+}
+
+function renderAllCardFooters() {
+  for (var i = 0; i < TOTAL; i++) {
+    renderCardFooter(i);
+  }
+}
+
+// ── Per-card popover ───────────────────────────────────────────────────────
+var openPop = null;
+
+window.openPopover = function (i, evt) {
+  if (evt) evt.stopPropagation();
+  if (openPop === i) { closePopover(); return; }
+  closePopover();
+  openPop = i;
+
+  var footer = document.getElementById('tag-footer-' + i);
+  if (!footer) return;
+
+  var tags = getCardTags(i);
+  var chips = TAG_OPTIONS.map(function (name) {
+    var color = tagColor(name);
+    var on = tags.indexOf(name) >= 0;
+    var bg = on ? 'var(--b-' + color + '-fg)' : 'var(--b-' + color + '-bg)';
+    var fg = on ? 'var(--card)'                : 'var(--b-' + color + '-fg)';
+    return '<span onclick="toggleCardTag(' + i + ',\'' + esc(name) + '\');renderPopover(' + i + ')" '
+      + 'style="display:inline-block;font-family:Inter,sans-serif;font-size:13px;font-weight:500;border-radius:9999px;padding:5px 13px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--badge-ring);background:' + bg + ';color:' + fg + ';">'
+      + esc(name) + '</span>';
+  }).join('');
+
+  var pop = document.createElement('div');
+  pop.id = 'popover-' + i;
+  pop.style.cssText = 'position:absolute;left:18px;right:18px;bottom:calc(100% - 2px);z-index:30;background:var(--card);border:1px solid var(--hairline);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.16);padding:14px;';
+  pop.innerHTML = '<div style="font-family:\'JetBrains Mono\',monospace;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Tag this card</div>'
+    + '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;" id="pop-chips-' + i + '">' + chips + '</div>';
+  footer.appendChild(pop);
+};
+
+window.renderPopover = function (i) {
+  var chipsEl = document.getElementById('pop-chips-' + i);
+  if (!chipsEl) return;
+  var tags = getCardTags(i);
+  Array.from(chipsEl.querySelectorAll('span')).forEach(function (span, idx) {
+    var name = TAG_OPTIONS[idx];
+    if (!name) return;
+    var color = tagColor(name);
+    var on = tags.indexOf(name) >= 0;
+    span.style.background = on ? 'var(--b-' + color + '-fg)' : 'var(--b-' + color + '-bg)';
+    span.style.color = on ? 'var(--card)' : 'var(--b-' + color + '-fg)';
+  });
+};
+
+function closePopover() {
+  if (openPop === null) return;
+  var pop = document.getElementById('popover-' + openPop);
+  if (pop) pop.remove();
+  openPop = null;
+}
+
+document.addEventListener('click', function (e) {
+  if (openPop !== null && !e.target.closest('#popover-' + openPop) && !e.target.closest('#addtag-btn-' + openPop)) {
+    closePopover();
+    renderAllCardFooters();
+  }
+});
+
+// ── Card border + status pill (manual cloze) ───────────────────────────────
+function countBlanks(i) {
+  var inp = document.getElementById('blanks-' + i);
+  if (!inp) return -1; // non-cloze card
+  try { return JSON.parse(inp.value || '[]').length; } catch (e) { return 0; }
+}
+
+function updateCardStatus(i) {
+  var pill = document.getElementById('status-pill-' + i);
+  var row  = document.getElementById('card-row-' + i);
+  if (!pill || !row) return;
+
+  var n = countBlanks(i);
+  if (n < 0) { pill.innerHTML = ''; return; } // not a cloze card
+
+  if (IS_MANUAL) {
+    if (n > 0) {
+      row.style.borderColor = 'var(--b-green-fg)';
+      pill.innerHTML = '<span style="display:inline-flex;align-items:center;gap:5px;font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px 2px 6px;background:var(--b-green-bg);color:var(--b-green-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">'
+        + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M5 12.5 L10 17.5 L19 7" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        + n + (n === 1 ? ' blank' : ' blanks') + '</span>';
+    } else {
+      row.style.borderColor = 'var(--hairline)';
+      pill.innerHTML = '<span style="font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px;background:var(--b-amber-bg);color:var(--b-amber-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">No blanks yet</span>';
+    }
+  } else {
+    // auto mode
+    if (n > 0) {
+      pill.innerHTML = '<span style="font-family:Inter,sans-serif;font-size:11px;font-weight:500;border-radius:9999px;padding:2px 9px;background:var(--b-blue-bg);color:var(--b-blue-fg);box-shadow:inset 0 0 0 1px var(--badge-ring);">' + n + (n === 1 ? ' blank' : ' blanks') + ' auto</span>';
+    } else {
+      pill.innerHTML = '';
+    }
+  }
+}
+
+function updateBlankedCounter() {
+  if (!IS_MANUAL) return;
+  var count = 0;
+  for (var i = 0; i < TOTAL; i++) { if (countBlanks(i) > 0) count++; }
+  var el = document.getElementById('blanked-count');
+  var bar = document.getElementById('blanked-bar');
+  var hint = document.getElementById('submit-hint');
+  if (el) el.textContent = count;
+  if (bar) bar.style.width = (TOTAL > 0 ? Math.round(count / TOTAL * 100) : 0) + '%';
+  if (hint) hint.textContent = count + ' of ' + TOTAL + ' cards have blanks';
+}
+
+function updateImportCount() {
+  var countInput = document.getElementById('card-count');
+  var btn = document.getElementById('import-btn');
+  if (!countInput || !btn) return;
+  var total = parseInt(countInput.value, 10);
+  var remaining = 0;
+  for (var i = 0; i < total; i++) {
+    var flag = document.getElementById('removed-' + i);
+    if (flag && flag.value !== '1') remaining++;
+  }
+  btn.textContent = 'Add ' + remaining + ' ' + (remaining === 1 ? 'card' : 'cards') + ' ✓';
+  btn.disabled = remaining === 0;
+}
+
+// ── localStorage helpers ───────────────────────────────────────────────────
+var BUBBLE_PREFIX = 'cloze:' + {{ topic_name | tojson }} + ':' + {{ cloze_pct | tojson }} + ':';
+var TAGS_PREFIX   = 'tags:'  + {{ topic_name | tojson }} + ':';
+
+function hash(str) {
+  var h = 5381;
+  for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function saveTagsToStorage(i) {
+  var q = document.querySelector('textarea[name="card_' + i + '_question"]');
+  var key = TAGS_PREFIX + i + ':' + hash(q ? q.value : '');
+  var checked = getCardTags(i);
+  try { localStorage.setItem(key, JSON.stringify(checked)); } catch (e) {}
+}
+
+// ── Cloze bubble interactions ──────────────────────────────────────────────
+{% if cloze %}
+(function () {
+  var PREFIX = BUBBLE_PREFIX;
+  var bubbleKeys = [];
 
   function selectionOf(pre) {
     return Array.from(pre.querySelectorAll('.bubble-selected'))
@@ -231,23 +660,21 @@
     });
   }
 
-  var keys = [];
-
   document.querySelectorAll('[id^="bubble-pre-"]').forEach(function (pre) {
     var idx = pre.id.replace('bubble-pre-', '');
     var hiddenInput = document.getElementById('blanks-' + idx);
-    var answer = document.querySelector('input[name="card_' + idx + '_answer"]');
-    var key = PREFIX + idx + ':' + hash(answer ? answer.value : '');
-    keys.push(key);
+    var answerInput = document.querySelector('input[name="card_' + idx + '_answer"]');
+    var key = PREFIX + idx + ':' + hash(answerInput ? answerInput.value : '');
+    bubbleKeys.push(key);
 
     function save() {
       var selected = selectionOf(pre);
       hiddenInput.value = JSON.stringify(selected);
       try { localStorage.setItem(key, hiddenInput.value); } catch (e) {}
+      updateCardStatus(parseInt(idx, 10));
+      updateBlankedCounter();
     }
 
-    // Restore a saved selection if present; otherwise seed storage with the
-    // server-rendered default so both stay in sync.
     var stored = null;
     try { stored = localStorage.getItem(key); } catch (e) {}
     if (stored !== null) {
@@ -261,70 +688,67 @@
     pre.addEventListener('click', function (e) {
       var btn = e.target.closest('button[data-idx]');
       if (!btn) return;
-      var isSelected = btn.classList.contains('bubble-selected');
-      btn.classList.toggle('bubble-selected', !isSelected);
-      btn.classList.toggle('bubble', isSelected);
+      btn.classList.toggle('bubble-selected');
+      btn.classList.toggle('bubble');
       save();
     });
   });
 
-  // Clear this topic's saved selections once the import is committed.
   var form = document.getElementById('cards-commit-form');
   if (form) {
     form.addEventListener('submit', function () {
-      keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      bubbleKeys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     });
   }
 })();
-</script>
 {% endif %}
 
-<script>
+// ── Tag localStorage restore ───────────────────────────────────────────────
 (function () {
-  var PREFIX = 'tags:' + {{ topic_name | tojson }} + ':';
-
-  function hash(str) {
-    var h = 5381;
-    for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
-    return (h >>> 0).toString(36);
-  }
-
-  var keys = [];
-
+  var tagKeys = [];
   document.querySelectorAll('[id^="card-row-"]').forEach(function (row) {
     var idx = row.id.replace('card-row-', '');
     var boxes = Array.from(row.querySelectorAll('input[name="card_' + idx + '_tag"]'));
     if (!boxes.length) return;
-    var question = document.querySelector('textarea[name="card_' + idx + '_question"]');
-    var key = PREFIX + idx + ':' + hash(question ? question.value : '');
-    keys.push(key);
+    var q = document.querySelector('textarea[name="card_' + idx + '_question"]');
+    var key = TAGS_PREFIX + idx + ':' + hash(q ? q.value : '');
+    tagKeys.push(key);
 
-    function save() {
-      var checked = boxes.filter(function (b) { return b.checked; })
-        .map(function (b) { return b.value; });
-      try { localStorage.setItem(key, JSON.stringify(checked)); } catch (e) {}
-    }
-
-    // Restore saved tags if present; otherwise seed storage with the
-    // server-rendered defaults so both stay in sync.
     var stored = null;
     try { stored = localStorage.getItem(key); } catch (e) {}
     if (stored !== null) {
       var set = new Set(JSON.parse(stored));
       boxes.forEach(function (b) { b.checked = set.has(b.value); });
     } else {
-      save();
+      var checked = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+      try { localStorage.setItem(key, JSON.stringify(checked)); } catch (e) {}
     }
 
-    boxes.forEach(function (b) { b.addEventListener('change', save); });
+    boxes.forEach(function (b) { b.addEventListener('change', function () { saveTagsToStorage(parseInt(idx, 10)); }); });
   });
 
   var form = document.getElementById('cards-commit-form');
   if (form) {
     form.addEventListener('submit', function () {
-      keys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      tagKeys.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     });
   }
+})();
+
+// ── Escape helper ──────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ── Boot ───────────────────────────────────────────────────────────────────
+renderBrushRail();
+renderAllCardFooters();
+for (var _i = 0; _i < TOTAL; _i++) { updateCardStatus(_i); }
+updateBlankedCounter();
+updateImportCount();
+
 })();
 </script>
 {% endblock %}

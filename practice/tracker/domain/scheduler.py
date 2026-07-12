@@ -29,10 +29,11 @@ def run(problem: Problem, attempt: Attempt, config: TrackerConfig) -> None:
         attempt.space_ideal,
     )
 
-    mastery_days = config.mastery_threshold_days if config else 180
+    mastery_days = config.mastery_threshold_days if config else 90
     schedule_in = _to_dict(problem)
     quality = GRADE_TO_QUALITY[attempt.grade]
-    new_schedule = sm2(schedule_in, quality, attempt.date, mastery_days)
+    sm2_kwargs = _get_sm2_params(config)
+    new_schedule = sm2(schedule_in, quality, attempt.date, mastery_days, **sm2_kwargs)
     _apply(problem, new_schedule)
     problem.schedule_overridden = False
 
@@ -63,7 +64,19 @@ def _get_baselines(config: TrackerConfig | None) -> dict[str, int]:
             "Medium": config.baseline_medium,
             "Hard": config.baseline_hard,
         }
-    return {"Easy": 10, "Medium": 25, "Hard": 45}
+    return {"Easy": 10, "Medium": 20, "Hard": 35}
+
+
+def _get_sm2_params(config: TrackerConfig | None) -> dict:
+    if config:
+        return {
+            "min_ease": config.sm2_min_ease,
+            "easy_bonus": config.sm2_easy_bonus,
+            "first_interval": config.sm2_first_interval,
+            "second_interval": config.sm2_second_interval,
+            "interval_mod": config.sm2_interval_mod,
+        }
+    return {}
 
 
 def _to_dict(problem: Problem) -> dict:
@@ -82,14 +95,14 @@ def recompute_schedule(problem: Problem, config: TrackerConfig | None) -> None:
     Call this after deleting an attempt so the problem's SM-2 state reflects
     only what was actually logged.
     """
-    _reset_schedule(problem)
+    _reset_schedule(problem, config)
     for attempt in sorted(problem.attempts, key=lambda a: a.date):
         run(problem, attempt, config)
 
 
-def _reset_schedule(problem: Problem) -> None:
+def _reset_schedule(problem: Problem, config: TrackerConfig | None = None) -> None:
     problem.schedule_n = 0
-    problem.schedule_ease = 2.5
+    problem.schedule_ease = config.sm2_start_ease if config else 2.5
     problem.schedule_interval = 0
     problem.schedule_next_review = None
     problem.schedule_status = "new"

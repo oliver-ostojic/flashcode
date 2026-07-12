@@ -16,6 +16,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+{# Progress tab now lives on this page (moved from the standalone tracker/progress.html) —
+   pull in its stylesheet for the .pg-* classes and the --good/--over/--band-dot tokens
+   the ported markup relies on. Loaded BEFORE the inline block below so this page's own
+   token values (e.g. --green-text) still win over progress.css's for any shared names. #}
+<link rel="stylesheet" href="{{ url_for('static', filename='progress.css') }}">
 <style>
   @keyframes formPop {
     0%   { opacity:0; transform:scale(.97) translateY(-8px); }
@@ -137,10 +142,22 @@
 <div style="max-width:1240px;margin:0 auto;padding:36px 32px 96px;">
 
   {# ── Page header ──────────────────────────────────────────────────────────── #}
-  <div style="margin-bottom:26px;">
+  <div style="margin-bottom:22px;">
     <div style="font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:0.3px;text-transform:uppercase;color:var(--slate);margin-bottom:12px;">Command center</div>
     <h1 style="font-family:'Space Grotesk',Inter,sans-serif;font-size:46px;font-weight:400;line-height:1;letter-spacing:-1px;color:var(--ink);margin:0;">Problems</h1>
   </div>
+
+  {# ── Solve / Progress tabs ────────────────────────────────────────────────── #}
+  <div style="display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--hairline);margin-bottom:24px;">
+    {% for key, label in [('solve', 'Solve'), ('progress', 'Progress')] %}
+    <div class="tp-tab" data-tab="{{ key }}" style="display:flex;align-items:center;gap:9px;padding:0 2px 14px;margin-bottom:-1px;cursor:pointer;font-family:Inter;font-size:15px;font-weight:{{ '600' if active_tab == key else '400' }};color:{{ 'var(--ink)' if active_tab == key else 'var(--muted)' }};border-bottom:2px solid {{ 'var(--coral)' if active_tab == key else 'transparent' }};">
+      <span class="tp-tab-dot" style="width:7px;height:7px;border-radius:9999px;background:{{ 'var(--coral)' if active_tab == key else 'var(--muted)' }};"></span>
+      <span>{{ label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="tab-panel-solve" style="display:{{ 'block' if active_tab != 'progress' else 'none' }};">
 
   {# ── Stat callout strip ───────────────────────────────────────────────────── #}
   <div style="display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--hairline);border-radius:16px;background:var(--card);overflow:hidden;margin-bottom:24px;">
@@ -611,11 +628,48 @@
 
   </section>
 
+  </div>
+  {# ── /tab-panel-solve ─────────────────────────────────────────────────────── #}
+
+  <div id="tab-panel-progress" style="display:{{ 'block' if active_tab == 'progress' else 'none' }};">
+    {% include "tracker/_progress_tab.html" %}
+  </div>
+
 </div>
 {% endblock %}
 
 {% block scripts %}
+{# progress.js drives the ported Progress tab (topic-table sorting, weekly sparkline hover). #}
+<script src="{{ url_for('static', filename='progress.js') }}"></script>
 <script>
+(function () {
+  // ── Solve / Progress tab switching ────────────────────────────────────────
+  var tabs = document.querySelectorAll('.tp-tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var key = tab.dataset.tab;
+
+      tabs.forEach(function (t) {
+        var active = t === tab;
+        t.style.fontWeight = active ? '600' : '400';
+        t.style.color = active ? 'var(--ink)' : 'var(--muted)';
+        t.style.borderBottom = '2px solid ' + (active ? 'var(--coral)' : 'transparent');
+        var dot = t.querySelector('.tp-tab-dot');
+        if (dot) dot.style.background = active ? 'var(--coral)' : 'var(--muted)';
+      });
+
+      var solve = document.getElementById('tab-panel-solve');
+      var progress = document.getElementById('tab-panel-progress');
+      if (solve) solve.style.display = key === 'solve' ? 'block' : 'none';
+      if (progress) progress.style.display = key === 'progress' ? 'block' : 'none';
+
+      var url = new URL(window.location.href);
+      url.searchParams.set('tab', key);
+      window.history.replaceState({}, '', url);
+    });
+  });
+})();
+
 (function () {
 
   // ── Today label ────────────────────────────────────────────────────────────
@@ -651,11 +705,12 @@
     return d;
   }
 
-  // Pre-compute weekly line sparkline path
-  var wk = WEEKLY.map(function (b) { return b.count; });
+  // Pre-compute weekly line sparkline path (exclude future days)
+  var wkBars = WEEKLY.filter(function (b) { return !b.is_future; });
+  var wk = wkBars.map(function (b) { return b.count; });
   var W = 86, H = 46, pad = 7, mxW = Math.max.apply(null, wk.concat([1]));
   var wpts = wk.map(function (v, i) {
-    return { x: pad + i * (W - 2 * pad) / (wk.length - 1), y: H - pad - (v / mxW) * (H - 2 * pad) };
+    return { x: pad + i * (W - 2 * pad) / Math.max(wk.length - 1, 1), y: H - pad - (v / mxW) * (H - 2 * pad) };
   });
   var wlast = wpts[wpts.length - 1];
   var lineEl = document.getElementById('week-line-path');
@@ -681,8 +736,8 @@
     var arcR = document.getElementById('gauge-review-arc');
     if (arcR) arcR.setAttribute('stroke-dashoffset', (100 - 100 * rFrac * e).toFixed(1));
 
-    // New gauge: fill proportional to count (cap 10 = full)
-    var nFrac = Math.min(TARGETS.fresh / 10, 1);
+    // New gauge: never-attempted / total problems
+    var nFrac = TARGETS.total > 0 ? Math.min(TARGETS.fresh / TARGETS.total, 1) : 0;
     var arcN = document.getElementById('gauge-new-arc');
     if (arcN) arcN.setAttribute('stroke-dashoffset', (100 - 100 * nFrac * e).toFixed(1));
 
